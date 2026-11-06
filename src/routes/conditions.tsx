@@ -1,0 +1,52 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { AppShell, PageTitle } from "@/components/AppShell";
+import { useT } from "@/lib/i18n";
+import { LEVELS, computeLoan, usd, cdf } from "@/lib/loan";
+import { useSettings } from "@/lib/useSettings";
+import { seo } from "@/lib/seo";
+
+export const Route = createFileRoute("/conditions")({
+  head: () => seo("Conditions et calcul du prêt — Flash Pret", "Taux d'intérêt, frais, durée et règles de remboursement de Flash Pret."),
+  component: Conditions,
+});
+
+function Conditions() {
+  const t = useT();
+  const s = useSettings();
+  const [amount, setAmount] = useState(50);
+  const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
+  return (
+    <AppShell>
+      <div className="mx-auto max-w-3xl">
+        <PageTitle title={t("Conditions et calcul du prêt", "Mibeko mpe kotanga nyongo")} />
+        <div className="rounded-3xl border bg-card p-6">
+          <h2 className="font-semibold">{t("Calculateur", "Calculateur")}</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {LEVELS.map((a) => (
+              <button key={a} onClick={() => setAmount(a)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${a === amount ? "bg-primary text-primary-foreground" : ""}`}>{a} $</button>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {usd(c.amount)} + {usd(c.interest)} ({s.interest_rate} %) = <b className="text-foreground">{usd(c.total)}</b> + {cdf(c.feeCdf)} {t("de frais", "ya frais")}
+          </p>
+        </div>
+        <div className="mt-6 space-y-4 text-sm leading-relaxed">
+          <Item title={t("Intérêts", "Matomba")}>{t(`${s.interest_rate} % du capital emprunté, calculés une seule fois et affichés en dollars avant confirmation.`, `${s.interest_rate} % ya mbongo odefi, etangami mbala moko mpe emonisami liboso ya kondima.`)}</Item>
+          <Item title={t("Frais de dossier", "Mbongo ya dossier")}>{t(`${cdf(s.fee_cdf)} par prêt.`, `${cdf(s.fee_cdf)} na nyongo moko.`)}</Item>
+          <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours à partir de la réception de l'argent.`, `Mikolo ${s.duration_days} banda ozwi mbongo.`)}</Item>
+          <Item title={t("Remboursement", "Kozongisa")}>{t("Par Mobile Money, en plusieurs fois ou en totalité, avant la date limite. Indiquez la référence de chaque paiement.", "Na Mobile Money, moke moke to mbala moko, liboso ya mokolo ya suka. Koma référence ya paiement moko na moko.")}</Item>
+          <Item title={t("Retards", "Retard")}>{s.late_fee_rate > 0
+            ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'applique en cas de retard.`, `Pénalité ya ${s.late_fee_rate} % soki retard.`)
+            : t("Un retard fait baisser votre niveau de confiance.", "Retard ekokitisa niveau na yo ya elikya.")}</Item>
+          <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 5 $ · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 200 $. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 5 $ · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 200 $. Kozongisa na tango ekomatisa yo.")}</Item>
+          <Item title={t("Éligibilité", "Kondimama")}>{t("Identité vérifiée obligatoire, un seul prêt à la fois, un seul compte par personne.", "Bomoto etalelami, nyongo moko na mbala moko, compte moko na moto.")}</Item>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function Item({ title, children }: { title: string; children: React.ReactNode }) {
+  return <div className="rounded-2xl border bg-card p-4"><p className="font-semibold">{title}</p><p className="mt-1 text-muted-foreground">{children}</p></div>;
+}

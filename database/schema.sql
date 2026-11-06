@@ -1,0 +1,348 @@
+-- =====================================================================
+-- FLASH PRET — schéma de base de données
+-- À coller une seule fois dans Supabase > SQL Editor > New query > Run
+-- =====================================================================
+
+-- ---------- Paramètres (taux configurable) ----------
+create table if not exists public.settings (
+  id int primary key default 1 check (id = 1),
+  interest_rate numeric not null default 25,      -- % du capital
+  fee_cdf numeric not null default 560,           -- frais de dossier en FC
+  duration_days int not null default 30,          -- durée du prêt
+  late_fee_rate numeric not null default 0,       -- % de pénalité de retard (à valider)
+  updated_at timestamptz not null default now()
+);
+insert into public.settings (id) values (1) on conflict do nothing;
+grant select on public.settings to anon, authenticated;
+grant all on public.settings to service_role;
+alter table public.settings enable row level security;
+create policy "settings lisibles" on public.settings for select using (true);
+
+-- ---------- Rôles ----------
+do $$ begin create type public.app_role as enum ('admin', 'moderator', 'user'); exception when duplicate_object then null; end $$;
+create table if not exists public.user_roles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  role public.app_role not null,
+  unique (user_id, role)
+);
+grant select on public.user_roles to authenticated;
+grant all on public.user_roles to service_role;
+alter table public.user_roles enable row level security;
+create policy "voir ses roles" on public.user_roles for select to authenticated using (user_id = auth.uid());
+
+create or replace function public.has_role(_user_id uuid, _role public.app_role)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.user_roles where user_id = _user_id and role = _role)
+$$;
+
+-- ---------- Profils ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  first_name text not null default '',
+  last_name text not null default '',
+  email text,
+  phone text,
+  mobile_money_number text,
+  trust_level int not null default 1 check (trust_level between 1 and 6),
+  verification_status text not null default 'non_soumis'
+    check (verification_status in ('non_soumis','en_attente','verifie','rejete')),
+  id_type text check (id_type in ('carte','passeport')),
+  id_number text,
+  id_doc_path text,
+  selfie_path text,
+  verification_note text,
+  flagged boolean not null default false,
+  created_at timestamptz not null default now()
+);
+grant select on public.profiles to authenticated;
+grant all on public.profiles to service_role;
+alter table public.profiles enable row level security;
+create policy "voir son profil" on public.profiles for select to authenticated
+  using (id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Prêts ----------
+create table if not exists public.loans (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  amount numeric not null,
+  interest_rate numeric not null,
+  interest_amount numeric not null,
+  fee_cdf numeric not null,
+  fee_paid boolean not null default false,
+  total_due numeric not null,
+  amount_paid numeric not null default 0,
+  late_fee_amount numeric not null default 0,
+  is_late boolean not null default false,
+  duration_days int not null,
+  status text not null default 'en_attente'
+    check (status in ('en_attente','refuse','approuve','decaisse','rembourse')),
+  decision_note text,
+  payout_reference text,
+  requested_at timestamptz not null default now(),
+  disbursed_at timestamptz,
+  due_date timestamptz,
+  repaid_at timestamptz
+);
+grant select on public.loans to authenticated;
+grant all on public.loans to service_role;
+alter table public.loans enable row level security;
+create policy "voir ses prets" on public.loans for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Remboursements ----------
+create table if not exists public.repayments (
+  id uuid primary key default gen_random_uuid(),
+  loan_id uuid not null references public.loans(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  amount numeric not null check (amount > 0),
+  reference text not null,
+  status text not null default 'en_attente' check (status in ('en_attente','confirme','rejete')),
+  created_at timestamptz not null default now(),
+  confirmed_at timestamptz
+);
+grant select on public.repayments to authenticated;
+grant all on public.repayments to service_role;
+alter table public.repayments enable row level security;
+create policy "voir ses remboursements" on public.repayments for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Transactions Mobile Money ----------
+create table if not exists public.transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  loan_id uuid references public.loans(id) on delete set null,
+  kind text not null check (kind in ('decaissement','remboursement')),
+  amount numeric not null,
+  reference text,
+  created_at timestamptz not null default now()
+);
+grant select on public.transactions to authenticated;
+grant all on public.transactions to service_role;
+alter table public.transactions enable row level security;
+create policy "voir ses transactions" on public.transactions for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Historique de confiance ----------
+create table if not exists public.trust_history (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  old_level int not null,
+  new_level int not null,
+  reason text not null,
+  created_at timestamptz not null default now()
+);
+grant select on public.trust_history to authenticated;
+grant all on public.trust_history to service_role;
+alter table public.trust_history enable row level security;
+create policy "voir son historique" on public.trust_history for select to authenticated
+  using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Notifications ----------
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  message text not null,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+grant select, update on public.notifications to authenticated;
+grant all on public.notifications to service_role;
+alter table public.notifications enable row level security;
+create policy "voir ses notifs" on public.notifications for select to authenticated using (user_id = auth.uid());
+create policy "lire ses notifs" on public.notifications for update to authenticated using (user_id = auth.uid());
+
+-- ---------- Sécurité / antifraude ----------
+create table if not exists public.security_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles(id) on delete cascade,
+  kind text not null,
+  detail text,
+  created_at timestamptz not null default now()
+);
+grant select on public.security_events to authenticated;
+grant all on public.security_events to service_role;
+alter table public.security_events enable row level security;
+create policy "admins voient les alertes" on public.security_events for select to authenticated
+  using (public.has_role(auth.uid(), 'admin'));
+
+-- ---------- Barème des niveaux ----------
+create or replace function public.level_max(_level int) returns numeric language sql immutable as $$
+  select case _level when 1 then 5 when 2 then 10 when 3 then 20 when 4 then 50 when 5 then 100 else 200 end::numeric
+$$;
+
+-- ---------- Création automatique du profil ----------
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_phone text := new.raw_user_meta_data->>'phone';
+begin
+  insert into public.profiles (id, first_name, last_name, email, phone)
+  values (new.id, coalesce(new.raw_user_meta_data->>'first_name',''),
+          coalesce(new.raw_user_meta_data->>'last_name',''), new.email, v_phone);
+  if v_phone is not null and exists (select 1 from public.profiles where phone = v_phone and id <> new.id) then
+    insert into public.security_events (user_id, kind, detail)
+    values (new.id, 'compte_multiple', 'Numéro de téléphone déjà utilisé : ' || v_phone);
+    update public.profiles set flagged = true where id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- Actions utilisateur ----------
+create or replace function public.submit_verification(p_id_type text, p_id_number text, p_doc_path text, p_selfie_path text, p_mm_number text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Non connecté'; end if;
+  if p_id_type not in ('carte','passeport') or length(trim(p_id_number)) < 4 then raise exception 'Document invalide'; end if;
+  if p_doc_path not like auth.uid()::text || '/%' or p_selfie_path not like auth.uid()::text || '/%' then raise exception 'Fichiers invalides'; end if;
+  update public.profiles set id_type = p_id_type, id_number = trim(p_id_number), id_doc_path = p_doc_path,
+    selfie_path = p_selfie_path, mobile_money_number = trim(p_mm_number), verification_status = 'en_attente', verification_note = null
+  where id = auth.uid() and verification_status <> 'verifie';
+  if exists (select 1 from public.profiles where id_number = trim(p_id_number) and id <> auth.uid()) then
+    insert into public.security_events (user_id, kind, detail) values (auth.uid(), 'fausse_identite', 'Numéro de document déjà utilisé : ' || p_id_number);
+    update public.profiles set flagged = true where id = auth.uid();
+  end if;
+end $$;
+
+create or replace function public.request_loan(p_amount numeric) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare prof public.profiles; s public.settings; v_interest numeric; v_id uuid;
+begin
+  select * into prof from public.profiles where id = auth.uid();
+  if prof.id is null then raise exception 'Non connecté'; end if;
+  if prof.verification_status <> 'verifie' then raise exception 'Votre identité doit être vérifiée'; end if;
+  if prof.flagged then raise exception 'Compte en cours de contrôle de sécurité'; end if;
+  if exists (select 1 from public.loans where user_id = prof.id and status in ('en_attente','approuve','decaisse')) then
+    raise exception 'Vous avez déjà un prêt en cours'; end if;
+  if p_amount not in (5,10,20,50,100,200) or p_amount > public.level_max(prof.trust_level) then
+    raise exception 'Montant non autorisé pour votre niveau'; end if;
+  select * into s from public.settings where id = 1;
+  v_interest := round(p_amount * s.interest_rate / 100, 2);
+  insert into public.loans (user_id, amount, interest_rate, interest_amount, fee_cdf, total_due, duration_days)
+  values (prof.id, p_amount, s.interest_rate, v_interest, s.fee_cdf, p_amount + v_interest, s.duration_days)
+  returning id into v_id;
+  insert into public.notifications (user_id, message) values (prof.id, 'Demande de prêt de ' || p_amount || ' $ reçue. Elle est en cours d''examen.');
+  return v_id;
+end $$;
+
+create or replace function public.declare_repayment(p_loan uuid, p_amount numeric, p_reference text) returns void
+language plpgsql security definer set search_path = public as $$
+declare l public.loans; v_pending int;
+begin
+  select * into l from public.loans where id = p_loan and user_id = auth.uid();
+  if l.id is null or l.status <> 'decaisse' then raise exception 'Prêt introuvable ou non actif'; end if;
+  if p_amount <= 0 or p_amount > (l.total_due + l.late_fee_amount - l.amount_paid) + 0.001 then raise exception 'Montant invalide'; end if;
+  if length(trim(p_reference)) < 4 then raise exception 'Référence Mobile Money requise'; end if;
+  select count(*) into v_pending from public.repayments where user_id = auth.uid() and status = 'en_attente';
+  if v_pending >= 5 then
+    insert into public.security_events (user_id, kind, detail) values (auth.uid(), 'activite_suspecte', 'Trop de remboursements en attente');
+    raise exception 'Trop de remboursements en attente de confirmation';
+  end if;
+  insert into public.repayments (loan_id, user_id, amount, reference) values (p_loan, auth.uid(), p_amount, trim(p_reference));
+end $$;
+
+-- ---------- Actions administrateur ----------
+create or replace function public.assert_admin() returns void language plpgsql security definer set search_path = public as $$
+begin if not public.has_role(auth.uid(), 'admin') then raise exception 'Accès refusé'; end if; end $$;
+
+create or replace function public.admin_review_identity(p_user uuid, p_ok boolean, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_admin();
+  update public.profiles set verification_status = case when p_ok then 'verifie' else 'rejete' end, verification_note = p_note where id = p_user;
+  insert into public.notifications (user_id, message) values (p_user,
+    case when p_ok then 'Votre identité a été vérifiée. Vous pouvez demander un prêt.' else 'Vérification refusée : ' || coalesce(p_note,'documents non conformes') end);
+end $$;
+
+create or replace function public.admin_set_flag(p_user uuid, p_flag boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin perform public.assert_admin(); update public.profiles set flagged = p_flag where id = p_user; end $$;
+
+create or replace function public.admin_decide_loan(p_loan uuid, p_ok boolean, p_note text) returns void
+language plpgsql security definer set search_path = public as $$
+declare l public.loans;
+begin
+  perform public.assert_admin();
+  update public.loans set status = case when p_ok then 'approuve' else 'refuse' end, decision_note = p_note
+  where id = p_loan and status = 'en_attente' returning * into l;
+  if l.id is null then raise exception 'Prêt non en attente'; end if;
+  insert into public.notifications (user_id, message) values (l.user_id,
+    case when p_ok then 'Votre prêt de ' || l.amount || ' $ est accepté. L''argent va être envoyé sur votre Mobile Money.'
+    else 'Votre demande de prêt a été refusée. ' || coalesce(p_note,'') end);
+end $$;
+
+create or replace function public.admin_disburse(p_loan uuid, p_reference text) returns void
+language plpgsql security definer set search_path = public as $$
+declare l public.loans;
+begin
+  perform public.assert_admin();
+  update public.loans set status = 'decaisse', disbursed_at = now(), due_date = now() + make_interval(days => duration_days), payout_reference = p_reference
+  where id = p_loan and status = 'approuve' returning * into l;
+  if l.id is null then raise exception 'Prêt non approuvé'; end if;
+  insert into public.transactions (user_id, loan_id, kind, amount, reference) values (l.user_id, l.id, 'decaissement', l.amount, p_reference);
+  insert into public.notifications (user_id, message) values (l.user_id,
+    l.amount || ' $ envoyés sur votre Mobile Money. À rembourser avant le ' || to_char(l.due_date, 'DD/MM/YYYY') || '.');
+end $$;
+
+create or replace function public.admin_confirm_repayment(p_rep uuid, p_ok boolean, p_fee_paid boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.repayments; l public.loans; v_old int; v_new int;
+begin
+  perform public.assert_admin();
+  update public.repayments set status = case when p_ok then 'confirme' else 'rejete' end, confirmed_at = now()
+  where id = p_rep and status = 'en_attente' returning * into r;
+  if r.id is null then raise exception 'Remboursement déjà traité'; end if;
+  if not p_ok then
+    insert into public.notifications (user_id, message) values (r.user_id, 'Remboursement (réf. ' || r.reference || ') non reçu. Contactez-nous.');
+    return;
+  end if;
+  update public.loans set amount_paid = amount_paid + r.amount, fee_paid = fee_paid or p_fee_paid where id = r.loan_id returning * into l;
+  insert into public.transactions (user_id, loan_id, kind, amount, reference) values (r.user_id, r.loan_id, 'remboursement', r.amount, r.reference);
+  insert into public.notifications (user_id, message) values (r.user_id, 'Remboursement de ' || r.amount || ' $ confirmé.');
+  if l.amount_paid >= l.total_due + l.late_fee_amount - 0.001 then
+    update public.loans set status = 'rembourse', repaid_at = now() where id = l.id;
+    select trust_level into v_old from public.profiles where id = l.user_id;
+    if not l.is_late and now() <= l.due_date then v_new := least(6, v_old + 1); else v_new := greatest(1, v_old - 1); end if;
+    update public.profiles set trust_level = v_new where id = l.user_id;
+    insert into public.trust_history (user_id, old_level, new_level, reason) values (l.user_id, v_old, v_new,
+      case when v_new > v_old then 'Prêt remboursé à temps' when v_new < v_old then 'Prêt remboursé en retard' else 'Prêt remboursé' end);
+    insert into public.notifications (user_id, message) values (l.user_id, 'Prêt soldé ! Votre niveau de confiance est maintenant ' || v_new || '.');
+  end if;
+end $$;
+
+create or replace function public.admin_apply_late_fees() returns int
+language plpgsql security definer set search_path = public as $$
+declare s public.settings; v_count int;
+begin
+  perform public.assert_admin();
+  select * into s from public.settings where id = 1;
+  with upd as (
+    update public.loans set is_late = true, late_fee_amount = round(amount * s.late_fee_rate / 100, 2)
+    where status = 'decaisse' and due_date < now() and not is_late returning user_id
+  ) insert into public.notifications (user_id, message) select user_id, 'Votre prêt est en retard. Merci de rembourser rapidement.' from upd;
+  get diagnostics v_count = row_count;
+  return v_count;
+end $$;
+
+create or replace function public.admin_update_settings(p_rate numeric, p_fee numeric, p_days int, p_late numeric) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_admin();
+  if p_rate < 0 or p_rate > 100 or p_fee < 0 or p_days < 1 or p_late < 0 then raise exception 'Valeurs invalides'; end if;
+  update public.settings set interest_rate = p_rate, fee_cdf = p_fee, duration_days = p_days, late_fee_rate = p_late, updated_at = now() where id = 1;
+end $$;
+
+-- ---------- Stockage des documents d'identité (privé) ----------
+insert into storage.buckets (id, name, public) values ('identite', 'identite', false) on conflict do nothing;
+create policy "envoyer ses documents" on storage.objects for insert to authenticated
+  with check (bucket_id = 'identite' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "voir ses documents" on storage.objects for select to authenticated
+  using (bucket_id = 'identite' and ((storage.foldername(name))[1] = auth.uid()::text or public.has_role(auth.uid(), 'admin')));
+
+-- =====================================================================
+-- APRÈS votre inscription sur le site, faites de vous l'administrateur :
+--   insert into public.user_roles (user_id, role)
+--   select id, 'admin' from auth.users where email = 'VOTRE_EMAIL';
+-- =====================================================================

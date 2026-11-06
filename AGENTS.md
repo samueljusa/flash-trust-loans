@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Database is the user's own Supabase (secrets FLASHPRET_DB_*); schema lives in database/schema.sql which the user runs manually — keep it idempotent-ish and update it with every schema change.
+- Business rules (loan creation, approvals, repayments, trust level) live in SECURITY DEFINER SQL functions; tables are read-only to clients via RLS so users can't tamper with amounts.
+- Browser client is built from a server fn returning only URL + publishable key (src/lib/db.ts).

@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as ConfianceRouteImport } from './routes/confiance'
+import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as DemandeRouteImport } from './routes/demande'
+import { Route as HistoriqueRouteImport } from './routes/historique'
+import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as RemboursementRouteImport } from './routes/remboursement'
+import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
+import { Route as VerificationRouteImport } from './routes/verification'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminPretsRouteImport } from './routes/admin/prets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConditionsRoute = ConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfianceRoute = ConfianceRouteImport.update({
+  id: '/confiance',
+  path: '/confiance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemandeRoute = DemandeRouteImport.update({
+  id: '/demande',
+  path: '/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoriqueRoute = HistoriqueRouteImport.update({
+  id: '/historique',
+  path: '/historique',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InscriptionRoute = InscriptionRouteImport.update({
+  id: '/inscription',
+  path: '/inscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemboursementRoute = RemboursementRouteImport.update({
+  id: '/remboursement',
+  path: '/remboursement',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TableauDeBordRoute = TableauDeBordRouteImport.update({
+  id: '/tableau-de-bord',
+  path: '/tableau-de-bord',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerificationRoute = VerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPretsRoute = AdminPretsRouteImport.update({
+  id: '/admin/prets',
+  path: '/admin/prets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/conditions': typeof ConditionsRoute
+  '/confiance': typeof ConfianceRoute
+  '/connexion': typeof ConnexionRoute
+  '/demande': typeof DemandeRoute
+  '/historique': typeof HistoriqueRoute
+  '/inscription': typeof InscriptionRoute
+  '/remboursement': typeof RemboursementRoute
+  '/tableau-de-bord': typeof TableauDeBordRoute
+  '/verification': typeof VerificationRoute
+  '/admin/prets': typeof AdminPretsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/conditions': typeof ConditionsRoute
+  '/confiance': typeof ConfianceRoute
+  '/connexion': typeof ConnexionRoute
+  '/demande': typeof DemandeRoute
+  '/historique': typeof HistoriqueRoute
+  '/inscription': typeof InscriptionRoute
+  '/remboursement': typeof RemboursementRoute
+  '/tableau-de-bord': typeof TableauDeBordRoute
+  '/verification': typeof VerificationRoute
+  '/admin/prets': typeof AdminPretsRoute
+  '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/conditions': typeof ConditionsRoute
+  '/confiance': typeof ConfianceRoute
+  '/connexion': typeof ConnexionRoute
+  '/demande': typeof DemandeRoute
+  '/historique': typeof HistoriqueRoute
+  '/inscription': typeof InscriptionRoute
+  '/remboursement': typeof RemboursementRoute
+  '/tableau-de-bord': typeof TableauDeBordRoute
+  '/verification': typeof VerificationRoute
+  '/admin/prets': typeof AdminPretsRoute
+  '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/conditions'
+    | '/confiance'
+    | '/connexion'
+    | '/demande'
+    | '/historique'
+    | '/inscription'
+    | '/remboursement'
+    | '/tableau-de-bord'
+    | '/verification'
+    | '/admin/prets'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/conditions'
+    | '/confiance'
+    | '/connexion'
+    | '/demande'
+    | '/historique'
+    | '/inscription'
+    | '/remboursement'
+    | '/tableau-de-bord'
+    | '/verification'
+    | '/admin/prets'
+    | '/admin'
+  id:
+    | '__root__'
+    | '/'
+    | '/conditions'
+    | '/confiance'
+    | '/connexion'
+    | '/demande'
+    | '/historique'
+    | '/inscription'
+    | '/remboursement'
+    | '/tableau-de-bord'
+    | '/verification'
+    | '/admin/prets'
+    | '/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConditionsRoute: typeof ConditionsRoute
+  ConfianceRoute: typeof ConfianceRoute
+  ConnexionRoute: typeof ConnexionRoute
+  DemandeRoute: typeof DemandeRoute
+  HistoriqueRoute: typeof HistoriqueRoute
+  InscriptionRoute: typeof InscriptionRoute
+  RemboursementRoute: typeof RemboursementRoute
+  TableauDeBordRoute: typeof TableauDeBordRoute
+  VerificationRoute: typeof VerificationRoute
+  AdminPretsRoute: typeof AdminPretsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/conditions': {
+      id: '/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confiance': {
+      id: '/confiance'
+      path: '/confiance'
+      fullPath: '/confiance'
+      preLoaderRoute: typeof ConfianceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demande': {
+      id: '/demande'
+      path: '/demande'
+      fullPath: '/demande'
+      preLoaderRoute: typeof DemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/historique': {
+      id: '/historique'
+      path: '/historique'
+      fullPath: '/historique'
+      preLoaderRoute: typeof HistoriqueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inscription': {
+      id: '/inscription'
+      path: '/inscription'
+      fullPath: '/inscription'
+      preLoaderRoute: typeof InscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/remboursement': {
+      id: '/remboursement'
+      path: '/remboursement'
+      fullPath: '/remboursement'
+      preLoaderRoute: typeof RemboursementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tableau-de-bord': {
+      id: '/tableau-de-bord'
+      path: '/tableau-de-bord'
+      fullPath: '/tableau-de-bord'
+      preLoaderRoute: typeof TableauDeBordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verification': {
+      id: '/verification'
+      path: '/verification'
+      fullPath: '/verification'
+      preLoaderRoute: typeof VerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/prets': {
+      id: '/admin/prets'
+      path: '/admin/prets'
+      fullPath: '/admin/prets'
+      preLoaderRoute: typeof AdminPretsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConditionsRoute: ConditionsRoute,
+  ConfianceRoute: ConfianceRoute,
+  ConnexionRoute: ConnexionRoute,
+  DemandeRoute: DemandeRoute,
+  HistoriqueRoute: HistoriqueRoute,
+  InscriptionRoute: InscriptionRoute,
+  RemboursementRoute: RemboursementRoute,
+  TableauDeBordRoute: TableauDeBordRoute,
+  VerificationRoute: VerificationRoute,
+  AdminPretsRoute: AdminPretsRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
