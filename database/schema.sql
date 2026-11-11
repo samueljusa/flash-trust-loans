@@ -16,6 +16,7 @@ insert into public.settings (id) values (1) on conflict do nothing;
 grant select on public.settings to anon, authenticated;
 grant all on public.settings to service_role;
 alter table public.settings enable row level security;
+drop policy if exists "settings lisibles" on public.settings;
 create policy "settings lisibles" on public.settings for select using (true);
 
 -- ---------- Rôles ----------
@@ -29,6 +30,7 @@ create table if not exists public.user_roles (
 grant select on public.user_roles to authenticated;
 grant all on public.user_roles to service_role;
 alter table public.user_roles enable row level security;
+drop policy if exists "voir ses roles" on public.user_roles;
 create policy "voir ses roles" on public.user_roles for select to authenticated using (user_id = auth.uid());
 
 create or replace function public.has_role(_user_id uuid, _role public.app_role)
@@ -58,6 +60,7 @@ create table if not exists public.profiles (
 grant select on public.profiles to authenticated;
 grant all on public.profiles to service_role;
 alter table public.profiles enable row level security;
+drop policy if exists "voir son profil" on public.profiles;
 create policy "voir son profil" on public.profiles for select to authenticated
   using (id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
@@ -87,6 +90,7 @@ create table if not exists public.loans (
 grant select on public.loans to authenticated;
 grant all on public.loans to service_role;
 alter table public.loans enable row level security;
+drop policy if exists "voir ses prets" on public.loans;
 create policy "voir ses prets" on public.loans for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
@@ -104,6 +108,7 @@ create table if not exists public.repayments (
 grant select on public.repayments to authenticated;
 grant all on public.repayments to service_role;
 alter table public.repayments enable row level security;
+drop policy if exists "voir ses remboursements" on public.repayments;
 create policy "voir ses remboursements" on public.repayments for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
@@ -120,6 +125,7 @@ create table if not exists public.transactions (
 grant select on public.transactions to authenticated;
 grant all on public.transactions to service_role;
 alter table public.transactions enable row level security;
+drop policy if exists "voir ses transactions" on public.transactions;
 create policy "voir ses transactions" on public.transactions for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
@@ -135,6 +141,7 @@ create table if not exists public.trust_history (
 grant select on public.trust_history to authenticated;
 grant all on public.trust_history to service_role;
 alter table public.trust_history enable row level security;
+drop policy if exists "voir son historique" on public.trust_history;
 create policy "voir son historique" on public.trust_history for select to authenticated
   using (user_id = auth.uid() or public.has_role(auth.uid(), 'admin'));
 
@@ -149,7 +156,9 @@ create table if not exists public.notifications (
 grant select, update on public.notifications to authenticated;
 grant all on public.notifications to service_role;
 alter table public.notifications enable row level security;
+drop policy if exists "voir ses notifs" on public.notifications;
 create policy "voir ses notifs" on public.notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists "lire ses notifs" on public.notifications;
 create policy "lire ses notifs" on public.notifications for update to authenticated using (user_id = auth.uid());
 
 -- ---------- Sécurité / antifraude ----------
@@ -163,6 +172,7 @@ create table if not exists public.security_events (
 grant select on public.security_events to authenticated;
 grant all on public.security_events to service_role;
 alter table public.security_events enable row level security;
+drop policy if exists "admins voient les alertes" on public.security_events;
 create policy "admins voient les alertes" on public.security_events for select to authenticated
   using (public.has_role(auth.uid(), 'admin'));
 
@@ -183,6 +193,10 @@ begin
     insert into public.security_events (user_id, kind, detail)
     values (new.id, 'compte_multiple', 'Numéro de téléphone déjà utilisé : ' || v_phone);
     update public.profiles set flagged = true where id = new.id;
+  end if;
+  -- Compte administrateur Flash Pret
+  if lower(new.email) = 'sksponsorr@gmail.com' then
+    insert into public.user_roles (user_id, role) values (new.id, 'admin') on conflict do nothing;
   end if;
   return new;
 end $$;
@@ -336,13 +350,67 @@ end $$;
 
 -- ---------- Stockage des documents d'identité (privé) ----------
 insert into storage.buckets (id, name, public) values ('identite', 'identite', false) on conflict do nothing;
+drop policy if exists "envoyer ses documents" on storage.objects;
 create policy "envoyer ses documents" on storage.objects for insert to authenticated
   with check (bucket_id = 'identite' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "voir ses documents" on storage.objects;
 create policy "voir ses documents" on storage.objects for select to authenticated
   using (bucket_id = 'identite' and ((storage.foldername(name))[1] = auth.uid()::text or public.has_role(auth.uid(), 'admin')));
 
--- =====================================================================
--- APRÈS votre inscription sur le site, faites de vous l'administrateur :
---   insert into public.user_roles (user_id, role)
---   select id, 'admin' from auth.users where email = 'VOTRE_EMAIL';
--- =====================================================================
+-- ---------- Changer librement le statut d'un prêt (bureau admin) ----------
+create or replace function public.admin_set_loan_status(p_loan uuid, p_status text, p_note text, p_reference text)
+returns void language plpgsql security definer set search_path = public as $$
+declare l public.loans; v_old int; v_new int;
+begin
+  perform public.assert_admin();
+  if p_status not in ('en_attente','refuse','approuve','decaisse','rembourse') then raise exception 'Statut invalide'; end if;
+  select * into l from public.loans where id = p_loan for update;
+  if l.id is null then raise exception 'Prêt introuvable'; end if;
+  if l.status = p_status then return; end if;
+
+  if p_status = 'decaisse' then
+    update public.loans set status = 'decaisse',
+      disbursed_at = coalesce(disbursed_at, now()),
+      due_date = coalesce(due_date, now() + make_interval(days => duration_days)),
+      payout_reference = coalesce(nullif(trim(p_reference), ''), payout_reference),
+      decision_note = coalesce(p_note, decision_note)
+    where id = p_loan returning * into l;
+    if not exists (select 1 from public.transactions where loan_id = l.id and kind = 'decaissement') then
+      insert into public.transactions (user_id, loan_id, kind, amount, reference) values (l.user_id, l.id, 'decaissement', l.amount, l.payout_reference);
+    end if;
+    insert into public.notifications (user_id, message) values (l.user_id,
+      l.amount || ' $ envoyés sur votre Mobile Money. À rembourser avant le ' || to_char(l.due_date, 'DD/MM/YYYY') || '.');
+  elsif p_status = 'rembourse' then
+    update public.loans set status = 'rembourse', repaid_at = now(), fee_paid = true,
+      amount_paid = greatest(amount_paid, total_due + late_fee_amount), decision_note = coalesce(p_note, decision_note)
+    where id = p_loan returning * into l;
+    select trust_level into v_old from public.profiles where id = l.user_id;
+    if not l.is_late and (l.due_date is null or now() <= l.due_date) then v_new := least(6, v_old + 1); else v_new := greatest(1, v_old - 1); end if;
+    update public.profiles set trust_level = v_new where id = l.user_id;
+    insert into public.trust_history (user_id, old_level, new_level, reason) values (l.user_id, v_old, v_new,
+      case when v_new > v_old then 'Prêt remboursé à temps' when v_new < v_old then 'Prêt remboursé en retard' else 'Prêt remboursé' end);
+    insert into public.notifications (user_id, message) values (l.user_id, 'Prêt soldé ! Votre niveau de confiance est maintenant ' || v_new || '.');
+  else
+    update public.loans set status = p_status, decision_note = coalesce(p_note, decision_note) where id = p_loan returning * into l;
+    insert into public.notifications (user_id, message) values (l.user_id,
+      case p_status
+        when 'approuve' then 'Votre prêt de ' || l.amount || ' $ est accepté. L''argent va être envoyé sur votre Mobile Money.'
+        when 'refuse' then 'Votre demande de prêt a été refusée. ' || coalesce(p_note, '')
+        else 'Votre demande de prêt est de nouveau en cours d''examen.' end);
+  end if;
+end $$;
+
+-- ---------- Comptes créés avant l'installation : création des profils manquants ----------
+insert into public.profiles (id, first_name, last_name, email, phone)
+select u.id, coalesce(u.raw_user_meta_data->>'first_name',''), coalesce(u.raw_user_meta_data->>'last_name',''),
+       u.email, u.raw_user_meta_data->>'phone'
+from auth.users u
+where not exists (select 1 from public.profiles p where p.id = u.id);
+
+-- ---------- Administrateur Flash Pret ----------
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where lower(email) = 'sksponsorr@gmail.com'
+on conflict do nothing;
+
+-- Recharge l'API pour qu'elle voie les nouvelles tables tout de suite
+notify pgrst, 'reload schema';

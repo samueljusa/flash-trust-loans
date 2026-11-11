@@ -1,162 +1,416 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AppShell, PageTitle } from "@/components/AppShell";
+import { motion } from "motion/react";
+import { RefreshCw, Search, AlertTriangle, Phone, Smartphone, CalendarClock, Users, HandCoins, Wallet, ShieldCheck, Clock, TrendingUp } from "lucide-react";
+import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ActionDialog, type ActionRequest } from "@/components/admin/ActionDialog";
+import { Stagger, StaggerItem } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
-import { usd } from "@/lib/loan";
-import { useSettings } from "@/lib/useSettings";
-import { fmtDate, type Loan } from "@/lib/useLoans";
+import { usd, cdf } from "@/lib/loan";
+import { useSettings, invalidateSettings } from "@/lib/useSettings";
+import { fmtDate, remaining, type Loan, type Repayment } from "@/lib/useLoans";
 import type { Profile } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/")({
-  head: () => seo("Administration — Flash Pret", "Clients, vérifications d'identité, statistiques et paramètres."),
+  head: () => ({ ...seo("Bureau administrateur — Flash Pret", "Valider les prêts, changer leur statut, confirmer les remboursements et vérifier les identités."), meta: [...seo("Bureau administrateur — Flash Pret", "Valider les prêts, changer leur statut, confirmer les remboursements et vérifier les identités.").meta, { name: "robots", content: "noindex" }] }),
   component: () => <AppShell admin><Admin /></AppShell>,
 });
 
 type P = Profile & { id_type: string | null; id_number: string | null; id_doc_path: string | null; selfie_path: string | null; created_at: string };
 type Ev = { id: string; user_id: string | null; kind: string; detail: string | null; created_at: string };
 
+export const LOAN_STATUSES = [
+  ["en_attente", "En attente"],
+  ["approuve", "Accepté"],
+  ["decaisse", "Envoyé (en cours)"],
+  ["rembourse", "Remboursé"],
+  ["refuse", "Refusé"],
+] as const;
+
 function Admin() {
   const [profiles, setProfiles] = useState<P[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
+  const [reps, setReps] = useState<Repayment[]>([]);
   const [events, setEvents] = useState<Ev[]>([]);
   const [urls, setUrls] = useState<Record<string, { doc?: string | undefined; selfie?: string | undefined }>>({});
+  const [req, setReq] = useState<ActionRequest | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const db = await getDb();
-    const [p, l, e] = await Promise.all([
-      db.from("profiles").select("*").order("created_at", { ascending: false }),
-      db.from("loans").select("*"),
-      db.from("security_events").select("*").order("created_at", { ascending: false }).limit(30),
-    ]);
-    const ps = (p.data as P[]) ?? [];
-    setProfiles(ps); setLoans((l.data as Loan[]) ?? []); setEvents((e.data as Ev[]) ?? []);
-    const pend = ps.filter((x) => x.verification_status === "en_attente");
-    const map: Record<string, { doc?: string | undefined; selfie?: string | undefined }> = {};
-    for (const x of pend) {
-      const [d, s] = await Promise.all([
-        x.id_doc_path ? db.storage.from("identite").createSignedUrl(x.id_doc_path, 600) : null,
-        x.selfie_path ? db.storage.from("identite").createSignedUrl(x.selfie_path, 600) : null,
+    setRefreshing(true);
+    try {
+      const db = await getDb();
+      const [p, l, r, e] = await Promise.all([
+        db.from("profiles").select("*").order("created_at", { ascending: false }),
+        db.from("loans").select("*").order("requested_at", { ascending: false }),
+        db.from("repayments").select("*").order("created_at", { ascending: false }),
+        db.from("security_events").select("*").order("created_at", { ascending: false }).limit(50),
       ]);
-      map[x.id] = { doc: d?.data?.signedUrl, selfie: s?.data?.signedUrl };
-    }
-    setUrls(map);
+      const ps = (p.data as P[]) ?? [];
+      setProfiles(ps); setLoans((l.data as Loan[]) ?? []); setReps((r.data as Repayment[]) ?? []); setEvents((e.data as Ev[]) ?? []);
+      const map: Record<string, { doc?: string | undefined; selfie?: string | undefined }> = {};
+      await Promise.all(ps.filter((x) => x.verification_status === "en_attente").map(async (x) => {
+        const [d, s] = await Promise.all([
+          x.id_doc_path ? db.storage.from("identite").createSignedUrl(x.id_doc_path, 900) : null,
+          x.selfie_path ? db.storage.from("identite").createSignedUrl(x.selfie_path, 900) : null,
+        ]);
+        map[x.id] = { doc: d?.data?.signedUrl, selfie: s?.data?.signedUrl };
+      }));
+      setUrls(map);
+    } catch (e) { toast.error(errMsg(e)); } finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const call = async (fn: string, args: Record<string, unknown>, okMsg: string) => {
+  const rpc = useCallback(async (fn: string, args: Record<string, unknown>, okMsg: string) => {
     try {
       const db = await getDb();
-      const { error } = await db.rpc(fn, args);
+      const { data, error } = await db.rpc(fn, args);
       if (error) throw error;
-      toast.success(okMsg); load();
-    } catch (e) { toast.error(errMsg(e)); }
-  };
+      toast.success(typeof data === "number" ? `${okMsg} (${data})` : okMsg);
+      await load();
+    } catch (e) { toast.error(errMsg(e)); throw e; }
+  }, [load]);
+  const safe = (p: Promise<void>) => p.catch(() => {});
 
+  const people = useMemo(() => Object.fromEntries(profiles.map((p) => [p.id, p])), [profiles]);
+  const pendingLoans = loans.filter((l) => l.status === "en_attente");
+  const toSend = loans.filter((l) => l.status === "approuve");
+  const pendingReps = reps.filter((r) => r.status === "en_attente");
+  const pendingIds = profiles.filter((p) => p.verification_status === "en_attente");
   const lent = loans.filter((l) => ["decaisse", "rembourse"].includes(l.status));
+
   const stats = [
-    ["Clients", profiles.length],
-    ["Identités vérifiées", profiles.filter((p) => p.verification_status === "verifie").length],
-    ["Prêts en cours", loans.filter((l) => l.status === "decaisse").length],
-    ["En retard", loans.filter((l) => l.status === "decaisse" && l.is_late).length],
-    ["Capital prêté", usd(lent.reduce((s, l) => s + Number(l.amount), 0))],
-    ["Intérêts générés", usd(lent.reduce((s, l) => s + Number(l.interest_amount), 0))],
-    ["Remboursé", usd(lent.reduce((s, l) => s + Number(l.amount_paid), 0))],
-    ["Demandes en attente", loans.filter((l) => l.status === "en_attente").length],
+    { icon: Users, k: "Clients", v: String(profiles.length) },
+    { icon: HandCoins, k: "Prêts en cours", v: String(loans.filter((l) => l.status === "decaisse").length) },
+    { icon: AlertTriangle, k: "En retard", v: String(loans.filter((l) => l.status === "decaisse" && l.is_late).length) },
+    { icon: TrendingUp, k: "Capital prêté", v: usd(lent.reduce((s, l) => s + Number(l.amount), 0)) },
+    { icon: Wallet, k: "Remboursé", v: usd(lent.reduce((s, l) => s + Number(l.amount_paid), 0)) },
+    { icon: TrendingUp, k: "Intérêts générés", v: usd(lent.reduce((s, l) => s + Number(l.interest_amount), 0)) },
   ];
-  const pending = profiles.filter((p) => p.verification_status === "en_attente");
+
+  const loanProps = { people, setReq, rpc, safe };
 
   return (
     <div>
-      <PageTitle title="Tableau de bord administrateur" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map(([k, v]) => (
-          <div key={k as string} className="rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="font-display text-2xl font-bold">{v}</p></div>
-        ))}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle eyebrow="Administration" title="Bureau administrateur" subtitle="Validez les demandes, envoyez l'argent et suivez chaque prêt." />
+        <Button variant="outline" size="sm" onClick={load} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />Actualiser</Button>
       </div>
 
-      <h2 className="mb-3 mt-8 font-display text-xl font-bold">Vérifications d'identité ({pending.length})</h2>
-      {pending.length === 0 && <p className="text-sm text-muted-foreground">Aucune vérification en attente.</p>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {pending.map((p) => (
-          <div key={p.id} className="rounded-2xl border bg-card p-4">
-            <p className="font-semibold">{p.first_name} {p.last_name} {p.flagged && <span className="ml-1 rounded bg-destructive/15 px-1.5 text-xs text-destructive">ALERTE</span>}</p>
-            <p className="text-xs text-muted-foreground">{p.email} · {p.phone} · MM {p.mobile_money_number}</p>
-            <p className="text-xs">{p.id_type} n° {p.id_number}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {urls[p.id]?.doc && <a href={urls[p.id]?.doc} target="_blank" rel="noreferrer"><img src={urls[p.id]?.doc} alt="Document" className="h-32 w-full rounded-lg object-cover" /></a>}
-              {urls[p.id]?.selfie && <a href={urls[p.id]?.selfie} target="_blank" rel="noreferrer"><img src={urls[p.id]?.selfie} alt="Selfie" className="h-32 w-full rounded-lg object-cover" /></a>}
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">Comparez le visage du selfie avec la photo du document.</p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" onClick={() => call("admin_review_identity", { p_user: p.id, p_ok: true, p_note: null }, "Identité validée")}>Valider</Button>
-              <Button size="sm" variant="destructive" onClick={() => {
-                const note = window.prompt("Motif du refus ?") ?? "";
-                call("admin_review_identity", { p_user: p.id, p_ok: false, p_note: note.slice(0, 200) }, "Identité refusée");
-              }}>Refuser</Button>
-            </div>
-          </div>
+      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        {stats.map((s) => (
+          <StaggerItem key={s.k} className="rounded-2xl border bg-card p-4 shadow-soft">
+            <s.icon className="h-4 w-4 text-muted-foreground" />
+            <p className="tabular mt-3 text-2xl font-bold tracking-tight">{s.v}</p>
+            <p className="text-xs text-muted-foreground">{s.k}</p>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
-      <SettingsForm onSaved={load} call={call} />
+      <Tabs defaultValue="demandes" className="mt-8">
+        <div className="-mx-4 overflow-x-auto px-4">
+          <TabsList className="h-auto w-max rounded-full bg-secondary p-1">
+            <Tab value="demandes" label="Demandes" count={pendingLoans.length + toSend.length} />
+            <Tab value="prets" label="Tous les prêts" />
+            <Tab value="remboursements" label="Remboursements" count={pendingReps.length} />
+            <Tab value="identites" label="Identités" count={pendingIds.length} />
+            <Tab value="clients" label="Clients" />
+            <Tab value="alertes" label="Alertes" count={events.length ? undefined : 0} />
+            <Tab value="parametres" label="Paramètres" />
+          </TabsList>
+        </div>
 
-      <h2 className="mb-3 mt-8 font-display text-xl font-bold">Alertes de sécurité</h2>
-      <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full text-sm">
-          <tbody>
-            {events.length === 0 && <tr><td className="p-3 text-muted-foreground">Aucune alerte.</td></tr>}
+        <TabsContent value="demandes" className="mt-6 space-y-8">
+          <Group title="À valider" hint="Acceptez ou refusez chaque demande." empty="Aucune demande en attente.">
+            {pendingLoans.map((l) => <LoanRow key={l.id} loan={l} {...loanProps} />)}
+          </Group>
+          <Group title="À envoyer par Mobile Money" hint="Envoyez l'argent, puis enregistrez la référence de l'envoi." empty="Aucun prêt à envoyer.">
+            {toSend.map((l) => <LoanRow key={l.id} loan={l} {...loanProps} />)}
+          </Group>
+        </TabsContent>
+
+        <TabsContent value="prets" className="mt-6"><AllLoans loans={loans} {...loanProps} /></TabsContent>
+
+        <TabsContent value="remboursements" className="mt-6">
+          <Group title="À confirmer" hint="Vérifiez la réception sur votre compte Mobile Money avant de confirmer." empty="Aucun remboursement en attente.">
+            {pendingReps.map((r) => {
+              const l = loans.find((x) => x.id === r.loan_id);
+              const p = people[r.user_id];
+              return (
+                <Card key={r.id}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{p ? `${p.first_name} ${p.last_name}` : "—"}</p>
+                      <p className="text-sm text-muted-foreground">Réf. <b className="text-foreground">{r.reference}</b> · {fmtDate(r.created_at)}{l && <> · reste {usd(remaining(l))}</>}</p>
+                    </div>
+                    <p className="tabular text-2xl font-bold">{usd(r.amount)}</p>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => safe(rpc("admin_confirm_repayment", { p_rep: r.id, p_ok: true, p_fee_paid: false }, "Remboursement confirmé"))}>Confirmer</Button>
+                    {l && !l.fee_paid && <Button size="sm" variant="secondary" onClick={() => safe(rpc("admin_confirm_repayment", { p_rep: r.id, p_ok: true, p_fee_paid: true }, "Confirmé avec frais"))}>Confirmer + frais {cdf(l.fee_cdf)} reçus</Button>}
+                    <Button size="sm" variant="outline" className="text-destructive" onClick={() => safe(rpc("admin_confirm_repayment", { p_rep: r.id, p_ok: false, p_fee_paid: false }, "Marqué non reçu"))}>Non reçu</Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </Group>
+          <h3 className="mb-3 mt-10 text-lg font-semibold">Historique</h3>
+          <Table head={["Date", "Client", "Montant", "Référence", "Statut"]}>
+            {reps.filter((r) => r.status !== "en_attente").map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="p-3">{fmtDate(r.created_at)}</td><td className="p-3">{people[r.user_id]?.first_name} {people[r.user_id]?.last_name}</td>
+                <td className="tabular p-3">{usd(r.amount)}</td><td className="p-3">{r.reference}</td><td className="p-3"><StatusBadge status={r.status} /></td>
+              </tr>
+            ))}
+          </Table>
+        </TabsContent>
+
+        <TabsContent value="identites" className="mt-6">
+          <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
+            {pendingIds.map((p) => (
+              <Card key={p.id}>
+                <p className="font-semibold">{p.first_name} {p.last_name} {p.flagged && <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Alerte</span>}</p>
+                <p className="text-xs text-muted-foreground">{p.email} · {p.phone} · MM {p.mobile_money_number}</p>
+                <p className="mt-1 text-xs">{p.id_type === "passeport" ? "Passeport" : "Carte d'identité"} n° {p.id_number}</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {[["Document", urls[p.id]?.doc], ["Selfie", urls[p.id]?.selfie]].map(([k, u]) => (
+                    u ? <a key={k} href={u} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-secondary"><img src={u} alt={k} className="h-40 w-full object-cover transition hover:scale-105" /></a>
+                      : <div key={k} className="flex h-40 items-center justify-center rounded-xl bg-secondary text-xs text-muted-foreground">{k} indisponible</div>
+                  ))}
+                </div>
+                <div className="mt-4 flex gap-2">
+                  <Button size="sm" onClick={() => safe(rpc("admin_review_identity", { p_user: p.id, p_ok: true, p_note: null }, "Identité validée"))}>Valider</Button>
+                  <Button size="sm" variant="outline" className="text-destructive" onClick={() => setReq({
+                    title: "Refuser la vérification", description: `${p.first_name} ${p.last_name} recevra ce motif.`, destructive: true, confirm: "Refuser",
+                    field: { label: "Motif du refus", placeholder: "Ex. : photo floue", required: true, minLength: 3 },
+                    run: (v) => rpc("admin_review_identity", { p_user: p.id, p_ok: false, p_note: v }, "Identité refusée"),
+                  })}>Refuser</Button>
+                </div>
+              </Card>
+            ))}
+          </Group>
+        </TabsContent>
+
+        <TabsContent value="clients" className="mt-6"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} /></TabsContent>
+
+        <TabsContent value="alertes" className="mt-6">
+          <Table head={["Date", "Type", "Client", "Détail", ""]}>
+            {events.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">Aucune alerte.</td></tr>}
             {events.map((e) => {
-              const p = profiles.find((x) => x.id === e.user_id);
+              const p = e.user_id ? people[e.user_id] : undefined;
               return (
                 <tr key={e.id} className="border-t">
-                  <td className="p-3">{fmtDate(e.created_at)}</td><td className="p-3 font-semibold">{e.kind}</td>
+                  <td className="p-3">{fmtDate(e.created_at)}</td><td className="p-3 font-semibold">{e.kind.replace(/_/g, " ")}</td>
                   <td className="p-3">{p ? `${p.first_name} ${p.last_name}` : "—"}</td><td className="p-3 text-muted-foreground">{e.detail}</td>
-                  <td className="p-3">{p && <Button size="sm" variant="outline" onClick={() => call("admin_set_flag", { p_user: p.id, p_flag: !p.flagged }, "Mis à jour")}>{p.flagged ? "Débloquer" : "Bloquer"}</Button>}</td>
+                  <td className="p-3">{p && <Button size="sm" variant="outline" onClick={() => safe(rpc("admin_set_flag", { p_user: p.id, p_flag: !p.flagged }, "Mis à jour"))}>{p.flagged ? "Débloquer" : "Bloquer"}</Button>}</td>
                 </tr>
               );
             })}
-          </tbody>
-        </table>
+          </Table>
+        </TabsContent>
+
+        <TabsContent value="parametres" className="mt-6"><SettingsForm rpc={rpc} safe={safe} /></TabsContent>
+      </Tabs>
+
+      <ActionDialog req={req} onClose={() => setReq(null)} />
+    </div>
+  );
+}
+
+type Rpc = (fn: string, args: Record<string, unknown>, okMsg: string) => Promise<void>;
+type LoanProps = { people: Record<string, P>; setReq: (r: ActionRequest) => void; rpc: Rpc; safe: (p: Promise<void>) => Promise<void> };
+
+function Tab({ value, label, count }: { value: string; label: string; count?: number | undefined }) {
+  return (
+    <TabsTrigger value={value} className="rounded-full px-4 py-1.5 text-sm data-[state=active]:bg-card data-[state=active]:shadow-sm">
+      {label}{!!count && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>}
+    </TabsTrigger>
+  );
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border bg-card p-5 shadow-soft">{children}</motion.div>;
+}
+
+function Group({ title, hint, empty, children, grid }: { title: string; hint?: string; empty: string; children: React.ReactNode[]; grid?: boolean }) {
+  return (
+    <section>
+      <h3 className="text-lg font-semibold">{title} <span className="text-muted-foreground">({children.length})</span></h3>
+      {hint && <p className="mb-3 text-sm text-muted-foreground">{hint}</p>}
+      {children.length === 0 ? <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">{empty}</p>
+        : <div className={grid ? "grid gap-4 md:grid-cols-2" : "space-y-3"}>{children}</div>}
+    </section>
+  );
+}
+
+function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-3xl border bg-card shadow-soft">
+      <table className="w-full text-sm">
+        <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground"><tr>{head.map((h, i) => <th key={i} className="p-3 font-medium">{h}</th>)}</tr></thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanProps) {
+  const p = people[l.user_id];
+  const name = p ? `${p.first_name} ${p.last_name}` : "—";
+  const mm = p?.mobile_money_number ?? p?.phone ?? "—";
+  const [next, setNext] = useState<string>(l.status);
+  useEffect(() => setNext(l.status), [l.status]);
+
+  const accept = () => safe(rpc("admin_decide_loan", { p_loan: l.id, p_ok: true, p_note: null }, "Prêt accepté"));
+  const refuse = () => setReq({
+    title: "Refuser la demande", description: `${name} — ${usd(l.amount)}`, destructive: true, confirm: "Refuser",
+    field: { label: "Motif (visible par le client)", placeholder: "Ex. : informations incomplètes" },
+    run: (v) => rpc("admin_decide_loan", { p_loan: l.id, p_ok: false, p_note: v || null }, "Prêt refusé"),
+  });
+  const disburse = () => setReq({
+    title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Marquer comme envoyé",
+    field: { label: "Référence Mobile Money", placeholder: "Ex. : MP240611.1234.A12345", required: true, minLength: 3 },
+    run: (v) => rpc("admin_disburse", { p_loan: l.id, p_reference: v.slice(0, 60) }, "Envoi enregistré"),
+  });
+  const applyStatus = () => {
+    const label = LOAN_STATUSES.find(([v]) => v === next)?.[1] ?? next;
+    const needsRef = next === "decaisse" && !l.payout_reference;
+    setReq({
+      title: `Passer le prêt à « ${label} »`,
+      description: next === "rembourse" ? "Le prêt sera soldé et le niveau de confiance du client mis à jour." : `${name} sera notifié du changement.`,
+      confirm: "Changer le statut", destructive: next === "refuse",
+      field: needsRef ? { label: "Référence Mobile Money de l'envoi", required: true, minLength: 3 } : { label: "Note (facultatif)" },
+      run: (v) => rpc("admin_set_loan_status", { p_loan: l.id, p_status: next, p_note: needsRef ? null : v || null, p_reference: needsRef ? v : null }, "Statut mis à jour"),
+    });
+  };
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-base font-semibold">{name}</p>
+            <StatusBadge status={l.status} />
+            {l.is_late && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">En retard</span>}
+            {p?.flagged && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">Compte signalé</span>}
+          </div>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Smartphone className="h-3 w-3" />MM {mm}</span>
+            {p?.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{p.phone}</span>}
+            <span>Niveau {p?.trust_level ?? "—"}</span>
+            <span className="flex items-center gap-1"><CalendarClock className="h-3 w-3" />Demandé le {fmtDate(l.requested_at)}</span>
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="tabular text-2xl font-bold tracking-tight">{usd(l.amount)}</p>
+          <p className="text-xs text-muted-foreground">Total {usd(l.total_due)} + {cdf(l.fee_cdf)}{l.fee_paid ? " ✓" : ""}</p>
+        </div>
       </div>
 
-      <h2 className="mb-3 mt-8 font-display text-xl font-bold">Clients</h2>
-      <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground"><tr><th className="p-3">Nom</th><th className="p-3">Téléphone</th><th className="p-3">Niveau</th><th className="p-3">Identité</th><th className="p-3">Inscrit</th></tr></thead>
-          <tbody>
-            {profiles.map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="p-3">{p.first_name} {p.last_name}{p.flagged && " ⚠"}</td><td className="p-3">{p.phone}</td>
-                <td className="p-3">{p.trust_level}</td><td className="p-3">{p.verification_status}</td><td className="p-3">{fmtDate(p.created_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {["decaisse", "rembourse"].includes(l.status) && (
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-secondary p-3 text-xs sm:grid-cols-4">
+          <Info k="Payé" v={usd(l.amount_paid)} /><Info k="Reste" v={usd(remaining(l))} />
+          <Info k="Échéance" v={fmtDate(l.due_date)} /><Info k="Réf. envoi" v={l.payout_reference ?? "—"} />
+        </div>
+      )}
+      {l.decision_note && <p className="mt-3 text-xs text-muted-foreground">Note : {l.decision_note}</p>}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
+        {l.status === "en_attente" && <><Button size="sm" onClick={accept}>Accepter</Button><Button size="sm" variant="outline" className="text-destructive" onClick={refuse}>Refuser</Button></>}
+        {l.status === "approuve" && <Button size="sm" onClick={disburse}>Marquer comme envoyé</Button>}
+        <div className="ml-auto flex items-center gap-2">
+          <Select value={next} onValueChange={setNext}>
+            <SelectTrigger className="h-8 w-[170px] rounded-full text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>{LOAN_STATUSES.map(([v, k]) => <SelectItem key={v} value={v}>{k}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" disabled={next === l.status} onClick={applyStatus}>Appliquer</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function Info({ k, v }: { k: string; v: string }) {
+  return <div><p className="text-muted-foreground">{k}</p><p className="tabular font-semibold">{v}</p></div>;
+}
+
+function AllLoans({ loans, ...props }: { loans: Loan[] } & LoanProps) {
+  const [filter, setFilter] = useState<string>("tous");
+  const [q, setQ] = useState("");
+  const shown = loans.filter((l) => {
+    if (filter === "retard" ? !(l.status === "decaisse" && l.is_late) : filter !== "tous" && l.status !== filter) return false;
+    if (!q.trim()) return true;
+    const p = props.people[l.user_id];
+    return `${p?.first_name} ${p?.last_name} ${p?.phone} ${p?.mobile_money_number}`.toLowerCase().includes(q.toLowerCase());
+  });
+  const filters: [string, string][] = [["tous", "Tous"], ...LOAN_STATUSES.map(([v, k]) => [v, k] as [string, string]), ["retard", "En retard"]];
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou téléphone" className="rounded-full pl-9" />
+        </div>
+        {filters.map(([v, k]) => (
+          <button key={v} onClick={() => setFilter(v)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === v ? "bg-ink text-ink-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>{k}</button>
+        ))}
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => props.safe(props.rpc("admin_apply_late_fees", {}, "Retards détectés"))}><Clock />Détecter les retards</Button>
+      </div>
+      <div className="space-y-3">
+        {shown.length === 0 && <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">Aucun prêt.</p>}
+        {shown.map((l) => <LoanRow key={l.id} loan={l} {...props} />)}
       </div>
     </div>
   );
 }
 
-function SettingsForm({ call }: { onSaved: () => void; call: (fn: string, a: Record<string, unknown>, m: string) => Promise<void> }) {
+function Clients({ profiles, loans, rpc, safe }: { profiles: P[]; loans: Loan[]; rpc: Rpc; safe: (p: Promise<void>) => Promise<void> }) {
+  const [q, setQ] = useState("");
+  const shown = profiles.filter((p) => `${p.first_name} ${p.last_name} ${p.email} ${p.phone}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div>
+      <div className="relative mb-4 w-full sm:w-72">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" className="rounded-full pl-9" />
+      </div>
+      <Table head={["Client", "Téléphone", "Niveau", "Identité", "Prêts", "Inscrit", ""]}>
+        {shown.map((p) => (
+          <tr key={p.id} className="border-t">
+            <td className="p-3"><p className="font-semibold">{p.first_name} {p.last_name}</p><p className="text-xs text-muted-foreground">{p.email}</p></td>
+            <td className="p-3">{p.phone ?? "—"}</td><td className="p-3">{p.trust_level} / 6</td>
+            <td className="p-3"><StatusBadge status={p.verification_status} /></td>
+            <td className="p-3">{loans.filter((l) => l.user_id === p.id).length}</td>
+            <td className="p-3">{fmtDate(p.created_at)}</td>
+            <td className="p-3"><Button size="sm" variant="ghost" className={p.flagged ? "text-success" : "text-destructive"} onClick={() => safe(rpc("admin_set_flag", { p_user: p.id, p_flag: !p.flagged }, p.flagged ? "Client débloqué" : "Client bloqué"))}>{p.flagged ? "Débloquer" : "Bloquer"}</Button></td>
+          </tr>
+        ))}
+      </Table>
+    </div>
+  );
+}
+
+function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Promise<void> }) {
   const s = useSettings();
   const [v, setV] = useState({ rate: "", fee: "", days: "", late: "" });
   useEffect(() => setV({ rate: String(s.interest_rate), fee: String(s.fee_cdf), days: String(s.duration_days), late: String(s.late_fee_rate) }), [s]);
+  const fields: [keyof typeof v, string][] = [["rate", "Taux d'intérêt (%)"], ["fee", "Frais de dossier (FC)"], ["days", "Durée du prêt (jours)"], ["late", "Pénalité de retard (%)"]];
   return (
-    <div className="mt-8 rounded-2xl border bg-card p-5">
-      <h2 className="mb-3 font-display text-xl font-bold">Paramètres des prêts</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div><Label>Taux d'intérêt (%)</Label><Input value={v.rate} onChange={(e) => setV({ ...v, rate: e.target.value })} /></div>
-        <div><Label>Frais (FC)</Label><Input value={v.fee} onChange={(e) => setV({ ...v, fee: e.target.value })} /></div>
-        <div><Label>Durée (jours)</Label><Input value={v.days} onChange={(e) => setV({ ...v, days: e.target.value })} /></div>
-        <div><Label>Pénalité retard (%)</Label><Input value={v.late} onChange={(e) => setV({ ...v, late: e.target.value })} /></div>
+    <div className="max-w-2xl rounded-3xl border bg-card p-6 shadow-soft">
+      <h3 className="text-lg font-semibold">Paramètres des prêts</h3>
+      <p className="mb-5 text-sm text-muted-foreground">Les changements s'appliquent aux nouvelles demandes uniquement.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {fields.map(([k, label]) => (
+          <div key={k} className="space-y-1.5"><Label>{label}</Label><Input inputMode="decimal" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>
+        ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">S'applique aux nouvelles demandes uniquement.</p>
-      <Button className="mt-3" onClick={() => call("admin_update_settings", { p_rate: Number(v.rate), p_fee: Number(v.fee), p_days: Number(v.days), p_late: Number(v.late) }, "Paramètres enregistrés")}>Enregistrer</Button>
+      <Button className="mt-6" onClick={() => safe(rpc("admin_update_settings", { p_rate: Number(v.rate), p_fee: Number(v.fee), p_days: Number(v.days), p_late: Number(v.late) }, "Paramètres enregistrés").then(invalidateSettings))}>Enregistrer</Button>
     </div>
   );
 }

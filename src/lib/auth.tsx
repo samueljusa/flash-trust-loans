@@ -42,10 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = data.user ?? null;
       setUser(u);
       if (u) {
-        const [{ data: p }, { data: roles }] = await Promise.all([
+        const [{ data: p, error: pErr }, { data: roles }] = await Promise.all([
           db.from("profiles").select("*").eq("id", u.id).maybeSingle(),
           db.from("user_roles").select("role").eq("user_id", u.id),
         ]);
+        if (pErr && isSchemaMissing(pErr)) setConfigError(SCHEMA_MISSING);
+        else setConfigError(null);
         setProfile((p as Profile) ?? null);
         setIsAdmin(!!roles?.some((r) => r.role === "admin"));
       } else {
@@ -76,6 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </Ctx.Provider>
   );
+}
+
+export const SCHEMA_MISSING = "schema_missing";
+function isSchemaMissing(e: { code?: string; message?: string }) {
+  return e.code === "PGRST205" || e.code === "42P01" || /schema cache|does not exist/i.test(e.message ?? "");
 }
 
 export function useAuth() {

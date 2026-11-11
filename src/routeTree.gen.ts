@@ -14,13 +14,13 @@ import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfianceRouteImport } from './routes/confiance'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as DemandeRouteImport } from './routes/demande'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HistoriqueRouteImport } from './routes/historique'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as RemboursementRouteImport } from './routes/remboursement'
 import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminPretsRouteImport } from './routes/admin/prets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -45,6 +45,11 @@ const ConnexionRoute = ConnexionRouteImport.update({
 const DemandeRoute = DemandeRouteImport.update({
   id: '/demande',
   path: '/demande',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoriqueRoute = HistoriqueRouteImport.update({
@@ -77,11 +82,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminPretsRoute = AdminPretsRouteImport.update({
-  id: '/admin/prets',
-  path: '/admin/prets',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,12 +89,12 @@ export interface FileRoutesByFullPath {
   '/confiance': typeof ConfianceRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
+  '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
-  '/admin/prets': typeof AdminPretsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -103,12 +103,12 @@ export interface FileRoutesByTo {
   '/confiance': typeof ConfianceRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
+  '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
-  '/admin/prets': typeof AdminPretsRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -118,12 +118,12 @@ export interface FileRoutesById {
   '/confiance': typeof ConfianceRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
+  '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
-  '/admin/prets': typeof AdminPretsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -134,12 +134,12 @@ export interface FileRouteTypes {
     | '/confiance'
     | '/connexion'
     | '/demande'
+    | '/faq'
     | '/historique'
     | '/inscription'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
-    | '/admin/prets'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,12 +148,12 @@ export interface FileRouteTypes {
     | '/confiance'
     | '/connexion'
     | '/demande'
+    | '/faq'
     | '/historique'
     | '/inscription'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
-    | '/admin/prets'
     | '/admin'
   id:
     | '__root__'
@@ -162,12 +162,12 @@ export interface FileRouteTypes {
     | '/confiance'
     | '/connexion'
     | '/demande'
+    | '/faq'
     | '/historique'
     | '/inscription'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
-    | '/admin/prets'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -177,12 +177,12 @@ export interface RootRouteChildren {
   ConfianceRoute: typeof ConfianceRoute
   ConnexionRoute: typeof ConnexionRoute
   DemandeRoute: typeof DemandeRoute
+  FaqRoute: typeof FaqRoute
   HistoriqueRoute: typeof HistoriqueRoute
   InscriptionRoute: typeof InscriptionRoute
   RemboursementRoute: typeof RemboursementRoute
   TableauDeBordRoute: typeof TableauDeBordRoute
   VerificationRoute: typeof VerificationRoute
-  AdminPretsRoute: typeof AdminPretsRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -221,6 +221,13 @@ declare module '@tanstack/react-router' {
       path: '/demande'
       fullPath: '/demande'
       preLoaderRoute: typeof DemandeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/historique': {
@@ -265,13 +272,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/prets': {
-      id: '/admin/prets'
-      path: '/admin/prets'
-      fullPath: '/admin/prets'
-      preLoaderRoute: typeof AdminPretsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -281,12 +281,12 @@ const rootRouteChildren: RootRouteChildren = {
   ConfianceRoute: ConfianceRoute,
   ConnexionRoute: ConnexionRoute,
   DemandeRoute: DemandeRoute,
+  FaqRoute: FaqRoute,
   HistoriqueRoute: HistoriqueRoute,
   InscriptionRoute: InscriptionRoute,
   RemboursementRoute: RemboursementRoute,
   TableauDeBordRoute: TableauDeBordRoute,
   VerificationRoute: VerificationRoute,
-  AdminPretsRoute: AdminPretsRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 export const routeTree = rootRouteImport
