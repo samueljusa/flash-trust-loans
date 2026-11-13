@@ -106,7 +106,7 @@ function Admin() {
 
       <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {stats.map((s) => (
-          <StaggerItem key={s.k} className="rounded-2xl border bg-card p-4 shadow-soft">
+          <StaggerItem key={s.k} className="rounded-2xl border bg-card p-4">
             <s.icon className="h-4 w-4 text-muted-foreground" />
             <p className="tabular mt-3 text-2xl font-bold tracking-tight">{s.v}</p>
             <p className="text-xs text-muted-foreground">{s.k}</p>
@@ -114,20 +114,19 @@ function Admin() {
         ))}
       </Stagger>
 
-      <Tabs defaultValue="demandes" className="mt-8">
-        <div className="-mx-4 overflow-x-auto px-4">
-          <TabsList className="h-auto w-max rounded-full bg-secondary p-1">
+      <Tabs defaultValue="demandes" orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+        <TabsList className="flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
             <Tab value="demandes" label="Demandes" count={pendingLoans.length + toSend.length} />
             <Tab value="prets" label="Tous les prêts" />
             <Tab value="remboursements" label="Remboursements" count={pendingReps.length} />
             <Tab value="identites" label="Identités" count={pendingIds.length} />
             <Tab value="clients" label="Clients" />
-            <Tab value="alertes" label="Alertes" count={events.length ? undefined : 0} />
+            <Tab value="alertes" label="Alertes" count={events.length} />
             <Tab value="parametres" label="Paramètres" />
-          </TabsList>
-        </div>
+        </TabsList>
+        <div className="min-w-0 flex-1">
 
-        <TabsContent value="demandes" className="mt-6 space-y-8">
+        <TabsContent value="demandes" className="mt-0 space-y-8">
           <Group title="À valider" hint="Acceptez ou refusez chaque demande." empty="Aucune demande en attente.">
             {pendingLoans.map((l) => <LoanRow key={l.id} loan={l} {...loanProps} />)}
           </Group>
@@ -136,9 +135,9 @@ function Admin() {
           </Group>
         </TabsContent>
 
-        <TabsContent value="prets" className="mt-6"><AllLoans loans={loans} {...loanProps} /></TabsContent>
+        <TabsContent value="prets" className="mt-0"><AllLoans loans={loans} {...loanProps} /></TabsContent>
 
-        <TabsContent value="remboursements" className="mt-6">
+        <TabsContent value="remboursements" className="mt-0">
           <Group title="À confirmer" hint="Vérifiez la réception sur votre compte Mobile Money avant de confirmer." empty="Aucun remboursement en attente.">
             {pendingReps.map((r) => {
               const l = loans.find((x) => x.id === r.loan_id);
@@ -172,7 +171,7 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="identites" className="mt-6">
+        <TabsContent value="identites" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
             {pendingIds.map((p) => (
               <Card key={p.id}>
@@ -198,9 +197,9 @@ function Admin() {
           </Group>
         </TabsContent>
 
-        <TabsContent value="clients" className="mt-6"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} /></TabsContent>
+        <TabsContent value="clients" className="mt-0"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} /></TabsContent>
 
-        <TabsContent value="alertes" className="mt-6">
+        <TabsContent value="alertes" className="mt-0">
           <Table head={["Date", "Type", "Client", "Détail", ""]}>
             {events.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">Aucune alerte.</td></tr>}
             {events.map((e) => {
@@ -216,7 +215,8 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="parametres" className="mt-6"><SettingsForm rpc={rpc} safe={safe} /></TabsContent>
+        <TabsContent value="parametres" className="mt-0"><SettingsForm rpc={rpc} safe={safe} /></TabsContent>
+        </div>
       </Tabs>
 
       <ActionDialog req={req} onClose={() => setReq(null)} />
@@ -229,14 +229,14 @@ type LoanProps = { people: Record<string, P>; setReq: (r: ActionRequest) => void
 
 function Tab({ value, label, count }: { value: string; label: string; count?: number | undefined }) {
   return (
-    <TabsTrigger value={value} className="rounded-full px-4 py-1.5 text-sm data-[state=active]:bg-card data-[state=active]:shadow-sm">
-      {label}{!!count && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>}
+    <TabsTrigger value={value} className="flex w-auto shrink-0 justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[state=active]:bg-secondary data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full">
+      <span>{label}</span>{!!count && <span className="tabular rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>}
     </TabsTrigger>
   );
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border bg-card p-5 shadow-soft">{children}</motion.div>;
+  return <motion.div layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border bg-card p-5">{children}</motion.div>;
 }
 
 function Group({ title, hint, empty, children, grid }: { title: string; hint?: string; empty: string; children: React.ReactNode[]; grid?: boolean }) {
@@ -252,9 +252,9 @@ function Group({ title, hint, empty, children, grid }: { title: string; hint?: s
 
 function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-3xl border bg-card shadow-soft">
+    <div className="overflow-x-auto rounded-2xl border bg-card">
       <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-muted-foreground"><tr>{head.map((h, i) => <th key={i} className="p-3 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-secondary/60 text-left text-xs tracking-wide text-muted-foreground"><tr>{head.map((h, i) => <th key={i} className="p-3 font-medium">{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>
@@ -402,7 +402,7 @@ function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Pro
   useEffect(() => setV({ rate: String(s.interest_rate), fee: String(s.fee_cdf), days: String(s.duration_days), late: String(s.late_fee_rate) }), [s]);
   const fields: [keyof typeof v, string][] = [["rate", "Taux d'intérêt (%)"], ["fee", "Frais de dossier (FC)"], ["days", "Durée du prêt (jours)"], ["late", "Pénalité de retard (%)"]];
   return (
-    <div className="max-w-2xl rounded-3xl border bg-card p-6 shadow-soft">
+    <div className="max-w-2xl rounded-2xl border bg-card p-6">
       <h3 className="text-lg font-semibold">Paramètres des prêts</h3>
       <p className="mb-5 text-sm text-muted-foreground">Les changements s'appliquent aux nouvelles demandes uniquement.</p>
       <div className="grid gap-4 sm:grid-cols-2">
