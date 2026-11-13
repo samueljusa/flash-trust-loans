@@ -20,7 +20,7 @@ export function useFaqItems(s: Settings) {
      t("Une fois votre demande acceptée, l'argent est envoyé directement sur votre numéro Mobile Money. Vous recevez une notification dans votre espace.",
        "Soki losenga endimami, mbongo ekotindama na Mobile Money na yo. Okozwa sango na esika na yo.")],
     [t("Combien de temps ai-je pour rembourser ?", "Nazali na tango boni mpo na kozongisa ?"),
-     t(`${s.duration_days} jours à partir de la réception de l'argent. Vous pouvez rembourser en une fois ou en plusieurs petits paiements.`,
+     t(`${s.duration_days} jours de base, plus 1 jour par niveau, à partir de la réception de l'argent. Vous pouvez rembourser en une fois ou en plusieurs petits paiements.`,
        `Mikolo ${s.duration_days} banda ozwi mbongo. Okoki kozongisa mbala moko to moke moke.`)],
     [t("Comment rembourser ?", "Kozongisa ndenge nini ?"),
      t("Envoyez votre paiement par Mobile Money, puis indiquez son montant et sa référence dans la page « Rembourser ». Notre équipe le confirme dès réception.",
