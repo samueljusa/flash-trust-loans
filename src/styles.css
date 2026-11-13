@@ -48,8 +48,8 @@
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-ink-muted: var(--ink-muted);
-  --shadow-soft: var(--shadow-soft);
-  --shadow-float: var(--shadow-float);
+  --shadow-soft: var(--app-shadow-soft);
+  --shadow-float: var(--app-shadow-float);
   --font-display: 'Geist', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
   --color-border: var(--border);
@@ -100,8 +100,8 @@
   --ink-muted: oklch(0.7 0.01 286);
   --gradient-hero: radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary-glow) 22%, transparent) 0%, transparent 70%);
   --gradient-brand: linear-gradient(120deg, var(--primary) 0%, var(--primary-glow) 55%, var(--accent) 100%);
-  --shadow-soft: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent), 0 12px 40px -12px color-mix(in oklab, var(--foreground) 14%, transparent);
-  --shadow-float: 0 30px 80px -20px color-mix(in oklab, var(--primary) 35%, transparent);
+  --app-shadow-soft: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent), 0 12px 40px -12px color-mix(in oklab, var(--foreground) 14%, transparent);
+  --app-shadow-float: 0 30px 80px -20px color-mix(in oklab, var(--primary) 35%, transparent);
   --chart-1: oklch(0.55 0.2 256);
   --chart-2: oklch(0.6 0.15 152);
   --chart-3: oklch(0.86 0.17 92);
