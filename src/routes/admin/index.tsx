@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionDialog, type ActionRequest } from "@/components/admin/ActionDialog";
+import { RappelsWhatsApp } from "@/components/admin/RappelsWhatsApp";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { usd, cdf } from "@/lib/loan";
@@ -119,6 +120,7 @@ function Admin() {
             <Tab value="demandes" label="Demandes" count={pendingLoans.length + toSend.length} />
             <Tab value="prets" label="Tous les prêts" />
             <Tab value="remboursements" label="Remboursements" count={pendingReps.length} />
+            <Tab value="rappels" label="Rappels" />
             <Tab value="identites" label="Identités" count={pendingIds.length} />
             <Tab value="clients" label="Clients" />
             <Tab value="alertes" label="Alertes" count={events.length} />
@@ -170,6 +172,8 @@ function Admin() {
             ))}
           </Table>
         </TabsContent>
+
+        <TabsContent value="rappels" className="mt-0"><RappelsWhatsApp /></TabsContent>
 
         <TabsContent value="identites" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
