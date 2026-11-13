@@ -12,7 +12,8 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
   const standalone = isStandalone();
   // Sur iPhone, les notifications ne marchent que depuis l'écran d'accueil.
   const needsHomeScreen = ios && !standalone;
-  const unsupported = !pushSupported() || !VAPID_PUBLIC_KEY;
+  const browserUnsupported = !pushSupported();
+  const keyMissing = !VAPID_PUBLIC_KEY;
 
   const activate = async () => {
     setBusy(true);
@@ -34,9 +35,13 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
 
       {needsHomeScreen ? (
         <IosGuide />
-      ) : unsupported ? (
+      ) : browserUnsupported ? (
         <p className="mt-6 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">
           Ce navigateur ne permet pas les notifications. Essayez avec Chrome sur Android, ou ajoutez le site à votre écran d'accueil.
+        </p>
+      ) : keyMissing ? (
+        <p className="mt-6 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">
+          Les notifications ne sont pas encore configurées sur le site (clé publique absente). Contactez le support.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
