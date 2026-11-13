@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 
-export const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+// Accepte les deux noms de variable, pour éviter une erreur de saisie dans Vercel.
+export const VAPID_PUBLIC_KEY = ((import.meta.env.VITE_VAPID_PUBLIC_KEY ?? import.meta.env.VITE_PUBLIC_VAPID_PUBLIC_KEY) as string | undefined)?.trim() || undefined;
 
 /** Le navigateur sait-il envoyer des notifications push ? (faux sur Safari hors écran d'accueil) */
 export function pushSupported(): boolean {
