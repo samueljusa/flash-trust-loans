@@ -73,12 +73,12 @@ function Hero() {
           {t("L'argent qu'il vous faut.", "Mbongo oyo osengeli.").split(" ").map(word)}
           <br />
           <motion.span className="text-gradient inline-block" initial={{ opacity: 0, y: 30, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1, delay: 0.5, ease }}>
-            {t("En un éclair.", "Mbangu mbangu.")}
+            {t("Reçu sur Mobile Money.", "Eyei na Mobile Money.")}
           </motion.span>
         </h1>
         <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}
           className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-          {t("Empruntez de 5 $ à 200 $, recevez l'argent sur votre Mobile Money et remboursez à votre rythme. Le coût est affiché avant de confirmer.",
+          {t("Empruntez de 5 $ à 200 $. Le coût total est affiché avant de confirmer, et vous remboursez selon le calendrier convenu.",
              "Defa 5 $ kino 200 $, zwa mbongo na Mobile Money mpe zongisa ndenge olingi. Ntalo emonisami liboso.")}
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}
@@ -130,9 +130,9 @@ function Steps() {
       <Heading eyebrow={t("Comment ça marche", "Ndenge esalaka")} title={t("Quatre étapes. Aucune paperasse.", "Makambo minei. Mikanda te.")} sub={t("Tout se passe depuis votre téléphone, du début à la fin.", "Nyonso esalemaka na telefone na yo.")} />
       <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(([Icon, title, desc], i) => (
-          <StaggerItem key={i} className="group relative rounded-3xl border bg-card p-6 shadow-soft transition-transform duration-500 hover:-translate-y-1">
+          <StaggerItem key={i} className="group relative rounded-2xl border bg-card p-6">
             <span className="text-xs font-semibold text-muted-foreground">0{i + 1}</span>
-            <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+            <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
               <Icon className="h-6 w-6" />
             </div>
             <p className="mt-5 text-lg font-semibold">{title}</p>
@@ -144,16 +144,20 @@ function Steps() {
   );
 }
 
+/** Animated number swap. Defined at module level so it is not re-created on each render. */
+function Num({ v }: { v: string }) {
+  return (
+    <AnimatePresence mode="popLayout" initial={false}>
+      <motion.span key={v} className="inline-block" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease }}>{v}</motion.span>
+    </AnimatePresence>
+  );
+}
+
 function Simulator() {
   const t = useT();
   const s = useSettings();
   const [amount, setAmount] = useState<number>(50);
   const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
-  const Num = ({ v }: { v: string }) => (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={v} className="inline-block" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease }}>{v}</motion.span>
-    </AnimatePresence>
-  );
   return (
     <Section className="bg-ink text-ink-foreground">
       <Heading dark eyebrow={t("Simulateur", "Simulateur")} title={t("Sachez exactement ce que vous payez.", "Yeba malamu oyo okofuta.")} sub={t("Aucun coût caché. Ce que vous voyez ici est ce que vous remboursez.", "Ntalo ya kobombama te.")} />
@@ -213,46 +217,34 @@ function Levels() {
 function Why() {
   const t = useT();
   const s = useSettings();
+  const rows = [
+    [Eye, t("Transparence totale", "Polele mobimba"), t(`${s.interest_rate} % d'intérêts et ${cdf(s.fee_cdf)} de frais. Rien d'autre.`, `${s.interest_rate} % ya matomba mpe ${cdf(s.fee_cdf)}. Eloko mosusu te.`)],
+    [TrendingUp, t("Une limite qui évolue", "Ndelo oyo ekolaka"), t("Commencez à 5 $ et montez jusqu'à 200 $ en remboursant à temps.", "Banda na 5 $ kino 200 $.")],
+    [Clock, t("Remboursement flexible", "Kozongisa pete"), t("En une fois ou petit à petit, avant l'échéance.", "Mbala moko to moke moke.")],
+    [ShieldCheck, t("Identité vérifiée", "Bomoto etalelami"), t("Chaque client est contrôlé. Un compte par personne.", "Moto na moto atalelamaka.")],
+    [Lock, t("Données protégées", "Ba sango ebatelami"), t("Vos documents restent privés et chiffrés.", "Mikanda na yo ebombami na sekele.")],
+    [Languages, t("Français et lingala", "Français mpe lingala"), t("Utilisez le site dans la langue qui vous convient.", "Salela site na lokota olingi.")],
+  ] as const;
   return (
     <Section className="bg-card">
-      <Heading eyebrow={t("Pourquoi Flash Pret", "Mpo na nini Flash Pret")} title={t("Pensé pour la vie de tous les jours.", "Esalemi mpo na bomoi ya mokolo na mokolo.")} />
-      <Stagger className="grid gap-4 md:grid-cols-3">
-        <StaggerItem className="rounded-3xl bg-background p-8 md:col-span-2">
-          <Eye className="h-7 w-7 text-primary" />
-          <p className="mt-6 text-2xl font-semibold tracking-tight">{t("Transparence totale", "Polele mobimba")}</p>
-          <p className="mt-2 max-w-md text-muted-foreground">{t(`${s.interest_rate} % d'intérêts et ${cdf(s.fee_cdf)} de frais. Rien d'autre. Le total exact est affiché avant chaque demande.`, `${s.interest_rate} % ya matomba mpe ${cdf(s.fee_cdf)}. Eloko mosusu te.`)}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-ink p-8 text-ink-foreground">
-          <Smartphone className="h-7 w-7 text-accent" />
-          <p className="mt-6 text-2xl font-semibold tracking-tight">Mobile Money</p>
-          <p className="mt-2 text-ink-muted">{t("Recevez et remboursez depuis votre téléphone.", "Zwa mpe zongisa na telefone.")}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-background p-8">
-          <ShieldCheck className="h-7 w-7 text-success" />
-          <p className="mt-6 text-xl font-semibold tracking-tight">{t("Identité vérifiée", "Bomoto etalelami")}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("Chaque client est contrôlé. Un compte par personne.", "Moto na moto atalelamaka. Compte moko na moto.")}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-background p-8">
-          <Clock className="h-7 w-7 text-primary" />
-          <p className="mt-6 text-xl font-semibold tracking-tight">{t("Remboursement flexible", "Kozongisa pete")}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("En une fois ou petit à petit, avant l'échéance.", "Mbala moko to moke moke.")}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-background p-8">
-          <Lock className="h-7 w-7 text-foreground" />
-          <p className="mt-6 text-xl font-semibold tracking-tight">{t("Données protégées", "Ba sango ebatelami")}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("Vos documents restent privés et chiffrés.", "Mikanda na yo ebombami na sekele.")}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-background p-8 md:col-span-2">
-          <TrendingUp className="h-7 w-7 text-primary" />
-          <p className="mt-6 text-2xl font-semibold tracking-tight">{t("Une limite qui évolue avec vous", "Ndelo oyo ekolaka elongo na yo")}</p>
-          <p className="mt-2 max-w-md text-muted-foreground">{t("Commencez à 5 $ et montez jusqu'à 200 $ en remboursant à temps.", "Banda na 5 $ kino 200 $.")}</p>
-        </StaggerItem>
-        <StaggerItem className="rounded-3xl bg-background p-8">
-          <Languages className="h-7 w-7 text-primary" />
-          <p className="mt-6 text-xl font-semibold tracking-tight">{t("Français et lingala", "Français mpe lingala")}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("Utilisez le site dans la langue qui vous convient.", "Salela site na lokota olingi.")}</p>
-        </StaggerItem>
-      </Stagger>
+      <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+        <Reveal>
+          <p className="text-sm font-semibold text-primary">{t("Pourquoi Flash Pret", "Mpo na nini Flash Pret")}</p>
+          <h2 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{t("Pensé pour la vie de tous les jours.", "Esalemi mpo na bomoi ya mokolo na mokolo.")}</h2>
+          <p className="mt-4 max-w-sm text-lg text-muted-foreground">{t("Pas de frais cachés, pas de paperasse, et un compte qui reste à vous.", "Frais ya kobombama te.")}</p>
+        </Reveal>
+        <Stagger className="divide-y border-y">
+          {rows.map(([Icon, title, desc], i) => (
+            <StaggerItem key={i} className="flex gap-4 py-6">
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div>
+                <p className="font-semibold">{title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
     </Section>
   );
 }
