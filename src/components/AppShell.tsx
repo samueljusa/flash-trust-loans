@@ -2,13 +2,14 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import {
-  Zap, Loader2, LayoutGrid, HandCoins, Wallet, History, MoreHorizontal, ShieldCheck, Award, FileText, Shield, LogOut, Database, HelpCircle,
+  Zap, Loader2, LayoutGrid, HandCoins, Wallet, History, MoreHorizontal, ShieldCheck, Award, FileText, Shield, LogOut, Database, HelpCircle, Headphones, MessageCircle, Mail, Phone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth, SCHEMA_MISSING } from "@/lib/auth";
 import { useLang, useT } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SUPPORT_HOURS } from "@/lib/support";
 
 export const ADMIN_EMAIL = "sksponsorr@gmail.com";
 
@@ -43,6 +44,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [more, setMore] = useState(false);
+  const [support, setSupport] = useState(false);
   // The landing page is public: it must never show the signed-in app navigation.
   const appMode = !!user && !wide;
 
@@ -131,7 +133,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
         {body}
       </motion.main>
 
-      <Footer />
+      <Footer minimal={appMode} />
 
       {appMode && (
         <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-border/60 pb-[env(safe-area-inset-bottom)] md:hidden">
@@ -163,6 +165,23 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
                 <Shield className="h-5 w-5" />{t("Bureau admin", "Bureau admin")}
               </Link>
             )}
+            <button onClick={() => setSupport((v) => !v)} aria-expanded={support} className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left font-medium hover:bg-secondary">
+              <Headphones className="h-5 w-5 text-muted-foreground" />{t("Support", "Support")}
+            </button>
+            {support && (
+              <div className="mx-1 mb-2 grid gap-2 rounded-2xl bg-secondary/60 p-3 text-sm">
+                <p className="text-xs text-muted-foreground">{SUPPORT_HOURS}</p>
+                <a href={`https://wa.me/${SUPPORT_WHATSAPP}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 font-medium">
+                  <MessageCircle className="h-4 w-4 text-success" />WhatsApp
+                </a>
+                <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`} className="flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 font-medium">
+                  <Phone className="h-4 w-4 text-primary" />{SUPPORT_PHONE}
+                </a>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 font-medium">
+                  <Mail className="h-4 w-4 text-primary" />{SUPPORT_EMAIL}
+                </a>
+              </div>
+            )}
             <button onClick={() => { setMore(false); logout(); }} className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left font-medium text-destructive hover:bg-secondary">
               <LogOut className="h-5 w-5" />{t("Déconnexion", "Kobima")}
             </button>
@@ -173,8 +192,15 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
   );
 }
 
-function Footer() {
+function Footer({ minimal = false }: { minimal?: boolean }) {
   const t = useT();
+  if (minimal) {
+    return (
+      <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} Flash Pret · Kinshasa, RDC
+      </footer>
+    );
+  }
   return (
     <footer className="border-t bg-card">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
