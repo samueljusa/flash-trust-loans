@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignaturePad } from "@/components/SignaturePad";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { getDb, errMsg } from "@/lib/db";
@@ -67,21 +68,21 @@ function Request() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <Reveal className="mx-auto max-w-2xl">
       <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${max} $`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <Stagger className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {LEVELS.map((a) => {
           const locked = a > max;
           return (
-            <button key={a} disabled={locked} onClick={() => setAmount(a)}
+            <StaggerItem key={a}><button disabled={locked} onClick={() => setAmount(a)}
               className={`relative rounded-2xl border p-4 font-display text-xl font-bold transition ${amount === a ? "border-primary bg-primary text-primary-foreground" : "bg-card"} ${locked ? "opacity-40" : "hover:border-primary"}`}>
               {a} $
               {locked && <Lock className="absolute right-2 top-2 h-3 w-3" />}
-            </button>
+            </button></StaggerItem>
           );
         })}
-      </div>
+      </Stagger>
 
       <div className="mt-6 rounded-3xl border bg-card p-6">
         <h2 className="font-semibold">{t("Récapitulatif", "Bokuse")}</h2>
@@ -141,7 +142,7 @@ function Request() {
         </Button>
         {!canSubmit && <p className="mt-2 text-center text-xs text-muted-foreground">{t("Cochez la case, signez et écrivez OK pour continuer.", "Kobota, kotia OK mpo na kokoba.")}</p>}
       </div>
-    </div>
+    </Reveal>
   );
 }
 

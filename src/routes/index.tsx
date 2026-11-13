@@ -175,7 +175,7 @@ function Simulator() {
         <dl className="mt-8 grid gap-4 sm:grid-cols-3">
           <div><dt className="text-sm text-ink-muted">{t(`Intérêts (${s.interest_rate} %)`, `Matomba (${s.interest_rate} %)`)}</dt><dd className="tabular mt-1 text-2xl font-semibold"><Num v={usd(c.interest)} /></dd></div>
           <div><dt className="text-sm text-ink-muted">{t("Frais de dossier", "Frais ya dossier")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{cdf(c.feeCdf)}</dd></div>
-          <div><dt className="text-sm text-ink-muted">{t("Durée", "Tango")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{t(`${s.duration_days} jours`, `Mikolo ${s.duration_days}`)}</dd></div>
+          <div><dt className="text-sm text-ink-muted">{t("Durée", "Tango")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{t(`${s.duration_days} jours + 1 par niveau`, `Mikolo ${s.duration_days} + 1 na niveau`)}</dd></div>
         </dl>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-ink-foreground/10 pt-6">
           <div>

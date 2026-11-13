@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { IdCard, BookUser, Camera, Upload, Check, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CameraCapture } from "@/components/CameraCapture";
+import { Reveal } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
@@ -16,28 +19,72 @@ export const Route = createFileRoute("/verification")({
 });
 
 const MAX = 5 * 1024 * 1024;
+const CONTACTS_REQUIRED = 3;
+type Contact = { name: string; phone: string; relation: string };
+const EMPTY_CONTACT: Contact = { name: "", phone: "", relation: "" };
+const PHONE_RE = /^\+?\d{9,13}$/;
 
 function Verification() {
   const t = useT();
   const { user, profile, refresh } = useAuth();
+  const [step, setStep] = useState(0);
   const [idType, setIdType] = useState<"carte" | "passeport">("carte");
   const [idNumber, setIdNumber] = useState("");
   const [mm, setMm] = useState(profile?.phone ?? "");
   const [doc, setDoc] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<File | null>(null);
+  const [camera, setCamera] = useState<null | "doc" | "selfie">(null);
+  const [contacts, setContacts] = useState<Contact[]>(() => Array.from({ length: CONTACTS_REQUIRED }, () => ({ ...EMPTY_CONTACT })));
+  const [facebook, setFacebook] = useState("");
   const [busy, setBusy] = useState(false);
   if (!user || !profile) return null;
 
   const status = profile.verification_status;
   const canSubmit = status === "non_soumis" || status === "rejete";
+  const steps = [
+    { label: t("Identité", "Bomoto") },
+    { label: t("Photos", "Mifofa") },
+    { label: t("Contacts", "Bapeti") },
+  ];
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!doc || !selfie) { toast.error(t("Ajoutez le document et le selfie.", "Bakisa document mpe selfie.")); return; }
-    for (const f of [doc, selfie]) {
-      if (!f.type.startsWith("image/") || f.size > MAX) { toast.error(t("Images uniquement, 5 Mo max.", "Kaka bilili, 5 Mo max.")); return; }
+  const validateStep = (): string | null => {
+    if (step === 0) {
+      if (idType === "passeport" && idNumber.trim().length < 4) return t("Le numéro du passeport est obligatoire.", "Numéro ya passeport esengeli.");
+      if (idNumber.trim() && idNumber.trim().length < 4) return t("Numéro de document trop court.", "Numéro mokuse mingi.");
+      if (!PHONE_RE.test(mm.replace(/\s/g, ""))) return t("Numéro Mobile Money invalide.", "Numéro Mobile Money ebongi te.");
     }
-    if (!/^\+?\d{9,13}$/.test(mm.replace(/\s/g, ""))) { toast.error(t("Numéro Mobile Money invalide", "Numéro Mobile Money ebongi te")); return; }
+    if (step === 1) {
+      if (!doc || !selfie) return t("Ajoutez la photo du document et le selfie.", "Bakisa foto ya document mpe selfie.");
+    }
+    if (step === 2) {
+      for (let i = 0; i < contacts.length; i++) {
+        const c = contacts[i];
+        if (!c.name.trim()) return t(`Indiquez le nom du contact ${i + 1}.`, `Komela kombo ya contact ${i + 1}.`);
+        if (!PHONE_RE.test(c.phone.replace(/\s/g, ""))) return t(`Numéro invalide pour le contact ${i + 1}.`, `Numéro ebongi mpo na contact ${i + 1}.`);
+      }
+    }
+    return null;
+  };
+
+  const next = () => {
+    const err = validateStep();
+    if (err) { toast.error(err); return; }
+    setStep((s) => Math.min(s + 1, steps.length - 1));
+  };
+
+  const acceptFile = (f: File | null | undefined, set: (f: File) => void) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/") || f.size > MAX) { toast.error(t("Images uniquement, 5 Mo max.", "Kaka bilili, 5 Mo max.")); return; }
+    set(f);
+  };
+
+  const updateContact = (i: number, patch: Partial<Contact>) =>
+    setContacts((cs) => cs.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
+
+  const submit = async () => {
+    const err = validateStep();
+    if (err) { toast.error(err); return; }
+    if (!doc || !selfie) return;
     setBusy(true);
     try {
       const db = await getDb();
@@ -49,45 +96,177 @@ function Verification() {
       const u2 = await db.storage.from("identite").upload(selfiePath, selfie, { contentType: selfie.type });
       if (u2.error) throw u2.error;
       const { error } = await db.rpc("submit_verification", {
-        p_id_type: idType, p_id_number: idNumber, p_doc_path: docPath, p_selfie_path: selfiePath, p_mm_number: mm.replace(/\s/g, ""),
+        p_id_type: idType, p_id_number: idNumber.trim(), p_doc_path: docPath, p_selfie_path: selfiePath, p_mm_number: mm.replace(/\s/g, ""), p_facebook: facebook.trim() || null,
       });
       if (error) throw error;
-      toast.success(t("Documents envoyés !", "Ba documents etindami !"));
+      const rows = contacts
+        .map((c) => ({ user_id: user.id, full_name: c.name.trim(), phone: c.phone.replace(/\s/g, ""), relation: c.relation.trim() || null }));
+      if (rows.length) {
+        const { error: cErr } = await db.from("trusted_contacts").insert(rows);
+        if (cErr) throw cErr;
+      }
+      toast.success(t("Dossier envoyé !", "Dosiye etindami !"));
       refresh();
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
 
   return (
-    <div className="mx-auto max-w-xl">
+    <Reveal className="mx-auto max-w-xl">
       <PageTitle title={t("Vérification d'identité", "Kotalela bomoto")}
         subtitle={t("Obligatoire avant tout prêt. Vos documents restent privés.", "Esengeli liboso ya nyongo. Ba documents na yo ebombami.")} />
+
       <div className="mb-6 flex items-center gap-3 rounded-2xl border bg-card p-4">
-        <span className="text-sm font-medium">{t("Statut :", "Ezalela :")}</span>
+        <span className="text-sm font-medium">{t("Statut", "Ezalela")}</span>
         <StatusBadge status={status} />
         {status === "rejete" && profile.verification_note && <span className="text-sm text-destructive">{profile.verification_note}</span>}
       </div>
-      {status === "en_attente" && <p className="text-muted-foreground">{t("Nos équipes examinent vos documents. Vous serez notifié.", "Tozali kotala ba documents na yo. Tokoyebisa yo.")}</p>}
-      {status === "verifie" && <p className="text-muted-foreground">{t("Votre identité est vérifiée. Vous pouvez emprunter.", "Bomoto na yo etalelami. Okoki kodefa.")}</p>}
+
+      {status === "en_attente" && <p className="rounded-3xl border bg-card p-6 text-muted-foreground">{t("Nos équipes examinent vos documents. Vous serez notifié.", "Tozali kotala ba documents na yo. Tokoyebisa yo.")}</p>}
+      {status === "verifie" && <p className="rounded-3xl border bg-card p-6 text-muted-foreground">{t("Votre identité est vérifiée. Vous pouvez emprunter.", "Bomoto na yo etalelami. Okoki kodefa.")}</p>}
+
       {canSubmit && (
-        <form onSubmit={submit} className="space-y-4 rounded-3xl border bg-card p-6">
-          <div>
-            <Label>{t("Type de document", "Lolenge ya document")}</Label>
-            <div className="mt-1 grid grid-cols-2 gap-2">
-              {(["carte", "passeport"] as const).map((v) => (
-                <button type="button" key={v} onClick={() => setIdType(v)}
-                  className={`rounded-xl border p-3 text-sm font-semibold ${idType === v ? "border-primary bg-primary/10 text-primary" : ""}`}>
-                  {v === "carte" ? t("Carte d'identité", "Carte d'identité") : t("Passeport", "Passeport")}
-                </button>
-              ))}
+        <div className="rounded-3xl border bg-card p-6 sm:p-8">
+          {/* Indicateur d'étapes */}
+          <ol className="mb-8 flex items-center gap-2" aria-label={t("Étapes", "Mikolo")}>
+            {steps.map((s, i) => (
+              <li key={s.label} className="flex flex-1 items-center gap-2">
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i <= step ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                  {i < step ? <Check className="h-4 w-4" /> : i + 1}
+                </span>
+                <span className={`hidden text-sm sm:inline ${i <= step ? "font-semibold" : "text-muted-foreground"}`}>{s.label}</span>
+                {i < steps.length - 1 && <span className="mx-1 h-px flex-1 bg-border" />}
+              </li>
+            ))}
+          </ol>
+
+          {step === 0 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Votre pièce d'identité", "Document na yo")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Choisissez le document que vous avez sous la main.", "Pona document oyo ozali na yango.")}</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {([
+                  ["carte", IdCard, t("Carte d'identité", "Carte d'identité"), t("Numéro facultatif", "Numéro esengeli te")],
+                  ["passeport", BookUser, t("Passeport", "Passeport"), t("Numéro obligatoire", "Numéro esengeli")],
+                ] as const).map(([v, Icon, label, hint]) => (
+                  <button type="button" key={v} onClick={() => setIdType(v)} aria-pressed={idType === v}
+                    className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${idType === v ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary/60"}`}>
+                    <Icon className={`mt-0.5 h-5 w-5 ${idType === v ? "text-primary" : "text-muted-foreground"}`} />
+                    <span>
+                      <span className="block font-semibold">{label}</span>
+                      <span className="block text-xs text-muted-foreground">{hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="idn">{idType === "passeport" ? t("Numéro du passeport", "Numéro ya passeport") : t("Numéro de la carte (facultatif)", "Numéro ya carte (esengeli te)")}</Label>
+                <Input id="idn" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={40} required={idType === "passeport"} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="mm">{t("Numéro Mobile Money pour recevoir l'argent", "Numéro Mobile Money mpo na kozwa mbongo")}</Label>
+                <Input id="mm" value={mm} onChange={(e) => setMm(e.target.value)} placeholder="+243 …" inputMode="tel" required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="fb">{t("Lien de votre profil Facebook (facultatif)", "Lien ya profil Facebook (esengeli te)")}</Label>
+                <Input id="fb" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="https://facebook.com/…" inputMode="url" maxLength={200} />
+              </div>
             </div>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Photos", "Mifofa")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Prenez les photos directement ici, avec une lumière claire.", "Pesa mifofa awa, na mwinda malamu.")}</p>
+              </div>
+              <PhotoTile label={t("Photo du document", "Foto ya document")} hint={t("Recto, sans reflet, bien cadré", "Mbele, pe na mwinda te")}
+                file={doc} onCamera={() => setCamera("doc")} onFile={(f) => acceptFile(f, setDoc)} />
+              <PhotoTile label={t("Selfie", "Selfie")} hint={t("Visage face à la caméra, bien éclairé", "Elongi na kamera")}
+                file={selfie} onCamera={() => setCamera("selfie")} onFile={(f) => acceptFile(f, setSelfie)} round />
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Contacts de référence", "Bapeti ya référence")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t(`Trois personnes de confiance que nous pouvons appeler si nécessaire.`, `Bato misato ya elikya.`)}
+                </p>
+              </div>
+              {contacts.map((c, i) => (
+                <div key={i} className="space-y-3 rounded-2xl border p-4">
+                  <p className="text-sm font-semibold">{t(`Contact ${i + 1} sur ${CONTACTS_REQUIRED}`, `Contact ${i + 1} na ${CONTACTS_REQUIRED}`)}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input placeholder={t("Nom complet", "Kombo mobimba")} value={c.name} onChange={(e) => updateContact(i, { name: e.target.value })} maxLength={80} />
+                    <Input placeholder={t("Téléphone (+243…)", "Telefone (+243…)")} value={c.phone} onChange={(e) => updateContact(i, { phone: e.target.value })} inputMode="tel" />
+                  </div>
+                  <Input placeholder={t("Lien (ex. frère, ami)", "Lien (ndeko, moninga)")} value={c.relation} onChange={(e) => updateContact(i, { relation: e.target.value })} maxLength={40} />
+                </div>
+              ))}
+
+            </div>
+          )}
+
+          <div className="mt-8 flex items-center justify-between gap-3 border-t pt-6">
+            {step > 0 ? (
+              <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft />{t("Retour", "Sima")}</Button>
+            ) : <span />}
+            {step < steps.length - 1 ? (
+              <Button onClick={next}>{t("Continuer", "Kobanda")}<ArrowRight /></Button>
+            ) : (
+              <Button onClick={submit} disabled={busy}><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
+            )}
           </div>
-          <div><Label>{t("Numéro du document", "Numéro ya document")}</Label><Input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={40} required /></div>
-          <div><Label>{t("Numéro Mobile Money (pour recevoir l'argent)", "Numéro Mobile Money (mpo na kozwa mbongo)")}</Label><Input value={mm} onChange={(e) => setMm(e.target.value)} placeholder="+243..." required /></div>
-          <div><Label>{t("Photo du document", "Foto ya document")}</Label><Input type="file" accept="image/*" onChange={(e) => setDoc(e.target.files?.[0] ?? null)} required /></div>
-          <div><Label>{t("Selfie (visage bien visible)", "Selfie (elongi emonana malamu)")}</Label><Input type="file" accept="image/*" capture="user" onChange={(e) => setSelfie(e.target.files?.[0] ?? null)} required /></div>
-          <Button className="w-full" disabled={busy}>{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
-        </form>
+        </div>
       )}
+
+      {camera && (
+        <CameraCapture
+          facing={camera === "selfie" ? "user" : "environment"}
+          title={camera === "selfie" ? t("Selfie", "Selfie") : t("Photo du document", "Foto ya document")}
+          onClose={() => setCamera(null)}
+          onCapture={(f) => {
+            if (camera === "doc") setDoc(f); else setSelfie(f);
+            setCamera(null);
+          }}
+        />
+      )}
+    </Reveal>
+  );
+}
+
+function PhotoTile({ label, hint, file, onCamera, onFile, round = false }: {
+  label: string; hint: string; file: File | null; onCamera: () => void; onFile: (f: File) => void; round?: boolean;
+}) {
+  const t = useT();
+  const [url, setUrl] = useState<string | null>(null);
+  const [prev, setPrev] = useState<File | null>(null);
+  if (file !== prev) {
+    setPrev(file);
+    if (url) URL.revokeObjectURL(url);
+    setUrl(file ? URL.createObjectURL(file) : null);
+  }
+  return (
+    <div className="rounded-2xl border p-4">
+      <div className="flex items-center gap-4">
+        <div className={`flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden bg-secondary ${round ? "rounded-full" : "rounded-2xl"}`}>
+          {url ? <img src={url} alt={label} className="h-full w-full object-cover" /> : <Camera className="h-6 w-6 text-muted-foreground" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{label}</p>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={onCamera}><Camera />{file ? t("Reprendre", "Kozonga") : t("Prendre la photo", "Pesa foto")}</Button>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-3.5 py-1.5 text-xs font-semibold hover:bg-secondary">
+              <Upload className="h-4 w-4" />{t("Galerie", "Galerie")}
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] as File)} />
+            </label>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

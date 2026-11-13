@@ -34,7 +34,7 @@ function Conditions() {
         <div className="mt-6 space-y-4 text-sm leading-relaxed">
           <Item title={t("Intérêts", "Matomba")}>{t(`${s.interest_rate} % du capital emprunté, calculés une seule fois et affichés en dollars avant confirmation.`, `${s.interest_rate} % ya mbongo odefi, etangami mbala moko mpe emonisami liboso ya kondima.`)}</Item>
           <Item title={t("Frais de dossier", "Mbongo ya dossier")}>{t(`${cdf(s.fee_cdf)} par prêt.`, `${cdf(s.fee_cdf)} na nyongo moko.`)}</Item>
-          <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours à partir de la réception de l'argent.`, `Mikolo ${s.duration_days} banda ozwi mbongo.`)}</Item>
+          <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours de base, plus 1 jour par niveau de confiance, à partir de la réception de l'argent.`, `Mikolo ${s.duration_days} ya base, + 1 na niveau, banda ozwi mbongo.`)}</Item>
           <Item title={t("Remboursement", "Kozongisa")}>{t("Par Mobile Money, en plusieurs fois ou en totalité, avant la date limite. Indiquez la référence de chaque paiement.", "Na Mobile Money, moke moke to mbala moko, liboso ya mokolo ya suka. Koma référence ya paiement moko na moko.")}</Item>
           <Item title={t("Retards", "Retard")}>{s.late_fee_rate > 0
             ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'applique en cas de retard.`, `Pénalité ya ${s.late_fee_rate} % soki retard.`)
