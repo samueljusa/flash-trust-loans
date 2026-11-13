@@ -41,6 +41,7 @@ function Admin() {
   const [reps, setReps] = useState<Repayment[]>([]);
   const [events, setEvents] = useState<Ev[]>([]);
   const [urls, setUrls] = useState<Record<string, { doc?: string | undefined; selfie?: string | undefined }>>({});
+  const [contacts, setContacts] = useState<Record<string, { full_name: string; phone: string; relation: string | null }[]>>({});
   const [req, setReq] = useState<ActionRequest | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -65,6 +66,12 @@ function Admin() {
         map[x.id] = { doc: d?.data?.signedUrl, selfie: s?.data?.signedUrl };
       }));
       setUrls(map);
+      const { data: tc } = await db.from("trusted_contacts").select("user_id, full_name, phone, relation");
+      const byUser: Record<string, { full_name: string; phone: string; relation: string | null }[]> = {};
+      for (const c of (tc ?? []) as { user_id: string; full_name: string; phone: string; relation: string | null }[]) {
+        (byUser[c.user_id] ??= []).push({ full_name: c.full_name, phone: c.phone, relation: c.relation });
+      }
+      setContacts(byUser);
     } catch (e) { toast.error(errMsg(e)); } finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -182,6 +189,16 @@ function Admin() {
                 <p className="font-semibold">{p.first_name} {p.last_name} {p.flagged && <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Alerte</span>}</p>
                 <p className="text-xs text-muted-foreground">{p.email} · {p.phone} · MM {p.mobile_money_number}</p>
                 <p className="mt-1 text-xs">{p.id_type === "passeport" ? "Passeport" : "Carte d'identité"} n° {p.id_number}</p>
+                <div className="mt-3 rounded-xl bg-secondary/60 p-3">
+                  <p className="mb-2 text-xs font-semibold">Contacts de référence ({(contacts[p.id] ?? []).length}/3)</p>
+                  {(contacts[p.id] ?? []).length === 0 ? <p className="text-xs text-destructive">Aucun contact enregistré</p> : (
+                    <ul className="space-y-1 text-xs">
+                      {(contacts[p.id] ?? []).map((c, i) => (
+                        <li key={i}><span className="font-medium">{c.full_name}</span> · <span className="tabular">{c.phone}</span>{c.relation ? ` · ${c.relation}` : ""}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {[["Document", urls[p.id]?.doc], ["Selfie", urls[p.id]?.selfie]].map(([k, u]) => (
                     u ? <a key={k} href={u} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl bg-secondary"><img src={u} alt={k} className="h-40 w-full object-cover transition hover:scale-105" /></a>
