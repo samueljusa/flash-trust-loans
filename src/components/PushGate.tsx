@@ -1,0 +1,78 @@
+import { useState } from "react";
+import { BellRing, Share, PlusSquare, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { enablePush, isIOS, isStandalone, pushSupported, VAPID_PUBLIC_KEY } from "@/lib/push";
+import { errMsg } from "@/lib/db";
+
+/** Bloque la demande de prêt tant que les notifications ne sont pas activées sur cet appareil. */
+export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const ios = isIOS();
+  const standalone = isStandalone();
+  // Sur iPhone, les notifications ne marchent que depuis l'écran d'accueil.
+  const needsHomeScreen = ios && !standalone;
+  const unsupported = !pushSupported() || !VAPID_PUBLIC_KEY;
+
+  const activate = async () => {
+    setBusy(true);
+    try {
+      await enablePush(userId);
+      toast.success("Notifications activées.");
+      onEnabled();
+    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="mx-auto max-w-xl rounded-3xl border bg-card p-6 sm:p-8">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><BellRing className="h-6 w-6" /></div>
+      <h2 className="text-xl font-semibold tracking-tight">Activez les notifications</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Pour demander un prêt, vous devez accepter les notifications. Nous les utilisons uniquement pour vos rappels d'échéance
+        et la confirmation des versements. Aucune publicité.
+      </p>
+
+      {needsHomeScreen ? (
+        <IosGuide />
+      ) : unsupported ? (
+        <p className="mt-6 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">
+          Ce navigateur ne permet pas les notifications. Essayez avec Chrome sur Android, ou ajoutez le site à votre écran d'accueil.
+        </p>
+      ) : (
+        <div className="mt-6 space-y-3">
+          <Button className="w-full" size="lg" disabled={busy} onClick={activate}>
+            <CheckCircle2 />{busy ? "Activation…" : "Activer les notifications"}
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">Sur Android, votre navigateur vous demandera l'autorisation.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IosGuide() {
+  const steps = [
+    { icon: Share, title: "Touchez le bouton Partager", text: "En bas de Safari, l'icône carrée avec une flèche vers le haut." },
+    { icon: PlusSquare, title: "Choisissez « Sur l'écran d'accueil »", text: "Faites défiler la liste si nécessaire, puis touchez « Ajouter »." },
+    { icon: BellRing, title: "Ouvrez Flash Pret depuis l'icône", text: "Fermez Safari et ouvrez l'application depuis votre écran d'accueil." },
+    { icon: CheckCircle2, title: "Revenez ici et activez", text: "Autorisez les notifications quand iPhone vous le demande." },
+  ];
+  return (
+    <div className="mt-6 space-y-4">
+      <p className="rounded-2xl bg-secondary/60 p-4 text-sm">
+        Sur iPhone, les notifications ne fonctionnent que si le site est installé sur l'écran d'accueil. Suivez ces étapes (iOS 16.4 ou plus récent) :
+      </p>
+      <ol className="space-y-3">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-3 rounded-2xl border p-4">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{i + 1}</span>
+            <div>
+              <p className="font-semibold">{s.title}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
