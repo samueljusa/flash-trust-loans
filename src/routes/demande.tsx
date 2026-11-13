@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Lock, ChevronDown, FileText, PenLine } from "lucide-react";
 import { AppShell, PageTitle } from "@/components/AppShell";
@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignaturePad } from "@/components/SignaturePad";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
+import { PushGate } from "@/components/PushGate";
+import { Skeleton } from "@/components/ui/skeleton";
+import { pushEnabledFor } from "@/lib/push";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { getDb, errMsg } from "@/lib/db";
@@ -35,12 +38,20 @@ function Request() {
   const [word, setWord] = useState("");
   const [sig, setSig] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pushOk, setPushOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    pushEnabledFor(user.id).then(setPushOk).catch(() => setPushOk(false));
+  }, [user?.id]);
   if (!profile || !user) return null;
   const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
   const days = s.duration_days + profile.trust_level;
 
   if (profile.verification_status !== "verifie")
     return <Blocked text={t("Vérifiez d'abord votre identité.", "Talelisa liboso bomoto na yo.")} to="/verification" cta={t("Vérifier", "Kotalela")} />;
+  if (pushOk === null) return <div className="mx-auto max-w-xl"><Skeleton className="h-64 w-full rounded-3xl" /></div>;
+  if (!pushOk)
+    return <PushGate userId={user.id} onEnabled={() => setPushOk(true)} />;
   if (active)
     return <Blocked text={t("Vous avez déjà un prêt en cours.", "Ozali na nyongo moko.")} to="/tableau-de-bord" cta={t("Voir", "Tala")} />;
 
