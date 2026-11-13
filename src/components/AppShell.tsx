@@ -13,13 +13,31 @@ import { SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SUPPORT_HOURS } from "@
 
 export const ADMIN_EMAIL = "sksponsorr@gmail.com";
 
+/** Bouton WhatsApp flottant : accessible depuis toutes les pages, sans quitter le site. */
+export function WhatsAppFab({ raised = false }: { raised?: boolean }) {
+  const t = useT();
+  const msg = encodeURIComponent(t("Bonjour, j'ai besoin d'aide avec Flash Pret.", "Mbote, nalingi lisungi na Flash Pret."));
+  return (
+    <a
+      href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${msg}`}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={t("Contacter le support sur WhatsApp", "Kosolola na WhatsApp")}
+      className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 active:scale-95 ${raised ? "bottom-24 md:bottom-6" : "bottom-6"}`}
+    >
+      <MessageCircle className="h-6 w-6 fill-current" />
+    </a>
+  );
+}
+
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link to="/" className={`flex items-center gap-2 text-[17px] font-semibold tracking-tight ${className}`}>
-      <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-ink text-accent">
-        <Zap className="h-4 w-4 fill-current" />
-      </span>
-      Flash Pret
+    <Link to="/" aria-label="Flash Pret" className={`flex items-center gap-2.5 font-display text-[17px] font-bold tracking-tight ${className}`}>
+      <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden="true">
+        <circle cx="16" cy="16" r="16" className="fill-ink" />
+        <path d="M18.4 6.5 9.8 17.4h5.2l-1.6 8.1 8.6-10.9h-5.2l1.6-8.1Z" className="fill-accent" />
+      </svg>
+      <span>Flash<span className="text-muted-foreground font-medium"> Pret</span></span>
     </Link>
   );
 }
@@ -133,6 +151,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
         {body}
       </motion.main>
 
+      <WhatsAppFab raised={!!appMode} />
       <Footer minimal={appMode} />
 
       {appMode && (
@@ -230,7 +249,7 @@ function Footer({ minimal = false }: { minimal?: boolean }) {
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Flash Pret · Kinshasa, RDC</p>
+          <p>© {new Date().getFullYear()} Flash Pret · Kinshasa, RDC · <Link to="/mentions-legales" className="underline-offset-4 hover:underline">Mentions légales</Link></p>
           <p>{t("Empruntez de façon responsable. Un prêt engage à rembourser.", "Defa na bokebi. Nyongo esengeli kozongisama.")}</p>
         </div>
       </div>
