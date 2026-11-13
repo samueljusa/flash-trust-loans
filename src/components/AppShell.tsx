@@ -43,6 +43,8 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [more, setMore] = useState(false);
+  // The landing page is public: it must never show the signed-in app navigation.
+  const appMode = !!user && !wide;
 
   const logout = async () => {
     const db = await getDb();
@@ -91,7 +93,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Logo />
           <nav className="hidden items-center gap-0.5 md:flex">
-            {user ? (
+            {appMode ? (
               <>
                 {appLinks.map((l) => <Link key={l.to} to={l.to} className={navCls} activeProps={active}>{l.label}</Link>)}
                 <Link to="/confiance" className={navCls} activeProps={active}>{t("Confiance", "Elikya")}</Link>
@@ -108,8 +110,10 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
           </nav>
           <div className="flex items-center gap-2">
             <LangToggle />
-            {user ? (
+            {appMode ? (
               <Button size="sm" variant="ghost" onClick={logout} className="hidden md:inline-flex">{t("Déconnexion", "Kobima")}</Button>
+            ) : user ? (
+              <Button size="sm" asChild><Link to="/tableau-de-bord">{t("Mon espace", "Esika na ngai")}</Link></Button>
             ) : (
               <Button size="sm" asChild><Link to="/connexion">{t("Connexion", "Kokota")}</Link></Button>
             )}
@@ -122,14 +126,14 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className={`mx-auto ${wide ? "max-w-none px-0 py-0" : "max-w-6xl px-4 py-8 sm:py-12"} ${user ? "pb-28 md:pb-12" : ""}`}
+        className={`mx-auto ${wide ? "max-w-none px-0 py-0" : "max-w-6xl px-4 py-8 sm:py-12"} ${appMode ? "pb-28 md:pb-12" : ""}`}
       >
         {body}
       </motion.main>
 
       <Footer />
 
-      {user && (
+      {appMode && (
         <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-border/60 pb-[env(safe-area-inset-bottom)] md:hidden">
           <div className="mx-auto grid max-w-md grid-cols-5">
             {appLinks.map((l) => (
