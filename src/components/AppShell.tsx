@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useAuth, SCHEMA_MISSING } from "@/lib/auth";
 import { useLang, useT } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
+import { NotifBell } from "@/components/NotifBell";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SUPPORT_HOURS } from "@/lib/support";
 
 export const ADMIN_EMAIL = "sksponsorr@gmail.com";
@@ -129,6 +130,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
             )}
           </nav>
           <div className="flex items-center gap-2">
+            {appMode && user && <NotifBell userId={user.id} />}
             <LangToggle />
             {appMode ? (
               <Button size="sm" variant="ghost" onClick={logout} className="hidden md:inline-flex">{t("Déconnexion", "Kobima")}</Button>
@@ -152,7 +154,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
       </motion.main>
 
       <WhatsAppFab raised={!!appMode} />
-      <Footer minimal={appMode} />
+      <Footer minimal={!wide} />
 
       {appMode && (
         <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-border/60 pb-[env(safe-area-inset-bottom)] md:hidden">
@@ -216,7 +218,7 @@ function Footer({ minimal = false }: { minimal?: boolean }) {
   if (minimal) {
     return (
       <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Flash Pret · Kinshasa, RDC
+        © {new Date().getFullYear()} Flash Pret · Kinshasa, RDC · <Link to="/mentions-legales" className="underline-offset-4 hover:underline">Mentions légales</Link>
       </footer>
     );
   }
