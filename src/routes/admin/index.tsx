@@ -29,8 +29,8 @@ type Ev = { id: string; user_id: string | null; kind: string; detail: string | n
 
 export const LOAN_STATUSES = [
   ["en_attente", "En attente"],
-  ["approuve", "Accepté"],
-  ["decaisse", "Versement en cours"],
+  ["approuve", "Versement en cours"],
+  ["decaisse", "Argent envoyé"],
   ["rembourse", "Remboursé"],
   ["refuse", "Refusé"],
 ] as const;
@@ -81,6 +81,17 @@ function Admin() {
       const db = await getDb();
       const { data, error } = await db.rpc(fn, args);
       if (error) throw error;
+      // E-mail au client (KYC, approbation, argent envoyé) : envoyé par le serveur, sans bloquer l'action.
+      const evenements = ["admin_review_identity", "admin_decide_loan", "admin_disburse"];
+      const { data: sess } = await db.auth.getSession();
+      const jeton = sess.session?.access_token;
+      if (jeton && evenements.includes(fn)) {
+        fetch("/api/email/evenement", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` },
+          body: JSON.stringify({ fn, args }),
+        }).catch(() => {});
+      }
       toast.success(typeof data === "number" ? `${okMsg} (${data})` : okMsg);
       await load();
     } catch (e) { toast.error(errMsg(e)); throw e; }
@@ -296,7 +307,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
     run: (v) => rpc("admin_decide_loan", { p_loan: l.id, p_ok: false, p_note: v || null }, "Prêt refusé"),
   });
   const disburse = () => setReq({
-    title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Marquer comme envoyé",
+    title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Confirmer l'envoi (Argent envoyé)é",
     field: { label: "Référence Mobile Money", placeholder: "Ex. : MP240611.1234.A12345", required: true, minLength: 3 },
     run: (v) => rpc("admin_disburse", { p_loan: l.id, p_reference: v.slice(0, 60) }, "Envoi enregistré"),
   });

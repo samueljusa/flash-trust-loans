@@ -24,6 +24,7 @@ import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as RecuIdRouteImport } from './routes/recu.$id'
 import { Route as ApiCronRappelsRouteImport } from './routes/api.cron.rappels'
+import { Route as ApiEmailEvenementRouteImport } from './routes/api.email.evenement'
 import { Route as ApiFlasshpayPayerRouteImport } from './routes/api.flasshpay.payer'
 import { Route as ApiFlasshpayStatutRouteImport } from './routes/api.flasshpay.statut'
 import { Route as ApiFlasshpayWebhookRouteImport } from './routes/api.flasshpay.webhook'
@@ -103,6 +104,11 @@ const ApiCronRappelsRoute = ApiCronRappelsRouteImport.update({
   path: '/api/cron/rappels',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmailEvenementRoute = ApiEmailEvenementRouteImport.update({
+  id: '/api/email/evenement',
+  path: '/api/email/evenement',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFlasshpayPayerRoute = ApiFlasshpayPayerRouteImport.update({
   id: '/api/flasshpay/payer',
   path: '/api/flasshpay/payer',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/recu/$id': typeof RecuIdRoute
   '/admin': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin/'
     | '/api/cron/rappels'
+    | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
@@ -218,6 +228,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin'
     | '/api/cron/rappels'
+    | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin/'
     | '/api/cron/rappels'
+    | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   RecuIdRoute: typeof RecuIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCronRappelsRoute: typeof ApiCronRappelsRoute
+  ApiEmailEvenementRoute: typeof ApiEmailEvenementRoute
   ApiFlasshpayPayerRoute: typeof ApiFlasshpayPayerRoute
   ApiFlasshpayStatutRoute: typeof ApiFlasshpayStatutRoute
   ApiFlasshpayWebhookRoute: typeof ApiFlasshpayWebhookRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronRappelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/email/evenement': {
+      id: '/api/email/evenement'
+      path: '/api/email/evenement'
+      fullPath: '/api/email/evenement'
+      preLoaderRoute: typeof ApiEmailEvenementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/flasshpay/payer': {
       id: '/api/flasshpay/payer'
       path: '/api/flasshpay/payer'
@@ -411,6 +431,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecuIdRoute: RecuIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiCronRappelsRoute: ApiCronRappelsRoute,
+  ApiEmailEvenementRoute: ApiEmailEvenementRoute,
   ApiFlasshpayPayerRoute: ApiFlasshpayPayerRoute,
   ApiFlasshpayStatutRoute: ApiFlasshpayStatutRoute,
   ApiFlasshpayWebhookRoute: ApiFlasshpayWebhookRoute,
