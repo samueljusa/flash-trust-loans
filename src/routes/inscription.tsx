@@ -28,9 +28,6 @@ function SignUp() {
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const [resident, setResident] = useState(false);
-  const rdc = /^(\+?243|0)\d{8,9}$/.test(form.phone.replace(/\s/g, ""));
-  const force = (() => { const p = form.password; let n = 0; if (p.length >= 8) n++; if (/[A-Z]/.test(p) && /[a-z]/.test(p)) n++; if (/\d/.test(p)) n++; if (/[^A-Za-z0-9]/.test(p)) n++; return n; })();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,12 +73,9 @@ function SignUp() {
               <div><Label>{t("Nom", "Nkombo ya libota")}</Label><Input {...f("last_name")} required /></div>
             </div>
             <div><Label>E-mail</Label><Input type="email" {...f("email")} required /></div>
-            <div><Label>{t("Téléphone", "Telefone")}</Label><Input placeholder="+243 81 234 5678" {...f("phone")} required />
-              <p className={`mt-1 text-xs ${rdc ? "text-success" : "text-muted-foreground"}`}>{rdc ? t("Réseau RDC détecté (+243)", "Reseau RDC (+243)") : t("Saisissez un numéro RDC (+243 ou 0)", "Tiká nimero RDC")}</p></div>
+            <div><Label>{t("Téléphone", "Telefone")}</Label><Input placeholder="+243 81 234 5678" {...f("phone")} required /></div>
             <div><Label>{t("Mot de passe (8 caractères min.)", "Mot de passe (ba lettres 8)")}</Label><Input type="password" {...f("password")} required /></div>
-            <div className="flex gap-1">{[0,1,2,3].map((i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < force ? "bg-success" : "bg-muted"}`} />)}</div>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={resident} onChange={(e) => setResident(e.target.checked)} className="mt-1" />{t("Je réside en République démocratique du Congo", "Nazali kofanda na RDC")}</label>
-            <Button className="w-full" disabled={busy || !resident || !rdc}>{t("S'inscrire", "Komikomisa")}</Button>
+            <Button className="w-full" disabled={busy}>{t("S'inscrire", "Komikomisa")}</Button>
             <p className="text-center text-sm text-muted-foreground">
               {t("Déjà inscrit ?", "Ozali na compte ?")} <Link to="/connexion" className="font-semibold text-primary">{t("Se connecter", "Kokota")}</Link>
             </p>

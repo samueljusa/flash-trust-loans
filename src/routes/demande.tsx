@@ -33,8 +33,7 @@ function Request() {
   const s = useSettings();
   const { active } = useMyLoans(user?.id);
   const max = maxAmountForLevel(profile?.trust_level ?? 1);
-  const [amount, setAmount] = useState<number>(LEVELS[0]);
-  const [etape, setEtape] = useState<"recap" | "signature">("recap");
+  const [amount, setAmount] = useState<number>(5);
   const [ok, setOk] = useState(false);
   const [word, setWord] = useState("");
   const [sig, setSig] = useState<Blob | null>(null);
@@ -81,7 +80,7 @@ function Request() {
 
   return (
     <Reveal className="mx-auto max-w-2xl">
-      <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${cdf(max)}`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
+      <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${max} $`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
 
       <Stagger className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {LEVELS.map((a) => {
@@ -103,8 +102,7 @@ function Request() {
           <Line k={t("Intérêt", "Matomba")} v={cdf(c.interest)} />
           <Line k={t("Frais de dossier", "Mbongo ya dossier")} v={cdf(c.feeCdf)} />
           <Line k={t("Durée", "Tango")} v={t(`${days} jours`, `Mikolo ${days}`)} />
-          <div className="border-t pt-2"><Line k={t("Montant à recevoir", "Mbongo ekozwa")} v={cdf(amount)} bold />
-          <Line k={t("Montant à rembourser", "Mbongo esengeli kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)} de frais`} bold /></div>
+          <div className="border-t pt-2"><Line k={t("Total à rembourser", "Nyonso ya kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)}`} bold /></div>
         </dl>
       </div>
 
@@ -116,17 +114,6 @@ function Request() {
             <p className="text-xs text-muted-foreground">{t(`Version ${CONTRACT_VERSION}`, `Version ${CONTRACT_VERSION}`)}</p>
           </div>
         </div>
-        {etape === "recap" && (
-          <div className="mt-6 rounded-3xl border bg-card p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t("Montant à recevoir", "Mbongo ekozwa")}</p>
-            <p className="tabular mt-1 text-4xl font-bold">{cdf(amount)}</p>
-            <p className="mt-4 text-sm text-muted-foreground">{t("Montant à rembourser", "Mbongo esengeli kozongisa")}</p>
-            <p className="tabular mt-1 text-2xl font-semibold">{cdf(c.total)}</p>
-            <p className="mt-4 inline-flex rounded-full bg-warning/15 px-3 py-1 text-sm font-medium">{t("Statut : En attente", "Statut : Ezali kotalela")}</p>
-            <Button className="mt-6 w-full" size="lg" onClick={() => setEtape("signature")}>{t("Continuer vers la signature", "Kokoba na elikia")}</Button>
-          </div>
-        )}
-        {etape === "signature" && (<>
         <details className="group mt-4 rounded-2xl border">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold">
             {t("Lire le contrat complet", "Tala contrat mobimba")}
@@ -164,7 +151,6 @@ function Request() {
         <Button className="mt-6 w-full" size="lg" disabled={!canSubmit} onClick={submit}>
           {busy ? t("Envoi…", "Ezali kotinda…") : t("Signer et confirmer la demande", "Kobota mpe kondima losenga")}
         </Button>
-        </>)}
         {!canSubmit && <p className="mt-2 text-center text-xs text-muted-foreground">{t("Cochez la case, signez et écrivez OK pour continuer.", "Kobota, kotia OK mpo na kokoba.")}</p>}
       </div>
     </Reveal>

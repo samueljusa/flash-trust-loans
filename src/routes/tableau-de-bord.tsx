@@ -8,7 +8,7 @@ import { Stagger, StaggerItem, ease } from "@/components/motion";
 import { useAuth } from "@/lib/auth";
 import { useT, useLang } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
-import { maxAmountForLevel, cdf, LEVELS } from "@/lib/loan";
+import { maxAmountForLevel, usd, cdf, LEVELS } from "@/lib/loan";
 import { useMyLoans, remaining, fmtDate, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
@@ -18,30 +18,6 @@ export const Route = createFileRoute("/tableau-de-bord")({
 });
 
 type Notif = { id: string; message: string; read: boolean; created_at: string };
-
-// Carrousel horizontal des plafonds : niveau 1 ouvert, niveaux 2 à 6 verrouillés (cadenas).
-function PlafondsCarrousel({ niveau, actif }: { niveau: number; actif: boolean }) {
-  const t = useT();
-  return (
-    <div className="mt-6 space-y-3">
-      <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
-        {LEVELS.map((plafond, i) => {
-          const n = i + 1;
-          const ouvert = n <= niveau && !actif;
-          return (
-            <div key={n} className={`snap-start min-w-[160px] rounded-2xl border p-4 ${ouvert ? "bg-card shadow-soft" : "bg-muted/40 opacity-70"}`}>
-              <p className="text-xs text-muted-foreground">{t(`Plafond ${n}`, `Ndelo ${n}`)}</p>
-              <p className="mt-1 text-lg font-bold">{cdf(plafond)}</p>
-              <p className="mt-2 text-xs">{t(`Taux : ${n === 1 ? "25" : "25"} % par jour`, "")}</p>
-              {!ouvert && <p className="mt-2 text-xs text-muted-foreground">🔒 {t("Verrouillé", "Efungami")}</p>}
-            </div>
-          );
-        })}
-      </div>
-      {actif && <p className="text-sm text-muted-foreground">🔒 {t("Un seul prêt actif à la fois.", "Nyongo moko kaka na mbala moko.")}</p>}
-    </div>
-  );
-}
 
 function Dashboard() {
   const t = useT();
@@ -161,9 +137,8 @@ function LoanCard({ loan, loading, verified, max }: { loan: Loan | null; loading
         <div className="bg-brand pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full opacity-25 blur-3xl" />
         <div className="relative">
           <p className="text-sm text-ink-muted">{t("Vous pouvez emprunter jusqu'à", "Okoki kodefa kino")}</p>
-          <p className="tabular mt-1 text-6xl font-bold tracking-tight">{cdf(max)}</p>
+          <p className="tabular mt-1 text-6xl font-bold tracking-tight">{usd(max)}</p>
           <p className="mt-2 text-sm text-ink-muted">{t("Aucun prêt en cours.", "Nyongo moko te sikoyo.")}</p>
-          <PlafondsCarrousel niveau={Math.max(1, Math.round(max / 14000))} actif={false} />
         </div>
         <div className="relative mt-8">
           {verified ? (
@@ -186,7 +161,7 @@ function LoanCard({ loan, loading, verified, max }: { loan: Loan | null; loading
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-ink-muted">{t("Prêt en cours", "Nyongo ya sikoyo")}</p>
-          <p className="tabular mt-1 text-5xl font-bold tracking-tight">{cdf(loan.amount)}</p>
+          <p className="tabular mt-1 text-5xl font-bold tracking-tight">{usd(loan.amount)}</p>
         </div>
         <span className="rounded-full bg-ink-foreground/10 px-3 py-1 text-xs font-semibold">{statusLabel(loan.status, t)}</span>
       </div>
@@ -208,7 +183,7 @@ function LoanCard({ loan, loading, verified, max }: { loan: Loan | null; loading
         <div className="mt-7 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
           <Ring pct={pct} />
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-ink-muted">{t("Reste à payer", "Etikali")}</span><b className="tabular">{cdf(remaining(loan))}{!loan.fee_paid && ` + ${cdf(loan.fee_cdf)}`}</b></div>
+            <div className="flex justify-between"><span className="text-ink-muted">{t("Reste à payer", "Etikali")}</span><b className="tabular">{usd(remaining(loan))}{!loan.fee_paid && ` + ${cdf(loan.fee_cdf)}`}</b></div>
             <div className="flex justify-between"><span className="text-ink-muted">{t("Échéance", "Mokolo ya suka")}</span><b>{fmtDate(loan.due_date)}</b></div>
             {daysLeft !== null && (
               <p className={`flex items-center gap-1.5 text-xs ${loan.is_late || daysLeft < 0 ? "text-destructive" : "text-ink-muted"}`}>
@@ -223,7 +198,7 @@ function LoanCard({ loan, loading, verified, max }: { loan: Loan | null; loading
         <p className="mt-7 text-sm text-ink-muted">
           {loan.status === "en_attente" && t("Votre demande est en cours d'examen par notre équipe.", "Équipe ezali kotala losenga na yo.")}
           {loan.status === "approuve" && t("Demande acceptée ! L'argent va arriver sur votre Mobile Money.", "Endimami ! Mbongo ekoya na Mobile Money.")}
-          <span className="mt-1 block">{t("Total à rembourser :", "Nyonso :")} <b className="text-ink-foreground">{cdf(total)} + {cdf(loan.fee_cdf)}</b></span>
+          <span className="mt-1 block">{t("Total à rembourser :", "Nyonso :")} <b className="text-ink-foreground">{usd(total)} + {cdf(loan.fee_cdf)}</b></span>
         </p>
       )}
     </div>
@@ -272,8 +247,8 @@ function TrustCard({ level, repaid }: { level: number; repaid: number }) {
         ))}
       </div>
       <div className="mt-5 space-y-2 text-sm">
-        <div className="flex justify-between"><span className="text-muted-foreground">{t("Plafond actuel", "Ndelo sikoyo")}</span><b>{cdf(maxAmountForLevel(level))}</b></div>
-        {level < 6 && <div className="flex justify-between"><span className="text-muted-foreground">{t("Prochain niveau", "Niveau elandi")}</span><b>{cdf(maxAmountForLevel(level + 1))}</b></div>}
+        <div className="flex justify-between"><span className="text-muted-foreground">{t("Plafond actuel", "Ndelo sikoyo")}</span><b>{usd(maxAmountForLevel(level))}</b></div>
+        {level < 6 && <div className="flex justify-between"><span className="text-muted-foreground">{t("Prochain niveau", "Niveau elandi")}</span><b>{usd(maxAmountForLevel(level + 1))}</b></div>}
         <div className="flex justify-between"><span className="text-muted-foreground">{t("Prêts remboursés", "Banyongo ezongisami")}</span><b>{repaid}</b></div>
       </div>
       <Link to="/confiance" className="mt-auto pt-5 text-sm font-semibold text-primary">{t("Voir mon évolution", "Tala bokoli na ngai")} →</Link>
