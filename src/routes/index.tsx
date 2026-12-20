@@ -1,271 +1,197 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
-import { motion, useScroll, useTransform, AnimatePresence } from "motion/react";
-import { ShieldCheck, Smartphone, TrendingUp, Clock, UserPlus, ScanFace, HandCoins, Wallet, Eye, Lock, Languages, ArrowRight, Check } from "lucide-react";
-import { AppShell } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
-import { Reveal, Stagger, StaggerItem, CountUp, ease } from "@/components/motion";
-import { PhoneMockup, LogosCirculaires } from "@/components/site/PhoneMockup";
-import { Faq } from "@/components/site/Faq";
-import { useT } from "@/lib/i18n";
-import { useAuth } from "@/lib/auth";
-import { computeLoan, cdf, LEVELS } from "@/lib/loan";
-import { useSettings } from "@/lib/useSettings";
+import { ArrowRight, CheckCircle2, Clock, ShieldCheck, Smartphone, UserPlus, ScanFace, Wallet, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { motion } from "motion/react";
+import { PhoneMockup } from "@/components/site/PhoneMockup";
+import { InstallButton } from "@/components/InstallButton";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => seo("Flash Pret — Microcrédit rapide par Mobile Money en RDC", "Empruntez jusqu'à 1 000 000 FC et recevez l'argent sur Mobile Money. Coût affiché à l'avance, remboursement flexible, niveau de confiance évolutif."),
+  head: () =>
+    seo(
+      "Flash Pret — Microcrédit rapide par Mobile Money en RDC",
+      "Obtenez jusqu'à 1 000 000 FC sur votre Mobile Money en RDC. Jusqu'à 120 jours selon votre profil, 100 % en ligne et sécurisé.",
+    ),
   component: Home,
 });
 
+const STEPS = [
+  { icon: UserPlus, title: "Créez votre compte", desc: "Inscription rapide avec votre numéro Mobile Money RDC (+243)." },
+  { icon: ScanFace, title: "Vérifiez votre identité", desc: "Envoyez votre pièce d'identité et un selfie sécurisé." },
+  { icon: CheckCircle2, title: "Activation du dossier", desc: "Notre équipe valide votre profil et active vos notifications." },
+  { icon: Wallet, title: "Recevez vos fonds", desc: "Choisissez votre plafond et recevez l'argent sur Mobile Money." },
+];
+
+const FAQS = [
+  { q: "Qui peut demander un prêt sur Flash Pret ?", a: "Toute personne majeure résidant en République démocratique du Congo avec un numéro Mobile Money actif (+243)." },
+  { q: "Quel montant maximum puis-je obtenir ?", a: "Votre plafond évolue progressivement jusqu'à 1 000 000 FC selon votre historique de remboursement." },
+  { q: "Sur quels réseaux puis-je recevoir l'argent ?", a: "Orange Money et Airtel Money sont actifs. M-Pesa et Africell arrivent très bientôt." },
+  { q: "Comment fonctionne la durée ?", a: "Les échéances s'adaptent à votre niveau, jusqu'à 120 jours pour les plafonds supérieurs." },
+];
+
 function Home() {
-  return (
-    <AppShell wide>
-      <Hero />
-      <Numbers />
-      <Steps />
-      <Simulator />
-      <Levels />
-      <Why />
-      <FinalCta />
-    </AppShell>
-  );
-}
-
-function Section({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={`px-4 py-20 sm:py-28 ${className}`}><div className="mx-auto max-w-6xl">{children}</div></section>;
-}
-
-function Heading({ eyebrow, title, sub, center = true, dark = false }: { eyebrow: string; title: React.ReactNode; sub?: string; center?: boolean; dark?: boolean }) {
-  return (
-    <Reveal className={`mb-12 max-w-3xl ${center ? "mx-auto text-center" : ""}`}>
-      <p className={`text-sm font-semibold ${dark ? "text-accent" : "text-primary"}`}>{eyebrow}</p>
-      <h2 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{title}</h2>
-      {sub && <p className={`mt-4 text-lg ${dark ? "text-ink-muted" : "text-muted-foreground"}`}>{sub}</p>}
-    </Reveal>
-  );
-}
-
-function Hero() {
-  const t = useT();
-  const { user } = useAuth();
-  const s = useSettings();
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const phoneY = useTransform(scrollYProgress, [0, 1], [0, -80]);
-  const phoneScale = useTransform(scrollYProgress, [0, 1], [1, 0.92]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
-
-  const word = (w: string, i: number) => (
-    <motion.span key={i} className="inline-block" initial={{ opacity: 0, y: 30, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      transition={{ duration: 0.9, delay: 0.1 + i * 0.08, ease }}>{w}&nbsp;</motion.span>
-  );
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div ref={ref} className="bg-hero relative overflow-hidden px-4 pb-16 pt-14 sm:pt-24">
-      <motion.div style={{ opacity: textOpacity }} className="mx-auto max-w-4xl text-center">
-        <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}
-          className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" />{t("Disponible partout en RDC", "Ezali na RDC mobimba")}
-        </motion.span>
-        <h1 className="mt-6 text-[2.75rem] font-bold leading-[1.02] tracking-tight sm:text-7xl">
-          {t("L'argent qu'il vous faut.", "Mbongo oyo osengeli.").split(" ").map(word)}
-          <br />
-          <motion.span className="text-gradient inline-block" initial={{ opacity: 0, y: 30, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1, delay: 0.5, ease }}>
-            {t("Reçu sur Mobile Money.", "Eyei na Mobile Money.")}
-          </motion.span>
-        </h1>
-        <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}
-          className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-          {t("Empruntez jusqu'à 1 000 000 FC. Le coût total est affiché avant de confirmer, et vous remboursez selon le calendrier convenu.",
-             "Defa kino 1 000 000 FC, zwa mbongo na Mobile Money mpe zongisa ndenge olingi. Ntalo emonisami liboso.")}
-        </motion.p>
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}
-          className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button size="lg" asChild><Link to={user ? "/demande" : "/inscription"}>{t("Demander un prêt", "Senga nyongo")}<ArrowRight /></Link></Button>
-          <Button size="lg" variant="outline" asChild><Link to="/conditions">{t("Voir les tarifs", "Tala ntalo")}</Link></Button>
-        </motion.div>
-      </motion.div>
-      <motion.div style={{ y: phoneY, scale: phoneScale }} initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.6, ease }} className="mt-16">
-        <><PhoneMockup /><LogosCirculaires /></>
-      </motion.div>
-    </div>
-  );
-}
+    <div
+      className="min-h-screen text-slate-900"
+      style={{
+        background:
+          "radial-gradient(circle at 12% 10%, rgba(56,189,248,0.22), transparent 38%), radial-gradient(circle at 88% 12%, rgba(31,94,255,0.16), transparent 40%), #eef2ff",
+      }}
+    >
+      {/* En-tête verre clair épuré */}
+      <header className="sticky top-0 z-40 border-b border-slate-900/5 bg-[#f4f7ff]/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-slate-900">
+            <img src="/logo.jpg" alt="Flash Pret" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
+            <span>Flash Pret</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <InstallButton />
+            <Link
+              to="/connexion"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-slate-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+            >
+              Connexion
+            </Link>
+          </div>
+        </div>
+      </header>
 
-function Numbers() {
-  const t = useT();
-  const s = useSettings();
-  const items = [
-    ["1 000 000 FC", t("Plafond maximum", "Ndelo ya likolo")],
-    [t("120 jours", "Mikolo 120"), t("Pour rembourser", "Mpo na kozongisa")],
-  ] as const;
-  return (
-    <section className="bg-ink px-4 py-16 text-ink-foreground">
-      <Stagger className="mx-auto grid max-w-6xl grid-cols-2 gap-y-10 md:grid-cols-4">
-        {items.map(([v, k], i) => (
-          <StaggerItem key={i} className="text-center">
-            <p className="tabular text-4xl font-bold tracking-tight sm:text-5xl">{v}</p>
-            <p className="mt-1 text-sm text-ink-muted">{k}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  );
-}
+      {/* Hero verre clair 2 colonnes responsive */}
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 lg:pt-14">
+        <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55 }}
+            className="text-center lg:text-left"
+          >
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-xl">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Disponible uniquement en RDC
+            </span>
 
-function Steps() {
-  const t = useT();
-  const steps = [
-    [UserPlus, t("Créez votre compte", "Sala compte"), t("Nom, téléphone et e-mail. Deux minutes suffisent.", "Kombo, telefone mpe e-mail. Minuti mibale.")],
-    [ScanFace, t("Vérifiez votre identité", "Talelisa bomoto"), t("Photo de votre carte ou passeport et un selfie.", "Foto ya carte to passeport mpe selfie.")],
-    [HandCoins, t("Choisissez un montant", "Pona montant"), t("Selon votre niveau, avec le total à rembourser affiché.", "Engebene niveau na yo, na nyonso ya kozongisa.")],
-    [Smartphone, t("Recevez sur Mobile Money", "Zwa na Mobile Money"), t("Dès l'acceptation, l'argent arrive sur votre téléphone.", "Soki endimami, mbongo ekoya na telefone.")],
-  ] as const;
-  return (
-    <Section id="fonctionnement">
-      <Heading eyebrow={t("Comment ça marche", "Ndenge esalaka")} title={t("Quatre étapes. Aucune paperasse.", "Makambo minei. Mikanda te.")} sub={t("Tout se passe depuis votre téléphone, du début à la fin.", "Nyonso esalemaka na telefone na yo.")} />
-      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(([Icon, title, desc], i) => (
-          <StaggerItem key={i} className="group relative rounded-2xl border bg-card p-6">
-            <span className="text-xs font-semibold text-muted-foreground">0{i + 1}</span>
-            <div className="mt-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary">
-              <Icon className="h-6 w-6" />
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+              Votre crédit,
+              <br />
+              <span className="bg-gradient-to-r from-[#1f5eff] to-[#38bdf8] bg-clip-text text-transparent">
+                simple et instantané.
+              </span>
+            </h1>
+
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0">
+              Jusqu&apos;à <strong className="font-extrabold text-slate-900">1 000 000 FC</strong>, directement sur votre
+              Mobile Money. Une demande guidée étape par étape, 100 % en ligne.
+            </p>
+
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+              <Link
+                to="/inscription"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-7 text-sm font-bold text-white shadow-[0_14px_30px_-14px_rgba(15,23,42,0.55)] transition hover:scale-[1.02] hover:bg-slate-800 sm:w-auto"
+              >
+                Créer mon compte
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="#comment"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-slate-900/10 bg-white/80 px-7 text-sm font-semibold text-slate-800 shadow-sm backdrop-blur-xl transition hover:bg-white sm:w-auto"
+              >
+                Comment ça marche
+              </a>
             </div>
-            <p className="mt-5 text-lg font-semibold">{title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </Section>
-  );
-}
+          </motion.div>
 
-/** Animated number swap. Defined at module level so it is not re-created on each render. */
-function Num({ v }: { v: string }) {
-  return (
-    <AnimatePresence mode="popLayout" initial={false}>
-      <motion.span key={v} className="inline-block" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease }}>{v}</motion.span>
-    </AnimatePresence>
-  );
-}
+          <PhoneMockup />
+        </section>
 
-function Simulator() {
-  const t = useT();
-  const s = useSettings();
-  const [amount, setAmount] = useState<number>(50);
-  const c = computeLoan(1_000_000, s.interest_rate, s.fee_cdf);
-  return (
-    <Section className="bg-ink text-ink-foreground">
-      <Heading dark eyebrow={t("Simulateur", "Simulateur")} title={t("Sachez exactement ce que vous payez.", "Yeba malamu oyo okofuta.")} sub={t("Aucun coût caché. Ce que vous voyez ici est ce que vous remboursez.", "Ntalo ya kobombama te.")} />
-      <Reveal className="mx-auto max-w-3xl rounded-[2rem] border border-ink-foreground/10 bg-ink-foreground/5 p-6 sm:p-10">
-        <p className="text-sm text-ink-muted">{t("Montant emprunté", "Mbongo odefi")}</p>
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          <p className="col-span-full text-center text-2xl font-bold">Jusqu'à 1 000 000 FC</p>
-        </div>
-        <dl className="mt-8 grid gap-4 sm:grid-cols-3">
-        </dl>
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-ink-foreground/10 pt-6">
-          <div>
-            <p className="text-sm text-ink-muted">{t("Total à rembourser", "Nyonso ya kozongisa")}</p>
-            <p className="tabular mt-1 text-5xl font-bold tracking-tight sm:text-6xl"><Num v={cdf(c.total)} /></p>
-            <p className="mt-1 text-sm text-ink-muted">+ {cdf(c.feeCdf)} {t("de frais", "ya frais")}</p>
+        {/* Cartes chiffres clés en verre clair */}
+        <section className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {[
+            { icon: Wallet, value: "1 000 000 FC", label: "Plafond maximum" },
+            { icon: Clock, value: "Jusqu'à 120 j", label: "Échéances évolutives" },
+            { icon: Smartphone, value: "Mobile Money", label: "Orange & Airtel RDC" },
+            { icon: ShieldCheck, value: "100 % sécurisé", label: "Identité & anti-fraude" },
+          ].map(({ icon: Icon, value, label }) => (
+            <div
+              key={label}
+              className="rounded-3xl border border-white/85 bg-white/75 p-4 shadow-[0_20px_44px_-24px_rgba(15,23,42,0.22)] backdrop-blur-xl sm:p-5"
+            >
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-[#1f5eff]/10 text-[#1f5eff]">
+                <Icon className="h-4 w-4" />
+              </span>
+              <p className="mt-3 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">{value}</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-500">{label}</p>
+            </div>
+          ))}
+        </section>
+
+        {/* Comment ça marche */}
+        <section id="comment" className="mt-16 scroll-mt-24">
+          <div className="text-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#1f5eff]">Comment ça marche</span>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+              Quatre étapes simples.
+            </h2>
           </div>
-          <Button size="lg" variant="secondary" asChild><Link to="/inscription">{t("Commencer", "Kobanda")}<ArrowRight /></Link></Button>
-        </div>
-      </Reveal>
-    </Section>
-  );
-}
 
-function Levels() {
-  const t = useT();
-  return (
-    <Section>
-      <Heading eyebrow={t("Niveaux de confiance", "Ba niveaux ya elikya")} title={t("Votre sérieux fait grandir votre limite.", "Bosembo na yo ekomatisa ndelo na yo.")} sub={t("Chaque prêt remboursé à temps vous fait passer au niveau suivant. Un retard vous fait redescendre d'un niveau.", "Nyongo nyonso ozongisi na tango ekomatisa yo. Retard ekokitisa yo.")} />
-      <div className="mx-auto flex max-w-4xl items-end justify-between gap-2 sm:gap-4">
-        {LEVELS.map((a, i) => (
-          <div key={a} className="flex flex-1 flex-col items-center">
-            <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.12 }}
-              className="mb-2 text-[11px] font-bold sm:text-sm">{cdf(a)}</motion.p>
-            <motion.div
-              className={`w-full rounded-t-2xl ${i === LEVELS.length - 1 ? "bg-brand" : "bg-primary"}`}
-              style={{ opacity: 0.35 + i * 0.13 }}
-              initial={{ height: 0 }} whileInView={{ height: 40 + i * 36 }} viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.9, delay: i * 0.12, ease }}
-            />
-            <p className="mt-2 text-[11px] font-medium text-muted-foreground sm:text-xs">{t("Niv.", "Niv.")} {i + 1}</p>
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-function Why() {
-  const t = useT();
-  const s = useSettings();
-  const rows = [
-    [Eye, t("Transparence totale", "Polele mobimba"), t("Le coût est affiché avant de confirmer. Rien de caché.", "Ntalo emonisami liboso.")],
-    [TrendingUp, t("Une limite qui évolue", "Ndelo oyo ekolaka"), t("Commencez petit et montez jusqu'à 1 000 000 FC en remboursant à temps.", "Banda moke kino 1 000 000 FC.")],
-    [Clock, t("Remboursement flexible", "Kozongisa pete"), t("En une fois ou petit à petit, avant l'échéance.", "Mbala moko to moke moke.")],
-    [ShieldCheck, t("Identité vérifiée", "Bomoto etalelami"), t("Chaque client est contrôlé. Un compte par personne.", "Moto na moto atalelamaka.")],
-    [Lock, t("Données protégées", "Ba sango ebatelami"), t("Vos documents restent privés et chiffrés.", "Mikanda na yo ebombami na sekele.")],
-    [Languages, t("Français et lingala", "Français mpe lingala"), t("Utilisez le site dans la langue qui vous convient.", "Salela site na lokota olingi.")],
-  ] as const;
-  return (
-    <Section className="bg-card">
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-start">
-        <Reveal>
-          <p className="text-sm font-semibold text-primary">{t("Pourquoi Flash Pret", "Mpo na nini Flash Pret")}</p>
-          <h2 className="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">{t("Pensé pour la vie de tous les jours.", "Esalemi mpo na bomoi ya mokolo na mokolo.")}</h2>
-          <p className="mt-4 max-w-sm text-lg text-muted-foreground">{t("Pas de frais cachés, pas de paperasse, et un compte qui reste à vous.", "Frais ya kobombama te.")}</p>
-        </Reveal>
-        <Stagger className="divide-y border-y">
-          {rows.map(([Icon, title, desc], i) => (
-            <StaggerItem key={i} className="flex gap-4 py-6">
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <div>
-                <p className="font-semibold">{title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(({ icon: Icon, title, desc }, idx) => (
+              <div
+                key={title}
+                className="rounded-3xl border border-white/85 bg-white/75 p-5 shadow-[0_20px_44px_-24px_rgba(15,23,42,0.18)] backdrop-blur-xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5eff] to-[#38bdf8] text-white shadow-sm">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">0{idx + 1}</span>
+                </div>
+                <h3 className="mt-4 text-base font-bold text-slate-900">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{desc}</p>
               </div>
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </div>
-    </Section>
-  );
-}
+            ))}
+          </div>
+        </section>
 
-function FaqSection() {
-  const t = useT();
-  const s = useSettings();
-  return (
-    <Section id="faq">
-      <Heading eyebrow="FAQ" title={t("Vos questions, nos réponses.", "Mituna na yo, biyano na biso.")} />
-      <Reveal className="mx-auto max-w-3xl"><Faq s={s} /></Reveal>
-    </Section>
-  );
-}
+        {/* FAQ */}
+        <section className="mx-auto mt-16 max-w-3xl">
+          <h2 className="text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            Questions fréquentes
+          </h2>
+          <div className="mt-6 space-y-3">
+            {FAQS.map((item, idx) => {
+              const open = openFaq === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="overflow-hidden rounded-2xl border border-white/85 bg-white/75 shadow-sm backdrop-blur-xl"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? null : idx)}
+                    className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-slate-900"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition ${open ? "rotate-180" : ""}`} />
+                  </button>
+                  {open && <p className="px-5 pb-4 text-sm leading-relaxed text-slate-600">{item.a}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </main>
 
-function FinalCta() {
-  const t = useT();
-  const { user } = useAuth();
-  return (
-    <section className="px-4 pb-24">
-      <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-ink px-6 py-16 text-center text-ink-foreground sm:py-24">
-        <div className="bg-brand pointer-events-none absolute -top-40 left-1/2 h-80 w-[40rem] -translate-x-1/2 rounded-full opacity-30 blur-3xl" />
-        <h2 className="relative text-4xl font-bold tracking-tight sm:text-6xl">{t("Prêt quand vous l'êtes.", "Tango nyonso olingi.")}</h2>
-        <p className="relative mx-auto mt-4 max-w-md text-lg text-ink-muted">{t("Ouvrez votre compte gratuitement et faites votre première demande aujourd'hui.", "Fungola compte ofele mpe senga lelo.")}</p>
-        <div className="relative mt-8 flex flex-wrap justify-center gap-3">
-          <Button size="lg" variant="secondary" asChild><Link to={user ? "/demande" : "/inscription"}>{t("Demander un prêt", "Senga nyongo")}<ArrowRight /></Link></Button>
+      <footer className="border-t border-slate-900/5 bg-white/50 py-6 text-center text-xs text-slate-500 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-4 px-4">
+          <span>© 2026 Flash Pret · Kinshasa, RDC</span>
+          <Link to="/conditions" className="hover:text-slate-800">Conditions</Link>
+          <Link to="/mentions-legales" className="hover:text-slate-800">Confidentialité</Link>
+          <Link to="/faq" className="hover:text-slate-800">FAQ</Link>
         </div>
-        <ul className="relative mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-ink-muted">
-          {[t("Ouverture gratuite", "Ofele"), t("Réponse dans votre espace", "Eyano na esika na yo"), t("Un seul prêt à la fois", "Nyongo moko")].map((x) => (
-            <li key={x} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-accent" />{x}</li>
-          ))}
-        </ul>
-      </Reveal>
-    </section>
+      </footer>
+    </div>
   );
 }
