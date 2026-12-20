@@ -88,7 +88,7 @@ function Hero() {
         </motion.div>
       </motion.div>
       <motion.div style={{ y: phoneY, scale: phoneScale }} initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.6, ease }} className="mt-16">
-        <><><PhoneMockup rate={s.interest_rate} fee={s.fee_cdf} /><LogosCirculaires /></><LogosCirculaires /></>
+        <><PhoneMockup rate={s.interest_rate} fee={s.fee_cdf} /><LogosCirculaires /></>
       </motion.div>
     </div>
   );
@@ -99,9 +99,7 @@ function Numbers() {
   const s = useSettings();
   const items = [
     ["1 000 000 FC", t("Plafond maximum", "Ndelo ya likolo")],
-    [<><CountUp value={s.interest_rate} /> %</>, t("Intérêts fixes", "Matomba")],
-    [<><CountUp value={s.fee_cdf} /> FC</>, t("Frais de dossier", "Frais ya dossier")],
-    [<><CountUp value={s.duration_days} /> {t("j", "m")}</>, t("Pour rembourser", "Mpo na kozongisa")],
+    [t("120 jours", "Mikolo 120"), t("Pour rembourser", "Mpo na kozongisa")],
   ] as const;
   return (
     <section className="bg-ink px-4 py-16 text-ink-foreground">
@@ -167,9 +165,6 @@ function Simulator() {
           <p className="col-span-full text-center text-2xl font-bold">Jusqu'à 1 000 000 FC</p>
         </div>
         <dl className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div><dt className="text-sm text-ink-muted">{t(`Intérêts (${s.interest_rate} %)`, `Matomba (${s.interest_rate} %)`)}</dt><dd className="tabular mt-1 text-2xl font-semibold"><Num v={cdf(c.interest)} /></dd></div>
-          <div><dt className="text-sm text-ink-muted">{t("Frais de dossier", "Frais ya dossier")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{cdf(c.feeCdf)}</dd></div>
-          <div><dt className="text-sm text-ink-muted">{t("Durée", "Tango")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{t(`${s.duration_days} jours + 1 par niveau`, `Mikolo ${s.duration_days} + 1 na niveau`)}</dd></div>
         </dl>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-ink-foreground/10 pt-6">
           <div>
@@ -193,7 +188,7 @@ function Levels() {
         {[1_000_000].map((a, i) => (
           <div key={a} className="flex flex-1 flex-col items-center">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.12 }}
-              className="mb-2 text-sm font-bold sm:text-xl">{a} $</motion.p>
+              className="mb-2 text-sm font-bold sm:text-xl">Niv. {i + 1}</motion.p>
             <motion.div
               className={`w-full rounded-t-2xl ${i === 5 ? "bg-brand" : "bg-primary"}`}
               style={{ opacity: 0.35 + i * 0.13 }}
@@ -212,8 +207,8 @@ function Why() {
   const t = useT();
   const s = useSettings();
   const rows = [
-    [Eye, t("Transparence totale", "Polele mobimba"), t(`${s.interest_rate} % d'intérêts et ${cdf(s.fee_cdf)} de frais. Rien d'autre.`, `${s.interest_rate} % ya matomba mpe ${cdf(s.fee_cdf)}. Eloko mosusu te.`)],
-    [TrendingUp, t("Une limite qui évolue", "Ndelo oyo ekolaka"), t("Commencez à 5 $ et montez jusqu'à 200 $ en remboursant à temps.", "Banda na 5 $ kino 200 $.")],
+    [Eye, t("Transparence totale", "Polele mobimba"), t("Le coût est affiché avant de confirmer. Rien de caché.", "Ntalo emonisami liboso.")],
+    [TrendingUp, t("Une limite qui évolue", "Ndelo oyo ekolaka"), t("Commencez petit et montez jusqu'à 1 000 000 FC en remboursant à temps.", "Banda moke kino 1 000 000 FC.")],
     [Clock, t("Remboursement flexible", "Kozongisa pete"), t("En une fois ou petit à petit, avant l'échéance.", "Mbala moko to moke moke.")],
     [ShieldCheck, t("Identité vérifiée", "Bomoto etalelami"), t("Chaque client est contrôlé. Un compte par personne.", "Moto na moto atalelamaka.")],
     [Lock, t("Données protégées", "Ba sango ebatelami"), t("Vos documents restent privés et chiffrés.", "Mikanda na yo ebombami na sekele.")],

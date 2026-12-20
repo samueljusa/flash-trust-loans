@@ -34,8 +34,6 @@ export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
               </div>
               <div className="rounded-2xl bg-card p-3 shadow-soft">
                 <Smartphone className="h-4 w-4 text-success" />
-                <p className="mt-2 text-[10px] text-muted-foreground">{t("Frais", "Frais")}</p>
-                <p className="text-sm font-bold">{cdf(c.feeCdf)}</p>
               </div>
             </div>
             <div className="rounded-2xl bg-primary p-3 text-center text-xs font-semibold text-primary-foreground">{t("Rembourser", "Kozongisa")}</div>
