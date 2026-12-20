@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { envoyerEmail } from "@/lib/brevo";
+import { pousserNotification } from "@/lib/push-server";
 
 // Appelée par le bureau administrateur après une action réussie. Seul un administrateur connecté peut l'utiliser.
 export const Route = createFileRoute("/api/email/evenement")({
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/api/email/evenement")({
 
           const html = `<p>Bonjour,</p><p>${texte}</p><p>— Flash Pret</p>`;
           const envoye = await envoyerEmail(adresse, `Flash Pret : ${sujet}`, html);
+          await pousserNotification(db, destinataire, sujet, texte.slice(0, 140));
           return Response.json({ ok: true, envoye });
         } catch (e) {
           console.error("api email évènement", e);

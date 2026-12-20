@@ -43,7 +43,15 @@ function SignUp() {
       });
       if (error) throw error;
       if (!data.session) setDone(true);
-      else window.location.href = "/verification";
+      else {
+        // Code envoyé à l'adresse, puis confirmation avant la vérification d'identité.
+        await fetch("/api/email/code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+          body: JSON.stringify({ action: "envoyer" }),
+        }).catch(() => {});
+        window.location.href = "/confirmer-email";
+      }
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
 

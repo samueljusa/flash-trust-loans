@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { RefreshCw, Search, AlertTriangle, Phone, Smartphone, CalendarClock, Users, HandCoins, Wallet, ShieldCheck, Clock, TrendingUp } from "lucide-react";
@@ -43,6 +43,13 @@ function Admin() {
   const [urls, setUrls] = useState<Record<string, { doc?: string | undefined; selfie?: string | undefined }>>({});
   const [contacts, setContacts] = useState<Record<string, { full_name: string; phone: string; relation: string | null }[]>>({});
   const [req, setReq] = useState<ActionRequest | null>(null);
+  const [onglet, setOnglet] = useState("demandes");
+  const listeOnglets = useRef<HTMLDivElement>(null);
+  const [indic, setIndic] = useState({ left: 0, width: 0 });
+  useLayoutEffect(() => {
+    const actif = listeOnglets.current?.querySelector<HTMLElement>('[data-state="active"]');
+    if (actif) setIndic({ left: actif.offsetLeft, width: actif.offsetWidth });
+  }, [onglet]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -133,8 +140,9 @@ function Admin() {
         ))}
       </Stagger>
 
-      <Tabs defaultValue="demandes" orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
-        <TabsList className="flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
+      <Tabs value={onglet} onValueChange={setOnglet} orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+        <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
+          <span aria-hidden className="pointer-events-none absolute top-1 bottom-1 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
             <Tab value="demandes" label="Demandes" count={pendingLoans.length + toSend.length} />
             <Tab value="prets" label="Tous les prêts" />
             <Tab value="remboursements" label="Remboursements" count={pendingReps.length} />

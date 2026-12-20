@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ShieldCheck, RefreshCw, Smartphone, CheckCircle2 } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { HoldButton } from "@/components/ui/hold-button";
+import { Magnetic } from "@/components/ui/magnetic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,10 +195,10 @@ function Repay() {
           </p>
         </div>
 
-        <HoldButton disabled={busy} className="w-full h-11 rounded-md bg-primary text-primary-foreground font-medium disabled:opacity-60">
+        <Magnetic><HoldButton disabled={busy} className="w-full h-11 rounded-md bg-primary text-primary-foreground font-medium disabled:opacity-60">
           <ShieldCheck className="h-4 w-4" />
           {busy ? t("Envoi en cours...", "Ezali kotinda...") : t("Maintenez pour payer via Mobile Money", "Kobatela mpo na kofuta")}
-        </HoldButton>
+        </HoldButton></Magnetic>
 
         {lastRef && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-secondary/50 p-3 text-xs">

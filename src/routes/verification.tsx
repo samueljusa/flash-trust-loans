@@ -27,6 +27,9 @@ const PHONE_RE = /^\+?\d{9,13}$/;
 function Verification() {
   const t = useT();
   const { user, profile, refresh } = useAuth();
+  if (user && profile && (profile as any).email_verifie === false && typeof window !== "undefined") {
+    window.location.replace("/confirmer-email");
+  }
   const [step, setStep] = useState(0);
   const [idType, setIdType] = useState<"carte" | "passeport">("carte");
   const [idNumber, setIdNumber] = useState("");
