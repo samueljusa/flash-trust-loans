@@ -111,6 +111,5 @@ export function nextTrustLevel(level: number, repaidOnTime: boolean, daysLate = 
 }
 
 export const cdf = (n: number) => `${Math.round(Number(n)).toLocaleString("fr-FR")} FC`;
-export const usd = (n: number) =>
-  `${Number(n).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+export const usd = (n: number) => cdf(n);
 export const approxUsd = (amountCdf: number) => usd(amountCdf / USD_TO_CDF);

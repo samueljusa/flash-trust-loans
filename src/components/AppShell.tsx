@@ -130,7 +130,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
           <div className="flex items-center gap-2">
             <InstallButton />
             {appMode && user && <NotifBell userId={user.id} />}
-            <LangToggle />
+            
             {appMode ? (
               <Button size="sm" variant="ghost" onClick={logout} className="hidden md:inline-flex">{t("Déconnexion", "Kobima")}</Button>
             ) : user ? (
@@ -152,20 +152,41 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
         {body}
       </motion.main>
 
-      <WhatsAppFab raised={!!appMode} />
+      
       <Footer minimal={!wide} />
 
       {appMode && (
-        <nav className="glass fixed inset-x-0 bottom-0 z-40 border-t border-border/60 pb-[env(safe-area-inset-bottom)] md:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-5">
-            {appLinks.map((l) => (
-              <Link key={l.to} to={l.to} className="flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted-foreground"
-                activeProps={{ className: "!text-primary" }}>
-                <l.icon className="h-5 w-5" />{l.label}
-              </Link>
-            ))}
-            <button onClick={() => setMore(true)} className="flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium text-muted-foreground">
-              <MoreHorizontal className="h-5 w-5" />{t("Plus", "Mosusu")}
+        <nav className="pointer-events-none fixed inset-x-3 bottom-3 z-40 pb-[env(safe-area-inset-bottom)] md:hidden">
+          <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center rounded-full border border-white/85 bg-white/82 p-1.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.32)] backdrop-blur-2xl">
+            {appLinks.map((l) => {
+              const isActive = pathname === l.to || (l.to !== "/" && pathname.startsWith(l.to));
+              return (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className={`relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-bold transition-colors ${
+                    isActive ? "text-white" : "text-slate-600"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="bottom-dock-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-full bg-slate-900 shadow-md"
+                    />
+                  )}
+                  <l.icon className="h-[18px] w-[18px]" />
+                  <span>{l.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMore(true)}
+              className="relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-bold text-slate-600"
+            >
+              <MoreHorizontal className="h-[18px] w-[18px]" />
+              <span>{t("Plus", "Mosusu")}</span>
             </button>
           </div>
         </nav>
@@ -216,7 +237,7 @@ function Footer({ minimal = false }: { minimal?: boolean }) {
   const t = useT();
   if (minimal) {
     return (
-      <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground">
+      <footer className="mx-auto max-w-6xl px-4 pb-28 pt-2 text-center text-xs text-muted-foreground md:pb-6">
         © {new Date().getFullYear()} Flash Pret · Kinshasa, RDC · <Link to="/mentions-legales" className="underline-offset-4 hover:underline">Mentions légales</Link>
       </footer>
     );

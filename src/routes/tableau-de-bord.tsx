@@ -1,257 +1,286 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { Bell, ShieldAlert, ShieldCheck, HandCoins, Wallet, History, Award, ArrowRight, Clock, Check, Hourglass } from "lucide-react";
-import { AppShell, Notice } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
-import { Stagger, StaggerItem, ease } from "@/components/motion";
+import {
+  ArrowRight, Bell, CheckCircle2, Clock, HandCoins, History, Lock, Receipt, ShieldAlert, ShieldCheck, Wallet,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
-import { useT, useLang } from "@/lib/i18n";
+import { cdf, durationDaysForLevel, LEVEL_RATES_PCT, LEVELS, maxAmountForLevel } from "@/lib/loan";
+import { fmtDate, remaining, useMyLoans } from "@/lib/useLoans";
 import { getDb } from "@/lib/db";
-import { maxAmountForLevel, usd, cdf, LEVELS } from "@/lib/loan";
-import { useMyLoans, remaining, fmtDate, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/tableau-de-bord")({
-  head: () => seo("Mon espace — Flash Pret", "Suivez votre prêt, votre niveau de confiance et vos notifications."),
-  component: () => <AppShell auth><Dashboard /></AppShell>,
+  head: () => seo("Mon espace — Flash Pret", "Suivez vos plafonds, vos demandes et vos remboursements en FC."),
+  component: Dashboard,
 });
 
-type Notif = { id: string; message: string; read: boolean; created_at: string };
+function statusMeta(status: string): { label: string; cls: string } {
+  if (status === "en_attente") return { label: "En attente de validation", cls: "bg-amber-500/15 text-amber-700" };
+  if (status === "approuve") return { label: "Versement en cours", cls: "bg-blue-500/15 text-blue-700" };
+  if (status === "decaisse") return { label: "Argent envoyé", cls: "bg-emerald-500/15 text-emerald-700" };
+  if (status === "rembourse") return { label: "Remboursé", cls: "bg-slate-200 text-slate-700" };
+  return { label: "Refusé", cls: "bg-red-500/15 text-red-700" };
+}
+
+function countdownText(dueDate: string | null): string {
+  if (!dueDate) return "—";
+  const diff = new Date(dueDate).getTime() - Date.now();
+  if (diff <= 0) return "Échéance dépassée";
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  return `${days} j ${hours} h restantes`;
+}
 
 function Dashboard() {
-  const t = useT();
-  const { lang } = useLang();
-  const { user, profile } = useAuth();
-  const { active, loans, loading } = useMyLoans(user?.id);
-  const [notifs, setNotifs] = useState<Notif[]>([]);
+  const { user, profile, loading: authLoading } = useAuth();
+  const { loans, active, loading } = useMyLoans(user?.id);
+  const [notifs, setNotifs] = useState<{ id: string; message: string; created_at: string }[]>([]);
 
   useEffect(() => {
-    if (!user) return;
-    getDb().then(async (db) => {
-      const { data } = await db.from("notifications").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8);
-      setNotifs((data as Notif[]) ?? []);
-      await db.from("notifications").update({ read: true }).eq("user_id", user.id).eq("read", false);
-    }).catch(() => {});
-  }, [user]);
+    if (!user?.id) return;
+    getDb().then((db) =>
+      db.from("notifications").select("id,message,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5)
+        .then(({ data }) => setNotifs((data as { id: string; message: string; created_at: string }[]) ?? [])),
+    );
+  }, [user?.id]);
 
-  if (!profile) {
-    return <Notice title={t("Profil en préparation", "Profil ezali kobongisama")}><p className="text-muted-foreground">{t("Votre profil n'est pas encore disponible. Rechargez la page dans un instant.", "Profil na yo ezali naino te. Zongela lokasa.")}</p></Notice>;
-  }
-  const verified = profile.verification_status === "verifie";
-  const repaidCount = loans.filter((l) => l.status === "rembourse").length;
-  const today = new Date().toLocaleDateString(lang === "ln" ? "fr-CD" : "fr-FR", { weekday: "long", day: "numeric", month: "long" });
-
-  return (
-    <div className="mx-auto max-w-5xl">
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="mb-8 flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm capitalize text-muted-foreground">{today}</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{t("Bonjour", "Mbote")}, {profile.first_name || t("à vous", "na yo")}</h1>
-        </div>
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-semibold text-ink-foreground">
-          {(profile.first_name[0] ?? "") + (profile.last_name[0] ?? "") || "FP"}
-        </div>
-      </motion.div>
-
-      {!verified && <VerifyBanner status={profile.verification_status} note={profile.verification_note} />}
-
-      <Stagger className="grid gap-4 lg:grid-cols-3">
-        <StaggerItem className="lg:col-span-2">
-          <LoanCard loan={active} loading={loading} verified={verified} max={maxAmountForLevel(profile.trust_level)} />
-        </StaggerItem>
-        <StaggerItem>
-          <TrustCard level={profile.trust_level} repaid={repaidCount} />
-        </StaggerItem>
-      </Stagger>
-
-      <Stagger className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {([
-          { to: "/demande", icon: HandCoins, label: t("Emprunter", "Kodefa") },
-          { to: "/remboursement", icon: Wallet, label: t("Rembourser", "Kozongisa") },
-          { to: "/historique", icon: History, label: t("Historique", "Lisolo") },
-          { to: "/verification", icon: ShieldCheck, label: t("Mon identité", "Bomoto na ngai") },
-        ] as const).map((a) => (
-          <StaggerItem key={a.to}>
-            <Link to={a.to} className="group flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft transition hover:-translate-y-0.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary transition group-hover:bg-primary group-hover:text-primary-foreground"><a.icon className="h-5 w-5" /></span>
-              <span className="text-sm font-semibold">{a.label}</span>
-            </Link>
-          </StaggerItem>
-        ))}
-      </Stagger>
-
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3, ease }} className="mt-8 rounded-3xl border bg-card p-6 shadow-soft">
-        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Bell className="h-4 w-4" /> {t("Notifications", "Ba sango")}</h2>
-        {notifs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">{t("Rien de nouveau pour le moment.", "Sango ya sika te.")}</p>
-        ) : (
-          <ul className="space-y-1">
-            {notifs.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-2xl px-3 py-3 hover:bg-secondary">
-                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "bg-border" : "bg-primary"}`} />
-                <span className={`flex-1 text-sm ${n.read ? "text-muted-foreground" : "font-medium"}`}>{n.message}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(n.created_at)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </motion.section>
-    </div>
-  );
-}
-
-function VerifyBanner({ status, note }: { status: string; note: string | null }) {
-  const t = useT();
-  const pending = status === "en_attente";
-  const rejected = status === "rejete";
-  return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}
-      className={`mb-6 flex flex-wrap items-center gap-4 rounded-3xl border p-5 ${rejected ? "border-destructive/30 bg-destructive/5" : "bg-card shadow-soft"}`}>
-      <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${rejected ? "bg-destructive/10 text-destructive" : pending ? "bg-warning/15 text-foreground" : "bg-primary/10 text-primary"}`}>
-        {pending ? <Hourglass className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold">
-          {pending ? t("Vérification en cours", "Botaleli ezali kosalema") : rejected ? t("Vérification refusée", "Botaleli eboyami") : t("Vérifiez votre identité", "Talelisa bomoto na yo")}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {pending ? t("Notre équipe examine vos documents. Vous serez notifié ici.", "Équipe ezali kotala mikanda na yo.")
-            : rejected ? (note || t("Vos documents n'ont pas pu être validés. Renvoyez-les.", "Tinda lisusu mikanda."))
-            : t("Une seule étape avant votre premier prêt : pièce d'identité et selfie.", "Etape moko : mokanda mpe selfie.")}
-        </p>
-      </div>
-      {!pending && <Button asChild><Link to="/verification">{rejected ? t("Renvoyer", "Tinda lisusu") : t("Commencer", "Kobanda")}</Link></Button>}
-    </motion.div>
-  );
-}
-
-const STEPS = ["en_attente", "approuve", "decaisse", "rembourse"] as const;
-
-function LoanCard({ loan, loading, verified, max }: { loan: Loan | null; loading: boolean; verified: boolean; max: number }) {
-  const t = useT();
-  if (loading) return <div className="h-full min-h-[280px] animate-pulse rounded-3xl bg-ink/90" />;
-  if (!loan) {
+  if (authLoading || !profile) {
     return (
-      <div className="relative flex h-full min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl bg-ink p-7 text-ink-foreground">
-        <div className="bg-brand pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full opacity-25 blur-3xl" />
-        <div className="relative">
-          <p className="text-sm text-ink-muted">{t("Vous pouvez emprunter jusqu'à", "Okoki kodefa kino")}</p>
-          <p className="tabular mt-1 text-6xl font-bold tracking-tight">{usd(max)}</p>
-          <p className="mt-2 text-sm text-ink-muted">{t("Aucun prêt en cours.", "Nyongo moko te sikoyo.")}</p>
+      <AppShell>
+        <div className="mx-auto max-w-2xl rounded-3xl border border-white/80 bg-white/75 p-8 text-center text-sm text-slate-500 backdrop-blur-xl">
+          Chargement de votre espace…
         </div>
-        <div className="relative mt-8">
-          {verified ? (
-            <Button size="lg" variant="secondary" asChild><Link to="/demande">{t("Faire une demande", "Senga nyongo")}<ArrowRight /></Link></Button>
-          ) : (
-            <Button size="lg" variant="secondary" asChild><Link to="/verification">{t("Vérifier mon identité", "Talelisa bomoto")}<ArrowRight /></Link></Button>
-          )}
-        </div>
-      </div>
+      </AppShell>
     );
   }
-  const total = Number(loan.total_due) + Number(loan.late_fee_amount);
-  const pct = total > 0 ? Math.min(100, (Number(loan.amount_paid) / total) * 100) : 0;
-  const stepIdx = STEPS.indexOf(loan.status as (typeof STEPS)[number]);
-  const daysLeft = loan.due_date ? Math.ceil((new Date(loan.due_date).getTime() - Date.now()) / 86400000) : null;
-  const labels = [t("Demande", "Losenga"), t("Acceptée", "Endimami"), t("Envoyée", "Etindami"), t("Remboursée", "Ezongisami")];
+
+  const level = Math.min(Math.max(profile.trust_level ?? 1, 1), 6);
+  const verified = profile.verification_status === "verifie";
+  const pendingKyc = profile.verification_status === "en_attente";
+  const rejectedKyc = profile.verification_status === "rejete";
+  const maxNow = maxAmountForLevel(level);
+  const firstName = profile.first_name || "Client";
 
   return (
-    <div className="h-full rounded-3xl bg-ink p-7 text-ink-foreground">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-ink-muted">{t("Prêt en cours", "Nyongo ya sikoyo")}</p>
-          <p className="tabular mt-1 text-5xl font-bold tracking-tight">{usd(loan.amount)}</p>
-        </div>
-        <span className="rounded-full bg-ink-foreground/10 px-3 py-1 text-xs font-semibold">{statusLabel(loan.status, t)}</span>
-      </div>
-
-      <ol className="mt-7 grid grid-cols-4 gap-2">
-        {labels.map((l, i) => (
-          <li key={l}>
-            <div className="h-1 overflow-hidden rounded-full bg-ink-foreground/15">
-              <motion.div className="h-full bg-accent" initial={{ width: 0 }} animate={{ width: i <= stepIdx ? "100%" : "0%" }} transition={{ duration: 0.8, delay: 0.2 + i * 0.15, ease }} />
-            </div>
-            <p className={`mt-2 flex items-center gap-1 text-[11px] font-medium ${i <= stepIdx ? "text-ink-foreground" : "text-ink-muted"}`}>
-              {i < stepIdx && <Check className="h-3 w-3" />}{l}
-            </p>
-          </li>
-        ))}
-      </ol>
-
-      {loan.status === "decaisse" ? (
-        <div className="mt-7 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
-          <Ring pct={pct} />
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-ink-muted">{t("Reste à payer", "Etikali")}</span><b className="tabular">{usd(remaining(loan))}{!loan.fee_paid && ` + ${cdf(loan.fee_cdf)}`}</b></div>
-            <div className="flex justify-between"><span className="text-ink-muted">{t("Échéance", "Mokolo ya suka")}</span><b>{fmtDate(loan.due_date)}</b></div>
-            {daysLeft !== null && (
-              <p className={`flex items-center gap-1.5 text-xs ${loan.is_late || daysLeft < 0 ? "text-destructive" : "text-ink-muted"}`}>
-                <Clock className="h-3.5 w-3.5" />
-                {loan.is_late || daysLeft < 0 ? t("En retard", "Ozali na retard") : t(`${daysLeft} jours restants`, `Mikolo ${daysLeft} etikali`)}
-              </p>
-            )}
-            <Button variant="secondary" className="mt-2" asChild><Link to="/remboursement">{t("Rembourser", "Kozongisa")}<ArrowRight /></Link></Button>
+    <AppShell>
+      <div className="space-y-5 pb-10">
+        {/* En-tête de bienvenue */}
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Espace client Flash Pret</p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Bonjour, {firstName}</h1>
           </div>
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-sm font-extrabold text-white shadow-sm">
+            {firstName.slice(0, 2).toUpperCase()}
+          </span>
         </div>
-      ) : (
-        <p className="mt-7 text-sm text-ink-muted">
-          {loan.status === "en_attente" && t("Votre demande est en cours d'examen par notre équipe.", "Équipe ezali kotala losenga na yo.")}
-          {loan.status === "approuve" && t("Demande acceptée ! L'argent va arriver sur votre Mobile Money.", "Endimami ! Mbongo ekoya na Mobile Money.")}
-          <span className="mt-1 block">{t("Total à rembourser :", "Nyonso :")} <b className="text-ink-foreground">{usd(total)} + {cdf(loan.fee_cdf)}</b></span>
-        </p>
-      )}
-    </div>
-  );
-}
 
-function statusLabel(status: string, t: (fr: string, ln: string) => string) {
-  const m: Record<string, [string, string]> = {
-    en_attente: ["En examen", "Ezali kotalama"], approuve: ["Accepté", "Endimami"], decaisse: ["En cours", "Ezali kotambola"],
-    rembourse: ["Remboursé", "Ezongisami"], refuse: ["Refusé", "Eboyami"],
-  };
-  const v = m[status];
-  return v ? t(v[0], v[1]) : status;
-}
+        {/* Étape KYC si non vérifié */}
+        {!verified && (
+          <div className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5 backdrop-blur-xl ${rejectedKyc ? "border-red-200 bg-red-50/85" : pendingKyc ? "border-amber-200 bg-amber-50/85" : "border-white/85 bg-white/80 shadow-sm"}`}>
+            <div className="flex items-start gap-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${rejectedKyc ? "bg-red-500/15 text-red-600" : pendingKyc ? "bg-amber-500/15 text-amber-600" : "bg-[#1f5eff]/10 text-[#1f5eff]"}`}>
+                {rejectedKyc ? <ShieldAlert className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-slate-900">
+                  {rejectedKyc ? "Vérification refusée" : pendingKyc ? "Dossier KYC en cours de validation" : "Étape 1 : Vérifiez votre identité"}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {rejectedKyc
+                    ? (profile.verification_note || "Merci de renvoyer une pièce lisible et un selfie.")
+                    : pendingKyc
+                      ? "Notre équipe vérifie votre pièce d'identité. Vous serez notifié dès l'activation."
+                      : "Envoyez votre pièce d'identité et un selfie pour débloquer votre plafond."}
+                </p>
+              </div>
+            </div>
+            {!pendingKyc && (
+              <Link to="/verification" className="inline-flex h-10 items-center justify-center rounded-full bg-[#1f5eff] px-5 text-xs font-bold text-white shadow-sm hover:bg-[#1a4ed6]">
+                {rejectedKyc ? "Renvoyer" : "Commencer"}
+              </Link>
+            )}
+          </div>
+        )}
 
-function Ring({ pct }: { pct: number }) {
-  const r = 42, c = 2 * Math.PI * r;
-  return (
-    <div className="relative h-28 w-28">
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-        <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" className="stroke-ink-foreground/15" />
-        <motion.circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" strokeLinecap="round" className="stroke-accent"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c - (pct / 100) * c }} transition={{ duration: 1.4, ease }} />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="tabular text-xl font-bold">{Math.round(pct)} %</span>
-        <span className="text-[10px] text-ink-muted">payé</span>
-      </div>
-    </div>
-  );
-}
+        {/* Prêt actif (verrou d'un seul prêt à la fois + compteur) */}
+        {active && (
+          <div className="rounded-3xl border border-slate-900/10 bg-slate-900 p-5 text-white shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-white/70">Prêt en cours</span>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusMeta(active.status).cls.replace("text-amber-700", "text-amber-300").replace("text-blue-700", "text-sky-300").replace("text-emerald-700", "text-emerald-300")}`}>
+                {statusMeta(active.status).label}
+              </span>
+            </div>
+            <p className="mt-2 text-3xl font-extrabold tracking-tight">{cdf(active.amount)}</p>
+            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-2xl bg-white/10 p-3">
+                <p className="text-white/70">Reste à rembourser</p>
+                <p className="mt-0.5 text-sm font-extrabold">{cdf(remaining(active))}</p>
+              </div>
+              <div className="rounded-2xl bg-white/10 p-3">
+                <p className="flex items-center gap-1 text-white/70"><Clock className="h-3 w-3" /> Compteur</p>
+                <p className="mt-0.5 text-sm font-extrabold">
+                  {active.status === "decaisse" ? countdownText(active.due_date) : `Échéance : ${fmtDate(active.due_date)}`}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {active.status === "decaisse" && (
+                <Link to="/remboursement" className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-white px-4 text-xs font-extrabold text-slate-900">
+                  Rembourser maintenant
+                </Link>
+              )}
+              <Link to="/recu/$id" params={{ id: active.id }} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-white/15 px-4 text-xs font-bold text-white">
+                <Receipt className="h-3.5 w-3.5" /> Voir le reçu
+              </Link>
+            </div>
+          </div>
+        )}
 
-function TrustCard({ level, repaid }: { level: number; repaid: number }) {
-  const t = useT();
-  return (
-    <div className="flex h-full flex-col rounded-3xl border bg-card p-7 shadow-soft">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{t("Niveau de confiance", "Niveau ya elikya")}</p>
-        <Award className="h-5 w-5 text-primary" />
+        {/* Carrousel horizontal des cartes de plafonds (avec cadenas) */}
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-slate-900">Vos plafonds disponibles</h2>
+            <span className="text-xs font-semibold text-slate-500">Niveau {level} / 6</span>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+            {LEVELS.map((amt, idx) => {
+              const lvl = idx + 1;
+              const unlocked = lvl <= level;
+              const days = durationDaysForLevel(lvl) ?? (lvl === 1 ? 5 : lvl * 10);
+              const totalPct = LEVEL_RATES_PCT[lvl] ?? 12;
+              const dailyPct = (totalPct / days).toFixed(2).replace(".", ",");
+              const cardAmt = lvl === 1 ? maxNow : amt;
+
+              return (
+                <div
+                  key={lvl}
+                  className={`min-w-[260px] snap-center rounded-[28px] border p-5 backdrop-blur-xl transition sm:min-w-[280px] ${
+                    unlocked
+                      ? "border-[#1f5eff]/20 bg-gradient-to-br from-[#ff9a8b]/90 via-[#ff6a88]/85 to-[#ff99ac]/90 text-slate-900 shadow-[0_18px_36px_-18px_rgba(255,106,136,0.55)]"
+                      : "border-white/80 bg-white/70 text-slate-500 shadow-sm"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${unlocked ? "bg-white/80 text-slate-900" : "bg-slate-200/80 text-slate-600"}`}>
+                      {unlocked ? <CheckCircle2 className="h-3 w-3 text-emerald-600" /> : <Lock className="h-3 w-3" />}
+                      Plafond {lvl}
+                    </span>
+                    <span className="text-[11px] font-bold opacity-80">{unlocked ? "Déverrouillé" : "Verrouillé"}</span>
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-900/10 pt-4">
+                    <div>
+                      <p className="text-[11px] font-semibold opacity-75">Montant maximal</p>
+                      <p className="mt-0.5 text-lg font-extrabold tracking-tight">{cdf(cardAmt)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-semibold opacity-75">Intérêt quotidien</p>
+                      <p className="mt-0.5 text-lg font-extrabold tracking-tight">{dailyPct} %</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5">
+                    {!unlocked ? (
+                      <div className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-slate-900/10 text-xs font-bold text-slate-600">
+                        <Lock className="h-3.5 w-3.5" /> Remboursez le niveau {lvl - 1}
+                      </div>
+                    ) : !verified ? (
+                      <Link to="/verification" className="flex h-11 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
+                        Vérifier mon identité
+                      </Link>
+                    ) : active ? (
+                      <div className="flex h-11 items-center justify-center rounded-full bg-slate-900/20 text-xs font-bold text-slate-900">
+                        Prêt en cours
+                      </div>
+                    ) : (
+                      <Link
+                        to="/demande"
+                        className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-slate-900 text-xs font-extrabold text-white shadow-md hover:bg-slate-800"
+                      >
+                        Appliquer <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Actions rapides */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Link to="/demande" className="flex items-center gap-2.5 rounded-2xl border border-white/85 bg-white/80 p-3.5 text-xs font-bold text-slate-800 shadow-sm backdrop-blur-xl">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1f5eff]/10 text-[#1f5eff]"><HandCoins className="h-4 w-4" /></span>
+            Emprunter
+          </Link>
+          <Link to="/remboursement" className="flex items-center gap-2.5 rounded-2xl border border-white/85 bg-white/80 p-3.5 text-xs font-bold text-slate-800 shadow-sm backdrop-blur-xl">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Wallet className="h-4 w-4" /></span>
+            Rembourser
+          </Link>
+          <Link to="/historique" className="flex items-center gap-2.5 rounded-2xl border border-white/85 bg-white/80 p-3.5 text-xs font-bold text-slate-800 shadow-sm backdrop-blur-xl">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900/10 text-slate-700"><History className="h-4 w-4" /></span>
+            Historique
+          </Link>
+          <Link to="/verification" className="flex items-center gap-2.5 rounded-2xl border border-white/85 bg-white/80 p-3.5 text-xs font-bold text-slate-800 shadow-sm backdrop-blur-xl">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><ShieldCheck className="h-4 w-4" /></span>
+            Mon identité
+          </Link>
+        </div>
+
+        {/* Derniers reçus cliquables */}
+        {!loading && loans.length > 0 && (
+          <section className="rounded-3xl border border-white/85 bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <Receipt className="h-4 w-4 text-[#1f5eff]" /> Mes reçus
+            </h3>
+            <div className="space-y-2">
+              {loans.slice(0, 4).map((l) => (
+                <Link
+                  key={l.id}
+                  to="/recu/$id"
+                  params={{ id: l.id }}
+                  className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white/85 px-4 py-3 text-xs transition hover:bg-white"
+                >
+                  <div>
+                    <p className="font-extrabold text-slate-900">{cdf(l.amount)}</p>
+                    <p className="text-[11px] text-slate-500">{fmtDate(l.requested_at)}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusMeta(l.status).cls}`}>
+                    {statusMeta(l.status).label}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Notifications */}
+        <section className="rounded-3xl border border-white/85 bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
+            <Bell className="h-4 w-4 text-[#1f5eff]" /> Notifications
+          </h3>
+          {notifs.length === 0 ? (
+            <p className="text-xs text-slate-500">Rien de nouveau pour le moment.</p>
+          ) : (
+            <div className="space-y-2">
+              {notifs.map((n) => (
+                <Link
+                  key={n.id}
+                  to={active ? "/recu/$id" : "/historique"}
+                  params={active ? { id: active.id } : undefined}
+                  className="block rounded-2xl border border-slate-200/70 bg-white/85 px-4 py-3 text-xs text-slate-700 hover:bg-white"
+                >
+                  <p>{n.message}</p>
+                  <p className="mt-1 text-[10px] text-slate-400">{fmtDate(n.created_at)}</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-      <p className="mt-1 text-5xl font-bold tracking-tight">{level}<span className="text-2xl text-muted-foreground"> / 6</span></p>
-      <div className="mt-5 flex gap-1.5">
-        {LEVELS.map((_, i) => (
-          <motion.div key={i} className={`h-2 flex-1 rounded-full ${i < level ? "bg-primary" : "bg-secondary"}`}
-            initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: 0.3 + i * 0.07, ease }} style={{ originX: 0 }} />
-        ))}
-      </div>
-      <div className="mt-5 space-y-2 text-sm">
-        <div className="flex justify-between"><span className="text-muted-foreground">{t("Plafond actuel", "Ndelo sikoyo")}</span><b>{usd(maxAmountForLevel(level))}</b></div>
-        {level < 6 && <div className="flex justify-between"><span className="text-muted-foreground">{t("Prochain niveau", "Niveau elandi")}</span><b>{usd(maxAmountForLevel(level + 1))}</b></div>}
-        <div className="flex justify-between"><span className="text-muted-foreground">{t("Prêts remboursés", "Banyongo ezongisami")}</span><b>{repaid}</b></div>
-      </div>
-      <Link to="/confiance" className="mt-auto pt-5 text-sm font-semibold text-primary">{t("Voir mon évolution", "Tala bokoli na ngai")} →</Link>
-    </div>
+    </AppShell>
   );
 }

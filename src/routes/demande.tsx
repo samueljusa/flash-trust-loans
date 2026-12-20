@@ -1,170 +1,162 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Lock, ChevronDown, FileText, PenLine } from "lucide-react";
-import { AppShell, PageTitle } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
 import { SignaturePad } from "@/components/SignaturePad";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion";
-import { PushGate } from "@/components/PushGate";
-import { Skeleton } from "@/components/ui/skeleton";
-import { pushEnabledFor } from "@/lib/push";
 import { useAuth } from "@/lib/auth";
-import { useT } from "@/lib/i18n";
-import { getDb, errMsg } from "@/lib/db";
-import { LEVELS, computeLoan, maxAmountForLevel, usd, cdf } from "@/lib/loan";
-import { useSettings } from "@/lib/useSettings";
+import { errMsg, getDb } from "@/lib/db";
+import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, maxAmountForLevel, MIN_REPAYMENT_CDF } from "@/lib/loan";
 import { useMyLoans } from "@/lib/useLoans";
-import { CONTRACT_VERSION, CONTRACT_TITLE, CONTRACT_PREAMBLE, CONTRACT_CLAUSES, CONTRACT_CLOSING } from "@/lib/contract";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/demande")({
-  head: () => seo("Demande de prêt — Flash Pret", "Choisissez un montant autorisé, lisez le contrat et signez avant de confirmer."),
-  component: () => <AppShell auth><Request /></AppShell>,
+  head: () => seo("Demande de prêt — Flash Pret", "Vérifiez le montant à recevoir et à rembourser en FC."),
+  component: LoanRequest,
 });
 
-function Request() {
-  const t = useT();
+function LoanRequest() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const s = useSettings();
   const { active } = useMyLoans(user?.id);
-  const max = maxAmountForLevel(profile?.trust_level ?? 1);
-  const [amount, setAmount] = useState<number>(5);
-  const [ok, setOk] = useState(false);
-  const [word, setWord] = useState("");
-  const [sig, setSig] = useState<Blob | null>(null);
+
+  const level = Math.min(Math.max(profile?.trust_level ?? 1, 1), 6);
+  const max = maxAmountForLevel(level);
+  const duration = durationDaysForLevel(level) ?? (level === 1 ? 5 : level * 10);
+  const ratePct = LEVEL_RATES_PCT[level] ?? 12;
+
+  const [amount, setAmount] = useState<number>(max);
+  const [signed, setSigned] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pushOk, setPushOk] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!user) return;
-    pushEnabledFor(user.id).then(setPushOk).catch(() => setPushOk(false));
-  }, [user?.id]);
-  if (!profile || !user) return null;
-  const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
-  const days = s.duration_days + profile.trust_level;
 
-  if (profile.verification_status !== "verifie")
-    return <Blocked text={t("Vérifiez d'abord votre identité.", "Talelisa liboso bomoto na yo.")} to="/verification" cta={t("Vérifier", "Kotalela")} />;
-  if (pushOk === null) return <div className="mx-auto max-w-xl"><Skeleton className="h-64 w-full rounded-3xl" /></div>;
-  if (!pushOk)
-    return <PushGate userId={user.id} onEnabled={() => setPushOk(true)} />;
-  if (active)
-    return <Blocked text={t("Vous avez déjà un prêt en cours.", "Ozali na nyongo moko.")} to="/tableau-de-bord" cta={t("Voir", "Tala")} />;
-
-  const wordOk = word.trim().toUpperCase() === "OK";
-  const canSubmit = ok && !!sig && wordOk && !busy;
+  const safeAmount = Math.min(Math.max(amount, MIN_REPAYMENT_CDF), max);
+  const interest = Math.round((safeAmount * ratePct) / 100);
+  const totalRepay = safeAmount + interest;
 
   const submit = async () => {
-    if (!sig) { toast.error(t("Signez dans le cadre prévu.", "Kobota na esika.")); return; }
-    if (!wordOk) { toast.error(t("Écrivez « OK » pour confirmer.", "Koma « OK » mpo na kondima.")); return; }
+    if (!user || !profile) return;
+    if (profile.verification_status !== "verifie") {
+      toast.error("Votre identité doit d'abord être vérifiée.");
+      return;
+    }
+    if (active) {
+      toast.error("Vous avez déjà un prêt en cours. Remboursez-le d'abord.");
+      return;
+    }
+    if (!accepted) {
+      toast.error("Veuillez accepter les conditions du prêt.");
+      return;
+    }
+    if (!signed) {
+      toast.error("Veuillez signer avant d'envoyer votre demande.");
+      return;
+    }
     setBusy(true);
     try {
       const db = await getDb();
-      const sigPath = `${user.id}/signature-${Date.now()}.png`;
-      const up = await db.storage.from("identite").upload(sigPath, sig, { contentType: "image/png" });
-      if (up.error) throw up.error;
-      const { data: loanId, error } = await db.rpc("request_loan", { p_amount: amount });
+      const { error } = await db.rpc("request_loan", { p_amount: safeAmount });
       if (error) throw error;
-      const { error: cErr } = await db.from("loan_contracts").insert({
-        loan_id: loanId as string, user_id: user.id, contract_version: CONTRACT_VERSION, signature_path: sigPath, typed_word: "OK",
-      });
-      if (cErr) throw cErr;
-      toast.success(t("Demande envoyée !", "Losenga etindami !"));
+      toast.success("Demande envoyée ! Statut : En attente de validation.");
       navigate({ to: "/tableau-de-bord" });
-    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
+  if (active) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-md space-y-4 rounded-3xl border border-white/85 bg-white/80 p-6 text-center shadow-sm backdrop-blur-xl">
+          <Lock className="mx-auto h-10 w-10 text-amber-500" />
+          <h1 className="text-xl font-extrabold text-slate-900">Un prêt est déjà en cours</h1>
+          <p className="text-sm text-slate-600">Vous devez d&apos;abord rembourser votre prêt actuel avant de faire une nouvelle demande.</p>
+          <Link to="/tableau-de-bord" className="inline-flex h-11 items-center justify-center rounded-full bg-slate-900 px-6 text-xs font-bold text-white">
+            Retour à mon espace
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
-    <Reveal className="mx-auto max-w-2xl">
-      <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${max} $`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
+    <AppShell>
+      <div className="mx-auto max-w-lg space-y-4 pb-12">
+        <div className="flex items-center justify-between">
+          <Link to="/tableau-de-bord" className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 backdrop-blur-xl">
+            <ArrowLeft className="h-3.5 w-3.5" /> Retour
+          </Link>
+          <span className="rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-bold text-[#1f5eff]">
+            {duration} jours
+          </span>
+        </div>
 
-      <Stagger className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {LEVELS.map((a) => {
-          const locked = a > max;
-          return (
-            <StaggerItem key={a}><button disabled={locked} onClick={() => setAmount(a)}
-              className={`relative rounded-2xl border p-4 font-display text-xl font-bold transition ${amount === a ? "border-primary bg-primary text-primary-foreground" : "bg-card"} ${locked ? "opacity-40" : "hover:border-primary"}`}>
-              {cdf(a)}
-              {locked && <Lock className="absolute right-2 top-2 h-3 w-3" />}
-            </button></StaggerItem>
-          );
-        })}
-      </Stagger>
-
-      <div className="mt-6 rounded-3xl border bg-card p-6">
-        <h2 className="font-semibold">{t("Récapitulatif", "Bokuse")}</h2>
-        <dl className="mt-3 space-y-2 text-sm">
-          <Line k={t("Capital emprunté", "Mbongo odefi")} v={cdf(c.amount)} />
-          <Line k={t("Intérêt", "Matomba")} v={cdf(c.interest)} />
-          <Line k={t("Frais de dossier", "Mbongo ya dossier")} v={cdf(c.feeCdf)} />
-          <Line k={t("Durée", "Tango")} v={t(`${days} jours`, `Mikolo ${days}`)} />
-          <div className="border-t pt-2"><Line k={t("Total à rembourser", "Nyonso ya kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)}`} bold /></div>
-        </dl>
-      </div>
-
-      <div className="mt-6 rounded-3xl border bg-card p-6">
-        <div className="flex items-start gap-3">
-          <FileText className="mt-0.5 h-5 w-5 text-primary" />
-          <div>
-            <h2 className="font-semibold">{CONTRACT_TITLE}</h2>
-            <p className="text-xs text-muted-foreground">{t(`Version ${CONTRACT_VERSION}`, `Version ${CONTRACT_VERSION}`)}</p>
+        {/* En-tête montant */}
+        <div className="rounded-[28px] bg-slate-900 p-6 text-center text-white shadow-xl">
+          <p className="text-xs font-medium text-white/70">Montant du prêt</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#ff8a3d]">{cdf(safeAmount)}</p>
+          <input
+            type="range"
+            min={MIN_REPAYMENT_CDF}
+            max={max}
+            step={500}
+            value={safeAmount}
+            onChange={(e) => setAmount(Number(e.target.value))}
+            className="mt-4 w-full accent-[#ff8a3d]"
+          />
+          <div className="mt-1 flex justify-between text-[11px] text-white/60">
+            <span>{cdf(MIN_REPAYMENT_CDF)}</span>
+            <span>{cdf(max)}</span>
           </div>
         </div>
-        <details className="group mt-4 rounded-2xl border">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold">
-            {t("Lire le contrat complet", "Tala contrat mobimba")}
-            <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
-          </summary>
-          <div className="max-h-96 space-y-4 overflow-y-auto border-t p-4 text-sm leading-relaxed">
-            <p className="text-muted-foreground">{CONTRACT_PREAMBLE}</p>
-            {CONTRACT_CLAUSES.map((cl) => (
-              <section key={cl.title}>
-                <h3 className="font-semibold">{cl.title}</h3>
-                {cl.body.map((p, i) => <p key={i} className="mt-1 text-muted-foreground">{p}</p>)}
-              </section>
-            ))}
-            <p className="font-medium">{CONTRACT_CLOSING}</p>
-          </div>
-        </details>
 
-        <div className="mt-6 space-y-5">
-          <label className="flex items-start gap-2 text-sm">
-            <Checkbox checked={ok} onCheckedChange={(v) => setOk(!!v)} className="mt-0.5" />
-            <span>{t("J'ai lu le contrat, je comprends les frais, la durée et les pénalités de retard, et je l'accepte.", "Namati contrat, nayebi frais, mikolo mpe penalite, nandimi.")}</span>
+        {/* Bloc Montant à recevoir */}
+        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span className="text-sm font-extrabold text-emerald-700">Montant à recevoir</span>
+            <span className="text-lg font-extrabold text-emerald-700">{cdf(safeAmount)}</span>
+          </div>
+          <div className="mt-3 space-y-2 text-xs text-slate-600">
+            <div className="flex justify-between"><span>Capital demandé</span><b className="text-slate-900">{cdf(safeAmount)}</b></div>
+            <div className="flex justify-between"><span>Frais Mobile Money client</span><b className="text-emerald-700">0 FC</b></div>
+          </div>
+        </div>
+
+        {/* Bloc Montant à rembourser */}
+        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <span className="text-sm font-extrabold text-slate-900">Montant à rembourser</span>
+            <span className="text-lg font-extrabold text-slate-900">{cdf(totalRepay)}</span>
+          </div>
+          <div className="mt-3 space-y-2 text-xs text-slate-600">
+            <div className="flex justify-between"><span>Capital</span><b className="text-slate-900">{cdf(safeAmount)}</b></div>
+            <div className="flex justify-between"><span>Frais de dossier / service</span><b className="text-slate-900">{cdf(interest)}</b></div>
+            <div className="flex justify-between"><span>Pénalité de retard</span><b className="text-amber-700">{LATE_FEE_DAILY_PCT} % par jour</b></div>
+          </div>
+        </div>
+
+        {/* Signature */}
+        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
+          <p className="mb-2 text-xs font-extrabold text-slate-900">Signature électronique</p>
+          <SignaturePad onChange={setSigned} />
+          <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-slate-600">
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 accent-[#1f5eff]" />
+            <span>J&apos;accepte de rembourser {cdf(totalRepay)} sous {duration} jours.</span>
           </label>
-
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2"><PenLine className="h-4 w-4" />{t("Votre signature", "Nkombo na yo")}</Label>
-            <SignaturePad onChange={setSig} />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="ok-word">{t("Écrivez OK pour confirmer", "Komá OK mpo na kondima")}</Label>
-            <Input id="ok-word" value={word} onChange={(e) => setWord(e.target.value)} placeholder="OK" maxLength={4} autoComplete="off" />
-          </div>
         </div>
 
-        <Button className="mt-6 w-full" size="lg" disabled={!canSubmit} onClick={submit}>
-          {busy ? t("Envoi…", "Ezali kotinda…") : t("Signer et confirmer la demande", "Kobota mpe kondima losenga")}
-        </Button>
-        {!canSubmit && <p className="mt-2 text-center text-xs text-muted-foreground">{t("Cochez la case, signez et écrivez OK pour continuer.", "Kobota, kotia OK mpo na kokoba.")}</p>}
+        <button
+          type="button"
+          onClick={submit}
+          disabled={busy}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 text-sm font-extrabold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-60"
+        >
+          <ShieldCheck className="h-4 w-4" />
+          {busy ? "Envoi…" : "Soumettre ma demande"}
+        </button>
       </div>
-    </Reveal>
-  );
-}
-
-function Line({ k, v, bold }: { k: string; v: string; bold?: boolean }) {
-  return <div className={`flex justify-between ${bold ? "text-base font-bold" : ""}`}><dt className={bold ? "" : "text-muted-foreground"}>{k}</dt><dd>{v}</dd></div>;
-}
-
-function Blocked({ text, to, cta }: { text: string; to: "/verification" | "/tableau-de-bord"; cta: string }) {
-  return (
-    <div className="mx-auto max-w-md rounded-2xl border bg-card p-8 text-center">
-      <p className="mb-4">{text}</p><Button asChild><Link to={to}>{cta}</Link></Button>
-    </div>
+    </AppShell>
   );
 }

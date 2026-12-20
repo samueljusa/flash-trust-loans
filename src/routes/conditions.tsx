@@ -39,7 +39,7 @@ function Conditions() {
           <Item title={t("Retards", "Retard")}>{s.late_fee_rate > 0
             ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'applique en cas de retard.`, `Pénalité ya ${s.late_fee_rate} % soki retard.`)
             : t("Un retard fait baisser votre niveau de confiance.", "Retard ekokitisa niveau na yo ya elikya.")}</Item>
-          <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 5 $ · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 200 $. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 5 $ · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 200 $. Kozongisa na tango ekomatisa yo.")}</Item>
+          <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 14 000 FC · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 1 000 000 FC. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 14 000 FC · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 1 000 000 FC. Kozongisa na tango ekomatisa yo.")}</Item>
           <Item title={t("Éligibilité", "Kondimama")}>{t("Identité vérifiée obligatoire, un seul prêt à la fois, un seul compte par personne.", "Bomoto etalelami, nyongo moko na mbala moko, compte moko na moto.")}</Item>
         </div>
       </div>
