@@ -3,9 +3,8 @@ import { Check, Zap, Smartphone, TrendingUp } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cdf, computeLoan } from "@/lib/loan";
 
-export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
+export function PhoneMockup() {
   const t = useT();
-  const c = computeLoan(14000, rate, fee);
   return (
     <div className="relative mx-auto w-[190px] sm:w-[210px]">
       <div className="relative rounded-[2.8rem] bg-ink p-2.5 shadow-float">
@@ -18,12 +17,11 @@ export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
             </div>
             <div className="rounded-2xl bg-card p-4 shadow-soft">
               <p className="text-[10px] font-medium text-muted-foreground">{t("Prêt en cours", "Nyongo ya sikoyo")}</p>
-              <p className="mt-0.5 text-3xl font-bold tracking-tight">{cdf(c.amount)}</p>
+              <p className="mt-0.5 text-3xl font-bold tracking-tight">{cdf(14000)}</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
                 <motion.div className="h-full rounded-full bg-primary" initial={{ width: "0%" }} animate={{ width: "62%" }} transition={{ duration: 1.6, delay: 0.8, ease: [0.22, 1, 0.36, 1] }} />
               </div>
               <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
-                <span>{t("Remboursé 62 %", "Ezongisami 62 %")}</span><span>{cdf(c.total)}</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -54,7 +52,7 @@ export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
         transition={{ opacity: { delay: 1.6, duration: 0.6 }, x: { delay: 1.6, duration: 0.6 }, y: { delay: 2.2, duration: 4.5, repeat: Infinity, ease: "easeInOut" } }}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-accent-foreground"><Smartphone className="h-4 w-4" /></span>
-        <div><p className="text-[11px] font-semibold leading-tight">+ {cdf(c.amount)}</p><p className="text-[10px] text-muted-foreground">Mobile Money</p></div>
+        <div><p className="text-[11px] font-semibold leading-tight">+ {cdf(14000)}</p><p className="text-[10px] text-muted-foreground">Mobile Money</p></div>
       </motion.div>
     </div>
   );

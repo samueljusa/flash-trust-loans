@@ -9,7 +9,7 @@ import { PhoneMockup, LogosCirculaires } from "@/components/site/PhoneMockup";
 import { Faq } from "@/components/site/Faq";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { computeLoan, cdf } from "@/lib/loan";
+import { computeLoan, cdf, LEVELS } from "@/lib/loan";
 import { useSettings } from "@/lib/useSettings";
 import { seo } from "@/lib/seo";
 
@@ -27,7 +27,6 @@ function Home() {
       <Simulator />
       <Levels />
       <Why />
-      <FaqSection />
       <FinalCta />
     </AppShell>
   );
@@ -88,7 +87,7 @@ function Hero() {
         </motion.div>
       </motion.div>
       <motion.div style={{ y: phoneY, scale: phoneScale }} initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.6, ease }} className="mt-16">
-        <><PhoneMockup rate={s.interest_rate} fee={s.fee_cdf} /><LogosCirculaires /></>
+        <><PhoneMockup /><LogosCirculaires /></>
       </motion.div>
     </div>
   );
@@ -185,12 +184,12 @@ function Levels() {
     <Section>
       <Heading eyebrow={t("Niveaux de confiance", "Ba niveaux ya elikya")} title={t("Votre sérieux fait grandir votre limite.", "Bosembo na yo ekomatisa ndelo na yo.")} sub={t("Chaque prêt remboursé à temps vous fait passer au niveau suivant. Un retard vous fait redescendre d'un niveau.", "Nyongo nyonso ozongisi na tango ekomatisa yo. Retard ekokitisa yo.")} />
       <div className="mx-auto flex max-w-4xl items-end justify-between gap-2 sm:gap-4">
-        {[1_000_000].map((a, i) => (
+        {LEVELS.map((a, i) => (
           <div key={a} className="flex flex-1 flex-col items-center">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.12 }}
-              className="mb-2 text-sm font-bold sm:text-xl">Niv. {i + 1}</motion.p>
+              className="mb-2 text-[11px] font-bold sm:text-sm">{cdf(a)}</motion.p>
             <motion.div
-              className={`w-full rounded-t-2xl ${i === 5 ? "bg-brand" : "bg-primary"}`}
+              className={`w-full rounded-t-2xl ${i === LEVELS.length - 1 ? "bg-brand" : "bg-primary"}`}
               style={{ opacity: 0.35 + i * 0.13 }}
               initial={{ height: 0 }} whileInView={{ height: 40 + i * 36 }} viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.9, delay: i * 0.12, ease }}
