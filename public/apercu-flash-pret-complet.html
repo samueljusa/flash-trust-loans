@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Flash Pret — Microcrédit instantané en RDC</title>
+  <style>
+    :root {
+      --bg: #eef2ff;
+      --ink: #0f172a;
+      --muted: #5b647b;
+      --primary: #1f5eff;
+      --primary-2: #3b82f6;
+      --cyan: #38bdf8;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --glass: rgba(255, 255, 255, 0.78);
+      --glass-strong: rgba(255, 255, 255, 0.92);
+      --line: rgba(15, 23, 42, 0.08);
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.22);
+      --pop: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+    body {
+      background:
+        radial-gradient(900px 520px at 10% -10%, rgba(56, 189, 248, 0.28), transparent 60%),
+        radial-gradient(850px 500px at 95% 0%, rgba(31, 94, 255, 0.22), transparent 60%),
+        radial-gradient(700px 500px at 50% 100%, rgba(16, 185, 129, 0.14), transparent 60%),
+        #f4f7ff;
+      background-attachment: fixed;
+      line-height: 1.45;
+    }
+
+    /* === CLEAN MINIMAL SVG LOGO === */
+    .fp-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #1f5eff 0%, #38bdf8 100%);
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 18px -6px rgba(31, 94, 255, 0.55);
+      flex-shrink: 0;
+    }
+    .fp-logo svg { width: 18px; height: 18px; fill: #fff; }
+
+    /* === SCREENS === */
+    .screen { display: none; min-height: 100vh; padding: 18px 16px 36px; }
+    .screen.active { display: block; animation: screenIn 0.28s var(--pop); }
+    .app-screen { padding-bottom: 106px; }
+    @keyframes screenIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    .narrow { max-width: 440px; margin: 0 auto; }
+
+    /* === TOP PUBLIC NAVBAR (SINGLE CLEAN ACTION) === */
+    .nav-shell {
+      position: sticky; top: 0; z-index: 90;
+      padding: 10px 14px;
+      background: rgba(244, 247, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+    }
+    .nav {
+      max-width: 920px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-size: 17px; font-weight: 800; letter-spacing: -0.02em;
+      cursor: pointer; white-space: nowrap;
+    }
+
+    /* === BUTTONS === */
+    .btn {
+      border: none; border-radius: 999px; padding: 11px 18px;
+      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.18s var(--pop), opacity 0.2s, background 0.2s;
+      white-space: nowrap; text-decoration: none;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-sm { padding: 8px 14px; font-size: 12.5px; }
+    .btn-dark { background: #0f172a; color: #fff; box-shadow: 0 10px 24px -10px rgba(15,23,42,0.5); }
+    .btn-blue { background: linear-gradient(135deg, #1f5eff 0%, #3b82f6 100%); color: #fff; box-shadow: 0 12px 26px -12px rgba(31,94,255,0.6); }
+    .btn-glass {
+      background: rgba(255,255,255,0.85); color: var(--ink);
+      border: 1px solid rgba(15,23,42,0.09); backdrop-filter: blur(18px);
+    }
+    .btn-danger-outline {
+      width: 100%; height: 48px; border-radius: 999px;
+      border: 1.5px solid var(--bad); background: rgba(255,255,255,0.9);
+      color: var(--bad); font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+
+    /* === GLASS CARDS & BADGES === */
+    .card { border-radius: 24px; padding: 18px; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.85);
+      box-shadow: var(--shadow);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .b-blue { background: rgba(31,94,255,0.11); color: var(--primary); }
+    .b-green { background: rgba(22,163,74,0.12); color: #15803d; }
+    .b-warn { background: rgba(217,119,6,0.13); color: #b45309; }
+    .b-bad { background: rgba(220,38,38,0.12); color: #b91c1c; }
+
+    /* === HERO === */
+    .hero { text-align: center; padding: 26px 4px 18px; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,0.85); border: 1px solid rgba(255,255,255,0.9);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      box-shadow: 0 8px 20px -12px rgba(15,23,42,0.18);
+    }
+    .dot-live { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 4px rgba(22,163,74,0.18); }
+    .hero h1 {
+      font-size: clamp(30px, 6.4vw, 48px); font-weight: 800; line-height: 1.07;
+      letter-spacing: -0.03em; margin-top: 16px;
+    }
+    .grad { background: linear-gradient(135deg, #1f5eff 0%, #0ea5e9 100%); -webkit-background-clip: text; color: transparent; }
+    .hero p { font-size: 15.5px; color: var(--muted); max-width: 480px; margin: 12px auto 0; }
+    .hero-cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+    /* === COMPACT MOTION-DESIGN SHOWCASE CARD (NO GIANT PHONE!) === */
+    .motion-card {
+      max-width: 360px; margin: 24px auto 0;
+      border-radius: 28px; padding: 14px;
+      background: linear-gradient(155deg, #0f172a 0%, #172554 55%, #0c4a6e 100%);
+      color: #fff;
+      box-shadow: 0 28px 54px -22px rgba(15, 23, 42, 0.58), inset 0 1px 0 rgba(255,255,255,0.18);
+      position: relative; overflow: hidden;
+      text-align: left;
+    }
+    .motion-glow {
+      position: absolute; width: 220px; height: 220px; border-radius: 999px;
+      background: radial-gradient(circle, rgba(56,189,248,0.34), transparent 70%);
+      top: -80px; right: -60px; pointer-events: none;
+      animation: orbitGlow 7s ease-in-out infinite alternate;
+    }
+    @keyframes orbitGlow {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-40px, 30px, 0) scale(1.18); }
+    }
+    .motion-top {
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative; z-index: 2; margin-bottom: 10px;
+    }
+    .motion-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: rgba(255,255,255,0.75);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .motion-ctrl {
+      display: inline-flex; gap: 5px;
+    }
+    .motion-ctrl button {
+      width: 26px; height: 26px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.1); color: #fff; font-size: 11px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .motion-stage {
+      position: relative; height: 158px; overflow: hidden; border-radius: 20px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(14px);
+    }
+    .m-scene {
+      position: absolute; inset: 0; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0; transform: translateX(22px) scale(0.96);
+      transition: opacity 0.45s var(--pop), transform 0.45s var(--pop);
+      pointer-events: none;
+    }
+    .m-scene.active { opacity: 1; transform: translateX(0) scale(1); pointer-events: auto; }
+    .m-pill-row { display: flex; gap: 7px; align-items: center; }
+    .m-mini-chip {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.18);
+      padding: 6px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
+    }
+    .m-mini-chip.sel { background: #1f5eff; border-color: #60a5fa; }
+    .m-big { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; }
+    .m-bar-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; position: relative; z-index: 2; }
+    .m-bar { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; }
+    .m-bar i { display: block; height: 100%; width: 0%; background: #38bdf8; border-radius: 99px; }
+    .m-bar.done i { width: 100%; }
+    .m-bar.running i { animation: barFill 3.2s linear forwards; }
+    @keyframes barFill { from { width: 0%; } to { width: 100%; } }
+
+    /* === SECTIONS ON LANDING === */
+    .sec { margin-top: 34px; }
+    .sec-h { text-align: center; margin-bottom: 14px; }
+    .sec-h h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .sec-h p { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 720px) { .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 580px) { .grid-3 { grid-template-columns: 1fr; } }
+    .pay-card {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      border-radius: 20px; background: var(--glass); border: 1px solid rgba(255,255,255,0.88);
+    }
+    .pay-card img { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+    .vod-ic {
+      width: 42px; height: 42px; border-radius: 12px; background: rgba(220,38,38,0.12); color: #dc2626;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; flex-shrink: 0;
+    }
+    .faq-item { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-q { font-size: 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .faq-a { font-size: 13px; color: var(--muted); margin-top: 6px; display: none; }
+    .faq-item.open .faq-a { display: block; }
+
+    /* === WALLET CARD (ZEYOPAY INSPIRED) === */
+    .wallet {
+      background:
+        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
+      background-size: 26px 26px, 26px 26px, 100% 100%;
+      color: #fff; border-radius: 26px; padding: 20px;
+      box-shadow: 0 22px 44px -18px rgba(31,94,255,0.58);
+    }
+    .w-big { font-size: 32px; font-weight: 800; letter-spacing: -0.025em; margin: 4px 0; }
+    .w-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .w-btn-white { background: #fff; color: #1d4ed8; font-weight: 800; padding: 11px; border-radius: 999px; border: none; cursor: pointer; }
+    .w-btn-soft { background: rgba(255,255,255,0.2); color: #fff; font-weight: 700; padding: 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); cursor: pointer; }
+
+    /* === FORMS & INPUTS === */
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 46px; border-radius: 16px;
+      border: 1px solid rgba(15,23,42,0.11); background: rgba(255,255,255,0.92);
+      padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--ink); outline: none; font-family: inherit;
+    }
+    .field textarea { min-height: 88px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(31,94,255,0.12); }
+
+    .phone-group {
+      display: flex; align-items: center; border-radius: 16px; overflow: hidden;
+      border: 1px solid rgba(15,23,42,0.11); background: rgba(255,255,255,0.94);
+    }
+    .phone-group:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(31,94,255,0.12); }
+    .phone-prefix {
+      padding: 0 12px; height: 48px; display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(15,23,42,0.045); border-right: 1px solid rgba(15,23,42,0.08);
+      font-size: 13.5px; font-weight: 800; color: var(--ink); white-space: nowrap;
+    }
+    .phone-group input {
+      border: none !important; box-shadow: none !important; background: transparent !important;
+      height: 48px; flex: 1; padding: 0 12px; font-size: 15px; font-weight: 700; outline: none;
+    }
+
+    /* === AMOUNT INPUT CARD (PAYER) === */
+    .amt-box {
+      background: rgba(255,255,255,0.94);
+      border: 1.5px solid rgba(31,94,255,0.18);
+      border-radius: 20px; padding: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .amt-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(31,94,255,0.1); }
+    .amt-box input {
+      border: none !important; background: transparent !important; box-shadow: none !important;
+      font-size: 26px; font-weight: 800; color: var(--ink); width: 100%; outline: none; padding: 0;
+    }
+    .amt-cur {
+      background: rgba(31,94,255,0.1); color: var(--primary);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800; flex-shrink: 0;
+    }
+    .amt-chips-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .amt-quick {
+      border: 1px solid rgba(15,23,42,0.1); background: rgba(255,255,255,0.88);
+      border-radius: 999px; padding: 9px 6px; font-size: 12px; font-weight: 700;
+      color: var(--ink); cursor: pointer; text-align: center;
+      transition: background 0.16s, border-color 0.16s, color 0.16s;
+    }
+    .amt-quick:active { transform: scale(0.96); }
+    .amt-quick.active { background: rgba(31,94,255,0.1); border-color: var(--primary); color: var(--primary); }
+
+    /* === 2x2 MOBILE MONEY OPERATOR GRID === */
+    .op-grid-2 {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .op-btn {
+      width: 100%; border: 1.5px solid rgba(15,23,42,0.08);
+      background: rgba(255,255,255,0.9); border-radius: 20px;
+      padding: 13px 10px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      transition: border-color 0.18s, transform 0.16s, box-shadow 0.18s;
+    }
+    .op-btn:active { transform: scale(0.97); }
+    .op-btn.active {
+      border-color: var(--primary);
+      background: rgba(31,94,255,0.05);
+      box-shadow: 0 10px 22px -14px rgba(31,94,255,0.55);
+    }
+    .op-btn.disabled { opacity: 0.58; cursor: not-allowed; }
+    .op-btn img { width: 42px; height: 42px; border-radius: 12px; object-fit: cover; }
+
+    /* === CEILINGS & SUMMARY === */
+    .ceilings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
+    .amt-chip {
+      border: 1.5px solid rgba(15,23,42,0.08); background: rgba(255,255,255,0.9);
+      border-radius: 16px; padding: 12px 10px; cursor: pointer; text-align: center;
+      font-size: 13.5px; font-weight: 800; color: var(--ink);
+    }
+    .amt-chip.active { border-color: var(--primary); background: rgba(31,94,255,0.08); color: var(--primary); }
+    .amt-chip.locked { opacity: 0.55; cursor: not-allowed; }
+    .lock-tag { display: block; font-size: 10.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .sum-row { display: flex; justify-content: space-between; font-size: 13.5px; padding: 6px 0; color: var(--muted); }
+    .sum-row strong { color: var(--ink); }
+    .sum-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+    .sig-pad { width: 100%; height: 100px; border-radius: 14px; border: 1px dashed rgba(15,23,42,0.25); background: #fff; touch-action: none; }
+    .act-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+    .act-row:last-child { border-bottom: none; }
+
+    /* === PROFIL & ADMIN === */
+    .prof-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+    .prof-title { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .prof-sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .prof-gear {
+      width: 42px; height: 42px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.88); backdrop-filter: blur(18px);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      color: var(--ink); box-shadow: 0 8px 20px -10px rgba(15,23,42,0.18); flex-shrink: 0;
+    }
+    .prof-gear svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .prof-id-card {
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.95);
+      border-radius: 22px; padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 12px 28px -18px rgba(15,23,42,0.16);
+    }
+    .prof-av-wrap { position: relative; width: 62px; height: 62px; flex-shrink: 0; }
+    .prof-av {
+      width: 62px; height: 62px; border-radius: 999px;
+      background: linear-gradient(135deg, #1f5eff 0%, #38bdf8 100%);
+      color: #fff; font-size: 24px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; background-size: cover; background-position: center;
+    }
+    .prof-cam {
+      position: absolute; right: -2px; bottom: -2px; width: 25px; height: 25px;
+      border-radius: 999px; background: #fff; border: 1px solid rgba(15,23,42,0.1);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink);
+    }
+    .prof-cam svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .prof-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .prof-stat {
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.95);
+      border-radius: 20px; padding: 14px;
+    }
+    .prof-stat-tag { font-size: 10.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; }
+    .prof-stat-big { font-size: 18px; font-weight: 800; margin-top: 3px; }
+    .prof-stat-lbl { font-size: 11px; color: var(--muted); }
+    .prof-stat-sub { font-size: 12.5px; font-weight: 700; margin-top: 6px; }
+    .prof-btn-outline {
+      width: 100%; height: 48px; border-radius: 999px;
+      border: 1.5px solid var(--primary); background: rgba(255,255,255,0.92);
+      color: var(--primary); font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+    .prof-sec-lbl { font-size: 12px; font-weight: 700; color: var(--muted); margin: 18px 4px 8px; }
+    .prof-list {
+      background: rgba(255,255,255,0.9); border: 1px solid rgba(255,255,255,0.95);
+      border-radius: 22px; overflow: hidden; box-shadow: 0 12px 28px -18px rgba(15,23,42,0.14);
+    }
+    .prof-row {
+      width: 100%; border: none; background: transparent;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 15px; cursor: pointer; text-align: left; color: var(--ink);
+      border-bottom: 1px solid var(--line);
+    }
+    .prof-row:last-child { border-bottom: none; }
+    .prof-row:active { background: rgba(31,94,255,0.05); }
+    .prof-row-left { display: flex; align-items: center; gap: 12px; }
+    .prof-ico {
+      width: 34px; height: 34px; border-radius: 999px; background: rgba(31,94,255,0.09); color: var(--primary);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .prof-ico.admin { background: rgba(15,23,42,0.09); color: var(--ink); }
+    .prof-ico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .prof-row-title { font-size: 14px; font-weight: 700; }
+    .prof-row-sub { font-size: 11.5px; color: var(--muted); }
+    .prof-chev svg { width: 16px; height: 16px; stroke: rgba(91,100,123,0.7); fill: none; stroke-width: 2.2; }
+
+    /* === ADMIN TABS === */
+    .adm-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 4px; background: rgba(15,23,42,0.06); border-radius: 999px; margin-bottom: 12px; scrollbar-width: none; }
+    .adm-tabs::-webkit-scrollbar { display: none; }
+    .adm-tab { flex: 1; white-space: nowrap; border: none; background: transparent; padding: 7px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer; }
+    .adm-tab.active { background: #fff; color: var(--ink); box-shadow: 0 4px 12px -4px rgba(15,23,42,0.15); }
+    .adm-pane { display: none; }
+    .adm-pane.active { display: block; }
+    .adm-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .adm-kpi { background: rgba(255,255,255,0.9); border-radius: 18px; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.95); }
+    .adm-kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .adm-kpi-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .adm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .adm-row:last-child { border-bottom: none; }
+    .adm-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .adm-mini-btn { border: 1px solid rgba(15,23,42,0.1); background: #fff; color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .adm-mini-btn.blue { background: rgba(31,94,255,0.1); color: var(--primary); border-color: rgba(31,94,255,0.2); }
+    .adm-mini-btn.red { background: rgba(220,38,38,0.09); color: #b91c1c; border-color: rgba(220,38,38,0.18); }
+    .adm-mini-btn.green { background: rgba(22,163,74,0.12); color: #15803d; border-color: rgba(22,163,74,0.2); }
+    .adm-lvl-grid { display: grid; grid-template-columns: 1.25fr 0.9fr 0.8fr; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .adm-lvl-grid:last-child { border-bottom: none; }
+    .adm-mini-in { width: 100%; height: 32px; border-radius: 10px; border: 1px solid rgba(15,23,42,0.12); background: #fff; padding: 0 7px; font-size: 12px; font-weight: 600; }
+
+    /* === BOTTOM DOCK (AIRY, SYMMETRIC, PRO) === */
+    .dock {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 95;
+      width: min(calc(100% - 24px), 420px);
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .dock-pill {
+      flex: 1; height: 64px;
+      background: rgba(13, 17, 29, 0.88);
+      backdrop-filter: blur(26px) saturate(180%); -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; padding: 6px;
+      display: grid; grid-template-columns: 1fr 1.18fr 1fr; align-items: center; gap: 6px;
+      box-shadow: 0 18px 40px -14px rgba(8,12,24,0.62);
+    }
+    .dock-btn, .dock-pay-main {
+      width: 100%; height: 50px; border: none; border-radius: 999px;
+      background: transparent; color: rgba(255,255,255,0.74);
+      padding: 0 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    }
+    .dock-btn svg, .dock-pay-main svg, .dock-profile svg {
+      width: 19px; height: 19px; stroke: currentColor; fill: none;
+      stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .dock-btn.active { background: rgba(255,255,255,0.14); color: #fff; }
+    .dock-pay-main { background: linear-gradient(135deg, #1f5eff 0%, #3b82f6 100%); color: #fff; font-weight: 700; box-shadow: 0 6px 18px -6px rgba(31,94,255,0.65); }
+    .dock-profile {
+      width: 64px; height: 64px; flex-shrink: 0; border-radius: 999px;
+      background: rgba(13, 17, 29, 0.88); backdrop-filter: blur(26px);
+      border: 1px solid rgba(255,255,255,0.14); color: rgba(255,255,255,0.88);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 18px 40px -14px rgba(8,12,24,0.62);
+    }
+    .dock-profile.active { background: #1f5eff; color: #fff; }
+
+    /* === GLASS MODAL === */
+    .fp-modal-bg {
+      position: fixed; inset: 0; z-index: 140;
+      background: rgba(10,14,26,0.45); backdrop-filter: blur(8px);
+      display: none; align-items: flex-end; justify-content: center; padding: 14px;
+    }
+    .fp-modal-bg.open { display: flex; }
+    .fp-sheet {
+      width: 100%; max-width: 440px; max-height: 86vh; overflow-y: auto;
+      background: rgba(255,255,255,0.97); border-radius: 28px; padding: 18px 18px 22px;
+      box-shadow: 0 28px 60px -18px rgba(10,14,26,0.45);
+    }
+    .fp-sheet-bar { width: 38px; height: 4px; border-radius: 99px; background: rgba(15,23,42,0.16); margin: 0 auto 12px; }
+    .fp-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .fp-sheet-title { font-size: 17px; font-weight: 800; }
+    .fp-sheet-x { width: 30px; height: 30px; border-radius: 999px; border: none; background: rgba(15,23,42,0.08); font-size: 17px; font-weight: 700; cursor: pointer; }
+
+    /* === TOAST === */
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 200;
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; display: none; box-shadow: 0 16px 34px -10px rgba(0,0,0,0.45);
+      max-width: calc(100% - 28px); text-align: center;
+    }
+    .pw-meter { height: 4px; border-radius: 99px; background: rgba(15,23,42,0.08); overflow: hidden; margin-top: 6px; }
+    .pw-meter i { display: block; height: 100%; width: 0%; background: var(--bad); transition: width 0.25s, background 0.25s; }
+  
+    /* === COMPACT 3D TITANIUM IPHONE (iOS) === */
+    .ip-stage { perspective: 1200px; display: flex; justify-content: center; margin: 22px auto 0; }
+    .ip-3d {
+      position: relative; width: 224px; height: 448px; border-radius: 40px; padding: 8px;
+      background: linear-gradient(145deg, #2d3240 0%, #0f172a 48%, #475569 100%);
+      box-shadow: 0 32px 60px -22px rgba(10,14,26,0.52), 0 0 0 1px rgba(255,255,255,0.22) inset;
+      transform-style: preserve-3d;
+      animation: ipFloat 6s ease-in-out infinite;
+    }
+    .ip-3d::before { content: ""; position: absolute; left: -3px; top: 82px; width: 3px; height: 22px; background: #64748b; border-radius: 3px 0 0 3px; box-shadow: 0 30px 0 #64748b, 0 58px 0 #64748b; }
+    .ip-3d::after { content: ""; position: absolute; right: -3px; top: 100px; width: 3px; height: 42px; background: #64748b; border-radius: 0 3px 3px 0; }
+    @keyframes ipFloat {
+      0%, 100% { transform: rotateY(-10deg) rotateX(6deg) translateY(0); }
+      50% { transform: rotateY(8deg) rotateX(3deg) translateY(-8px); }
+    }
+    .ip-screen {
+      width: 100%; height: 100%; border-radius: 32px; background: #f8faff; color: var(--ink);
+      overflow: hidden; padding: 10px 11px 12px; display: flex; flex-direction: column; position: relative; text-align: left;
+    }
+    .ip-status { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; color: #0f172a; padding: 0 4px; }
+    .ip-island { width: 68px; height: 18px; background: #0f172a; border-radius: 99px; margin: 4px auto 8px; }
+    .ip-vp { position: relative; flex: 1; overflow: hidden; }
+    .ip-sl {
+      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px;
+      opacity: 0; transform: translateY(14px) scale(0.96);
+      transition: opacity 0.45s var(--pop), transform 0.45s var(--pop);
+      pointer-events: none;
+    }
+    .ip-sl.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .ip-mini-card { background: #fff; border: 1px solid rgba(15,23,42,0.07); border-radius: 14px; padding: 10px; box-shadow: 0 8px 18px -12px rgba(15,23,42,0.18); }
+    .ip-blue { background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; border-radius: 16px; padding: 12px; }
+    .ip-dots { display: flex; justify-content: center; gap: 5px; margin-top: 6px; }
+    .ip-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(15,23,42,0.18); transition: width 0.25s, background 0.25s; }
+    .ip-dots i.active { width: 18px; background: var(--primary); }
+
+    /* === PRE-LOAN GATE & PENDING TIMELINE === */
+    .gate-box { background: rgba(255,255,255,0.92); border: 1px solid rgba(31,94,255,0.16); border-radius: 20px; padding: 14px; margin-bottom: 12px; }
+    .os-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(15,23,42,0.06); padding: 4px; border-radius: 999px; margin: 10px 0; }
+    .os-tab { border: none; background: transparent; padding: 7px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--muted); }
+    .os-tab.active { background: #fff; color: var(--ink); box-shadow: 0 3px 10px -4px rgba(15,23,42,0.18); }
+    .tl-step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+    .tl-dot { width: 28px; height: 28px; border-radius: 999px; background: rgba(15,23,42,0.1); color: var(--muted); font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tl-dot.done { background: var(--ok); color: #fff; }
+    .tl-dot.wait { background: var(--primary); color: #fff; box-shadow: 0 0 0 5px rgba(31,94,255,0.16); }
+    .site-foot { margin-top: 28px; text-align: center; font-size: 12.5px; color: var(--muted); padding: 14px 0 8px; border-top: 1px solid var(--line); display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .site-foot button { border: none; background: transparent; color: var(--primary); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+    .doc-p { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+    .doc-h { font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 16px; }
+
+  
+    /* === STEP-BY-STEP WIZARD === */
+    .wiz-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .wiz-dot {
+      height: 5px; border-radius: 99px; background: rgba(15,23,42,0.1);
+      transition: background 0.25s ease;
+    }
+    .wiz-dot.done { background: var(--ok); }
+    .wiz-dot.cur { background: var(--primary); }
+    .net-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700;
+    }
+    .net-ok { background: rgba(22,163,74,0.12); color: #15803d; }
+    .net-bad { background: rgba(220,38,38,0.11); color: #b91c1c; }
+
+    /* === PLAFOND CARDS (CLEAN, LOCKED WITH PADLOCK) === */
+    .plaf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .plaf-card {
+      position: relative; border-radius: 22px; padding: 14px 12px; text-align: left;
+      border: 1.5px solid rgba(15,23,42,0.08); background: rgba(255,255,255,0.92);
+      cursor: pointer; transition: transform 0.16s, border-color 0.18s, box-shadow 0.18s;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .plaf-card.open {
+      border-color: var(--primary);
+      background: linear-gradient(155deg, #ffffff 0%, #eff6ff 100%);
+      box-shadow: 0 14px 28px -18px rgba(31,94,255,0.55);
+    }
+    .plaf-card.open:active { transform: scale(0.97); }
+    .plaf-card.locked { opacity: 0.62; cursor: not-allowed; background: rgba(248,250,252,0.88); }
+    .plaf-top { display: flex; justify-content: space-between; align-items: center; }
+    .plaf-amt { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .plaf-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  
+    /* === HORIZONTAL PEEK CAROUSEL (REF d0162f3b.webp) === */
+    .plaf-grid {
+      display: flex !important;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 12px;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+    .plaf-grid::-webkit-scrollbar { display: none; }
+    .plaf-card {
+      flex: 0 0 82% !important;
+      scroll-snap-align: center;
+      border-radius: 28px !important;
+      padding: 20px 18px !important;
+      text-align: center !important;
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255,255,255,0.85) !important;
+      box-shadow: 0 20px 40px -20px rgba(15,23,42,0.22);
+    }
+    .plaf-card.open {
+      background: linear-gradient(160deg, #dbeafe 0%, #eff6ff 55%, #ffffff 100%) !important;
+      border-color: rgba(31,94,255,0.35) !important;
+    }
+    .plaf-card.locked {
+      background: linear-gradient(160deg, #e2e8f0 0%, #f1f5f9 100%) !important;
+      opacity: 0.78 !important;
+    }
+    .plaf-ic {
+      width: 50px; height: 50px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: #fff;
+      background: #0f172a; box-shadow: 0 10px 20px -10px rgba(15,23,42,0.45);
+    }
+    .plaf-card.locked .plaf-ic { background: #64748b; }
+    .plaf-div { width: 100%; height: 1px; background: rgba(15,23,42,0.12); margin: 2px 0; }
+    .plaf-row2 { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .plaf-cta {
+      width: 100%; border-radius: 999px; padding: 12px;
+      background: #0f172a; color: #fff; font-size: 13.5px; font-weight: 800;
+      margin-top: 4px;
+    }
+    .plaf-card.locked .plaf-cta { background: rgba(15,23,42,0.22); color: #334155; }
+
+  
+    /* === COMPACT 196x388 3D IPHONE + ORBITING NETWORKS === */
+    .ip-orbit-wrap {
+      position: relative; width: 290px; height: 420px; margin: 16px auto 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ip-3d {
+      width: 196px !important; height: 388px !important; border-radius: 34px !important; padding: 7px !important;
+      z-index: 3;
+    }
+    .ip-screen { border-radius: 28px !important; padding: 8px 9px 10px !important; }
+    .ip-island { width: 58px !important; height: 15px !important; margin: 3px auto 6px !important; }
+    .ip-status { font-size: 8.5px !important; }
+    .orbit-ring {
+      position: absolute; width: 276px; height: 276px; border-radius: 999px;
+      border: 1.5px dashed rgba(31,94,255,0.22);
+      animation: orbitSpin 18s linear infinite;
+      pointer-events: none; z-index: 1;
+    }
+    @keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .orbit-badge {
+      position: absolute; width: 40px; height: 40px; border-radius: 999px;
+      background: #fff; box-shadow: 0 10px 22px -8px rgba(15,23,42,0.3);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border: 2px solid #fff;
+      animation: orbitCounter 18s linear infinite;
+    }
+    @keyframes orbitCounter { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+    .orbit-badge img { width: 100%; height: 100%; object-fit: cover; }
+    .ob-1 { top: -20px; left: calc(50% - 20px); }
+    .ob-2 { bottom: 26px; left: -6px; }
+    .ob-3 { bottom: 26px; right: -6px; background: #dc2626; color: #fff; font-weight: 900; font-size: 15px; }
+
+    /* === SUBTLE FLOATING GLASS CHIPS (TASTEFUL, PRO) === */
+    .flt-chip {
+      position: absolute; z-index: 4;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.95); border-radius: 999px;
+      padding: 5px 10px; font-size: 10.5px; font-weight: 800; color: var(--ink);
+      box-shadow: 0 10px 22px -10px rgba(15,23,42,0.25);
+      animation: chipBob 4.2s ease-in-out infinite;
+    }
+    .fc-l { left: 0; top: 52px; }
+    .fc-r { right: 0; bottom: 54px; animation-delay: 1.4s; color: var(--ok); }
+    @keyframes chipBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    /* === DESKTOP RESPONSIVE HERO & CARDS === */
+    @media (min-width: 860px) {
+      .hero {
+        display: grid; grid-template-columns: 1.15fr 0.85fr;
+        align-items: center; text-align: left; gap: 28px; padding: 34px 12px 24px;
+      }
+      .hero p { margin: 14px 0 0; }
+      .hero-cta { justify-content: flex-start; }
+      .ip-orbit-wrap { margin: 0 auto; }
+      .narrow { max-width: 540px; }
+    }
+
+    /* === ADMIN KYC PHOTO PREVIEW === */
+    .kyc-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .kyc-thumb {
+      width: 100%; height: 92px; border-radius: 12px; object-fit: cover;
+      border: 1px solid var(--line); background: rgba(15,23,42,0.05);
+      display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); overflow: hidden;
+    }
+    .kyc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  
+    /* === BIG REFERENCE CEILING CARDS === */
+    .plaf-card {
+      flex: 0 0 88% !important;
+      min-height: 290px !important;
+      padding: 26px 22px !important;
+      justify-content: space-between !important;
+      border-radius: 30px !important;
+    }
+    .plaf-ic { width: 60px !important; height: 60px !important; border-radius: 18px !important; font-size: 26px !important; }
+    .plaf-row2 { padding: 6px 0; }
+    .risk-meter { height: 7px; border-radius: 99px; background: rgba(15,23,42,0.09); overflow: hidden; margin-top: 6px; }
+    .risk-meter i { display: block; height: 100%; border-radius: 99px; }
+    .reject-box {
+      background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.22);
+      border-radius: 16px; padding: 11px 13px; margin-bottom: 12px;
+      font-size: 12.5px; color: #991b1b; line-height: 1.45;
+    }
+
+  
+    /* === 10 MICRO-INTERACTIONS PREMIUM (REF 73049.webp) === */
+    /* #2 Maintenir pour confirmer */
+    .hold-btn {
+      position: relative; overflow: hidden; user-select: none; -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .hold-btn .hold-fill {
+      position: absolute; inset: 0; width: 0%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(255,255,255,0.38));
+      pointer-events: none; transition: width 0.15s ease;
+    }
+    .hold-btn.holding .hold-fill { width: 100%; transition: width 0.75s linear; }
+    .hold-btn span.lbl { position: relative; z-index: 2; }
+
+    /* #3 Bouton magnétique (desktop hover) */
+    .mag-btn { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease; will-change: transform; }
+
+    /* #4 Onglet glissant (sliding indicator) */
+    .adm-tabs { position: relative; }
+    .adm-slider {
+      position: absolute; top: 4px; bottom: 4px; left: 4px; width: 60px;
+      background: #fff; border-radius: 999px;
+      box-shadow: 0 4px 12px -4px rgba(15,23,42,0.18);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none; z-index: 0;
+    }
+    .adm-tabs .adm-tab { position: relative; z-index: 1; background: transparent !important; box-shadow: none !important; }
+
+    /* #5 & #6 Bouton qui devient une barre de chargement -> relais */
+    .morph-btn { transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1); position: relative; overflow: hidden; }
+    .morph-btn.loading {
+      width: 100%; border-radius: 999px;
+      background: rgba(31,94,255,0.14) !important; color: var(--primary) !important;
+      pointer-events: none;
+    }
+    .morph-btn.loading::after {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+      background: linear-gradient(90deg, #1f5eff, #38bdf8);
+      animation: morphFill 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      opacity: 0.9;
+    }
+    @keyframes morphFill { from { width: 0%; } to { width: 100%; } }
+
+    /* #9 Inclinaison selon la vitesse (scroll carousel cards) */
+    #req-amts .plaf-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* #10 Effet liquide (jauge / progress bar shimmer) */
+    .risk-meter i {
+      background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+      background-size: 200% 100%;
+      animation: liquidShimmer 2.2s linear infinite;
+    }
+    @keyframes liquidShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  
+    /* === SLIDING INDICATOR ON BOTTOM DOCK === */
+    .dock-pill { position: relative; }
+    .dock-slider {
+      position: absolute; top: 6px; bottom: 6px; left: 6px; width: 80px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), width 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      pointer-events: none; z-index: 0;
+    }
+    .dock-pill .dock-btn, .dock-pill .dock-pay-main { position: relative; z-index: 1; }
+    .dock-pill .dock-btn.active { background: transparent !important; }
+
+    /* === CLICKABLE ROWS & LIVE COUNTDOWN === */
+    .act-row.clickable, .msg-row.clickable {
+      cursor: pointer; border-radius: 12px; padding: 11px 8px;
+      margin: 0 -8px; transition: background 0.16s ease;
+    }
+    .act-row.clickable:hover, .msg-row.clickable:hover { background: rgba(31,94,255,0.06); }
+    .cd-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 14px;
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28);
+      font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+    }
+    .cd-dark {
+      background: rgba(31,94,255,0.08); border: 1px solid rgba(31,94,255,0.2);
+      color: var(--primary); padding: 12px 14px; border-radius: 16px;
+      font-size: 16px; font-weight: 800; text-align: center; margin: 12px 0;
+      letter-spacing: 0.02em;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- CLEAN SINGLE-ACTION PUBLIC NAVBAR -->
+  <header class="nav-shell" id="public-nav">
+    <nav class="nav">
+      <div class="brand" id="btn-home">
+        <span class="fp-logo"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></span>
+        <span>Flash Pret</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:7px;"><button type="button" class="btn btn-glass btn-sm" id="btn-install-app">Installer</button><button type="button" class="btn btn-dark btn-sm" id="btn-login">Connexion</button></div>
+    </nav>
+  </header>
+
+  <!-- 1. LANDING PAGE -->
+  <section id="s-home" class="screen active">
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <span class="hero-pill"><span class="dot-live"></span>Disponible uniquement en RDC</span>
+        <h1>Votre crédit,<br><span class="grad">simple et instantané.</span></h1>
+        <p>Jusqu&#39;à <strong>1 000 000 FC</strong>, directement sur votre Mobile Money.</p>
+        <div class="hero-cta">
+          <button type="button" class="btn btn-dark mag-btn" id="cta-start">Créer mon compte</button>
+          <button type="button" class="btn btn-glass" id="cta-how">Comment ça marche</button>
+        </div>
+        </div>
+        <div class="ip-orbit-wrap">
+          <div class="orbit-ring">
+            <div class="orbit-badge ob-1"><img src="data:image/webp;base64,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" alt="Orange Money" /></div>
+            <div class="orbit-badge ob-2"><img src="data:image/png;base64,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" alt="Airtel Money" /></div>
+            <div class="orbit-badge ob-3">M</div>
+          </div>
+          <div class="flt-chip fc-l">⚡ Rapide &amp; sûr</div>
+          <div class="flt-chip fc-r">✓ 0 FC frais</div>
+          <div class="ip-stage" style="margin:0;">
+            <div class="ip-3d">
+            <div class="ip-screen">
+              <div class="ip-status"><span>16:08</span><span>5G · 100%</span></div>
+              <div class="ip-island"></div>
+              <div class="ip-vp" id="ip-vp">
+                <div class="ip-sl active">
+                  <span class="badge b-blue" style="width:fit-content;">1 · Demander</span>
+                  <div class="ip-blue">
+                    <div style="font-size:9.5px;opacity:0.85;">PLAFOND DISPONIBLE</div>
+                    <div style="font-size:21px;font-weight:800;margin-top:2px;">14 000 FC</div>
+                    <div style="font-size:10px;opacity:0.9;">Durée · 5 jours</div>
+                  </div>
+                  <div class="ip-mini-card"><div style="font-size:10px;color:var(--muted);">Vérifications</div><strong style="font-size:11.5px;">✓ Identité &amp; Push actifs</strong></div>
+                  <div style="margin-top:auto;background:var(--primary);color:#fff;text-align:center;padding:9px;border-radius:12px;font-size:11px;font-weight:800;">Signer &amp; demander</div>
+                </div>
+                <div class="ip-sl">
+                  <span class="badge b-warn" style="width:fit-content;">2 · Vérification</span>
+                  <div class="ip-mini-card" style="text-align:center;padding:18px 10px;">
+                    <div style="width:38px;height:38px;border-radius:99px;background:rgba(31,94,255,0.12);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:18px;margin:0 auto 8px;">⏳</div>
+                    <strong style="font-size:12.5px;">En cours de traitement</strong>
+                    <div style="font-size:10px;color:var(--muted);margin-top:4px;">Contrôle anti-fraude &amp; Mobile Money</div>
+                  </div>
+                  <div class="ip-mini-card"><div style="font-size:10px;color:var(--muted);">Versement prévu</div><strong style="font-size:11.5px;">Orange / Airtel Money</strong></div>
+                </div>
+                <div class="ip-sl">
+                  <span class="badge b-green" style="width:fit-content;">3 · Rembourser</span>
+                  <div class="ip-mini-card" style="text-align:center;padding:16px 10px;">
+                    <div style="width:38px;height:38px;border-radius:99px;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;margin:0 auto 8px;">✓</div>
+                    <strong style="font-size:12.5px;">Prêt soldé</strong>
+                    <div style="font-size:10px;color:var(--ok);font-weight:700;margin-top:3px;">0 FC de frais ajoutés</div>
+                  </div>
+                  <div class="ip-blue" style="text-align:center;">
+                    <div style="font-size:10px;opacity:0.9;">Niveau supérieur</div>
+                    <strong style="font-size:13px;">Débloqué ▲</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="ip-dots" id="ip-dots"><i class="active"></i><i></i><i></i></div>
+            </div>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec" id="sec-steps">
+        <div class="sec-h">
+          <h2>Comment ça marche ?</h2>
+          <p>Un parcours pensé pour la République démocratique du Congo.</p>
+        </div>
+        <div class="grid-4">
+          <div class="card glass"><span class="badge b-blue">Étape 1</span><h3 style="margin-top:8px;font-size:15px;">Créez votre compte</h3><p style="font-size:12.5px;color:var(--muted);margin-top:4px;">Avec votre numéro +243 (RDC uniquement).</p></div>
+          <div class="card glass"><span class="badge b-blue">Étape 2</span><h3 style="margin-top:8px;font-size:15px;">Vérifiez votre identité</h3><p style="font-size:12.5px;color:var(--muted);margin-top:4px;">Carte d&#39;électeur ou passeport.</p></div>
+          <div class="card glass"><span class="badge b-blue">Étape 3</span><h3 style="margin-top:8px;font-size:15px;">Signez et recevez</h3><p style="font-size:12.5px;color:var(--muted);margin-top:4px;">Signature tactile et versement rapide.</p></div>
+          <div class="card glass"><span class="badge b-green">Étape 4</span><h3 style="margin-top:8px;font-size:15px;">Remboursez</h3><p style="font-size:12.5px;color:var(--muted);margin-top:4px;">Orange Money ou Airtel Money, 0 FC de frais.</p></div>
+        </div>
+      </div>
+
+      <div class="sec" id="sec-pay">
+        <div class="sec-h"><h2>Moyens de paiement en RDC</h2><p>Remboursement direct Mobile Money.</p></div>
+        <div class="grid-3">
+          <div class="pay-card"><img src="data:image/webp;base64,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" alt="Orange Money" /><div><strong>Orange Money</strong><div style="font-size:11.5px;color:var(--ok);font-weight:700;">Actif · 0 FC de frais</div></div></div>
+          <div class="pay-card"><img src="data:image/png;base64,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" alt="Airtel Money" /><div><strong>Airtel Money</strong><div style="font-size:11.5px;color:var(--ok);font-weight:700;">Actif · 0 FC de frais</div></div></div>
+          <div class="pay-card"><div class="vod-ic">M</div><div><strong>Vodacom M-Pesa</strong><div style="font-size:11.5px;color:var(--warn);font-weight:700;">Bientôt disponible</div></div></div>
+        </div>
+      </div>
+
+      <div class="sec" id="sec-faq">
+        <div class="sec-h"><h2>Questions fréquentes</h2></div>
+        <div class="card glass" style="padding:0;">
+          <div class="faq-item"><div class="faq-q">Qui peut s&#39;inscrire sur Flash Pret ?<span>+</span></div><div class="faq-a">Uniquement les résidents de la République démocratique du Congo (Congo-Kinshasa) disposant d&#39;un numéro +243 et d&#39;une pièce d&#39;identité valide.</div></div>
+          <div class="faq-item"><div class="faq-q">Quel montant maximum puis-je obtenir ?<span>+</span></div><div class="faq-a">Jusqu&#39;à 1 000 000 FC selon votre historique de remboursement.</div></div>
+          <div class="faq-item"><div class="faq-q">Puis-je rembourser en plusieurs fois ?<span>+</span></div><div class="faq-a">Oui, par tranche ou en totalité directement via Orange Money ou Airtel Money.</div></div>
+        </div>
+      </div>
+      <div class="site-foot"><button type="button" id="foot-about">À propos de Flash Pret</button><button type="button" id="foot-priv">Politique de confidentialité</button><span>© 2026 Flash Pret · RDC</span></div>
+    </div>
+  </section>
+
+  <!-- 2. AUTHENTIFICATION (RDC UNIQUEMENT + PROTEGEE) -->
+  <section id="s-auth" class="screen">
+    <div class="narrow">
+      <div class="card glass">
+        <div style="display:flex;gap:6px;background:rgba(15,23,42,0.06);padding:4px;border-radius:999px;margin-bottom:14px;">
+          <button type="button" class="btn btn-sm" id="at-up" style="flex:1;background:#fff;">Créer un compte</button>
+          <button type="button" class="btn btn-sm" id="at-in" style="flex:1;background:transparent;">Se connecter</button>
+        </div>
+        <span class="badge b-blue" style="margin-bottom:8px;">🇨🇩 Congo-Kinshasa (RDC) uniquement</span>
+        <h2 id="auth-title" style="font-size:21px;font-weight:800;">Créer un compte</h2>
+
+        <div id="signup-extra">
+          <div class="field"><label for="au-name">Nom complet</label><input id="au-name" type="text" placeholder="Ex. Samuel Stock" /></div>
+          <div class="field">
+            <label for="au-phone">Numéro Mobile Money (RDC)</label>
+            <div class="phone-group">
+              <span class="phone-prefix">🇨🇩 +243</span>
+              <input id="au-phone" type="tel" inputmode="numeric" maxlength="9" placeholder="820000000" autocomplete="tel-national" />
+            </div>
+            <div id="au-net-info" style="display:none;"></div>
+          </div>
+          <div class="field">
+            <label for="au-prov">Province (RDC)</label>
+            <select id="au-prov">
+              <option>Kinshasa</option><option>Haut-Katanga</option><option>Nord-Kivu</option><option>Kongo-Central</option><option>Lualaba</option><option>Sud-Kivu</option><option>Kasaï-Oriental</option><option>Tshopo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field"><label for="au-email">E-mail</label><input id="au-email" type="email" placeholder="vous@exemple.cd" autocomplete="email" /></div>
+        <div class="field">
+          <label for="au-pass">Mot de passe</label>
+          <input id="au-pass" type="password" placeholder="Minimum 8 caractères" />
+          <div class="pw-meter" id="pw-meter-wrap"><i id="pw-meter-bar"></i></div>
+        </div>
+        <div id="signup-confirm">
+          <div class="field"><label for="au-pass2">Confirmer le mot de passe</label><input id="au-pass2" type="password" placeholder="Répétez le mot de passe" /></div>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:12px;color:var(--muted);">
+            <input type="checkbox" id="au-rdc-ok" style="margin-top:3px;" />
+            <span>Je confirme résider en République démocratique du Congo (Congo-Kinshasa) et accepter les conditions d&#39;utilisation.</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-blue" style="width:100%;margin-top:16px;" id="auth-submit">Créer mon compte</button>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);text-align:center;">
+          <button type="button" class="btn btn-glass btn-sm" id="btn-auth-admin" style="width:100%;">Connexion administrateur (Bureau Admin)</button>
+          <div style="font-size:11px;color:var(--muted);margin-top:5px;">Démo : <strong>admin@flashpret.cd</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ESPACE CLIENT (NOUVEAU VISITEUR : 0 FC, NIVEAU 1) -->
+  <section id="s-dashboard" class="screen app-screen">
+    <div class="narrow">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="prof-av" id="dash-av" style="width:42px;height:42px;font-size:17px;">S</div>
+          <div><div style="font-size:12px;color:var(--muted);">Bon après-midi</div><div style="font-size:18px;font-weight:800;" id="dash-name">Visiteur</div></div>
+        </div>
+        <span class="badge b-blue">COD · CDF</span>
+      </div>
+
+      <div class="wallet">
+        <div style="font-size:11px;opacity:0.85;text-transform:uppercase;letter-spacing:0.06em;">Reste à rembourser</div>
+        <div class="w-big" id="dash-balance">0 FC</div>
+        <div style="font-size:12.5px;opacity:0.92;" id="dash-lvl-line">Jusqu&#39;à 1 000 000 FC · Validation requise</div>
+        <div id="dash-cd-wrap" class="cd-box" style="display:none;"><span>Échéance dans</span><strong id="dash-cd">-- j --:--:--</strong></div>
+        <div class="w-actions">
+          <button type="button" class="w-btn-white" id="d-ask">Demander</button>
+          <button type="button" class="w-btn-soft" id="d-repay">Payer</button>
+        </div>
+      </div>
+
+      <div class="card glass" style="margin-top:14px;">
+        <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Activité récente</h3>
+        <div id="dash-feed"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. DEMANDER UN PRÊT -->
+  <section id="s-demande" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass">
+        <div id="w-step-active-loan" style="display:none;text-align:center;padding:10px 4px;"><div style="width:58px;height:58px;border-radius:999px;background:rgba(31,94,255,0.12);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 10px;">🔒</div><span class="badge b-blue">Prêt actif</span><h2 style="font-size:20px;font-weight:800;margin-top:8px;">Remboursez d&#39;abord ce prêt</h2><p style="font-size:13px;color:var(--muted);margin-top:5px;">Vous avez déjà un prêt en cours. Soldez-le avant de demander un nouveau montant.</p><div class="cd-dark" id="lock-cd">-- j --:--:--</div><button type="button" class="btn btn-blue" style="width:100%;" id="btn-lock-pay">Rembourser maintenant</button></div>
+        <div class="wiz-steps" id="wiz-bars">
+          <div class="wiz-dot cur" id="wb-1"></div>
+          <div class="wiz-dot" id="wb-2"></div>
+          <div class="wiz-dot" id="wb-3"></div>
+        </div>
+
+        <!-- ÉTAPE 1 : VÉRIFICATION D'IDENTITÉ (KYC) -->
+        <div id="w-step-kyc">
+          <span class="badge b-blue">Étape 1 sur 3</span>
+          <div id="kyc-reject-banner" class="reject-box" style="display:none;"></div>
+          <h2 style="font-size:21px;font-weight:800;margin-top:6px;">Vérifiez votre identité</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:4px;">Obligatoire avant toute demande de prêt. Jusqu&#39;à <strong>1 000 000 FC</strong> après validation.</p>
+          <div class="field"><label for="w-kyc-type">Type de pièce</label><select id="w-kyc-type"><option>Carte d&#39;électeur</option><option>Passeport</option></select></div>
+          <div class="field"><label>Photo de la pièce d&#39;identité</label><input id="w-kyc-doc" type="file" accept="image/*" /></div>
+          <div class="field"><label>Selfie avec votre pièce</label><input id="w-kyc-selfie" type="file" accept="image/*" /></div>
+          <button type="button" class="btn btn-blue" style="width:100%;margin-top:16px;" id="btn-w-kyc-next">Envoyer et continuer</button>
+        </div>
+
+        <!-- ÉTAPE 2 : ACTIVATION DES NOTIFICATIONS PUSH -->
+        <div id="w-step-push" style="display:none;">
+          <span class="badge b-blue">Étape 2 sur 3</span>
+          <h2 style="font-size:21px;font-weight:800;margin-top:6px;">Activez les notifications</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:4px;">Pour être prévenu dès que votre dossier est approuvé.</p>
+          <div class="os-tabs"><button type="button" class="os-tab active" data-os="android">Android</button><button type="button" class="os-tab" data-os="ios">iPhone (iOS)</button></div>
+          <div id="os-guide" class="gate-box" style="font-size:12.5px;color:var(--muted);line-height:1.5;">Sur Android : appuyez sur <strong>Activer</strong> ci-dessous puis choisissez <strong>Autoriser</strong> dans Chrome.</div>
+          <button type="button" class="btn btn-blue" style="width:100%;margin-top:10px;" id="btn-w-push-next">Activer les notifications</button>
+        </div>
+
+        <!-- ÉTAPE 3 : COMPTE EN ATTENTE DE VALIDATION ADMIN -->
+        <div id="w-step-wait" style="display:none;text-align:center;padding:8px 0;">
+          <div style="width:58px;height:58px;border-radius:999px;background:rgba(31,94,255,0.12);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 10px;">⏳</div>
+          <span class="badge b-warn">Étape 3 sur 3 · En cours</span>
+          <h2 style="font-size:21px;font-weight:800;margin-top:8px;">Dossier en cours de vérification</h2>
+          <p style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5;">Vous ne pouvez pas encore demander de prêt tant que notre équipe n&#39;a pas validé votre identité. Dès l&#39;approbation, vous recevrez un <strong>e-mail</strong> et une <strong>notification push</strong>.</p>
+          <button type="button" class="btn btn-blue" style="width:100%;margin-top:16px;" id="btn-w-open-admin">Ouvrir le Bureau Admin pour valider</button>
+          <button type="button" class="btn btn-glass" style="width:100%;margin-top:8px;" id="btn-w-sim-approve">Simuler l&#39;approbation (démo)</button>
+        </div>
+
+        <!-- ÉTAPE 4 : APPROUVÉ -> CARTES DE PLAFOND (CADENAS SUR LES NIVEAUX SUPÉRIEURS) -->
+        <div id="w-step-ceilings" style="display:none;">
+          <span class="badge b-green" id="req-lvl-badge">Compte validé · Niveau 1</span>
+          <h2 style="font-size:21px;font-weight:800;margin-top:6px;">Choisissez votre plafond</h2>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:3px;">Appuyez sur votre plafond disponible pour voir le montant proposé.</p>
+          <div class="plaf-grid" id="req-amts"></div>
+
+          </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4B. FORMULAIRE DE PRÊT (PAGE SÉPARÉE APRÈS CLIC SUR "APPLIQUER") -->
+  <section id="s-loan-form" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass">
+        <button type="button" class="btn btn-glass btn-sm" id="btn-lf-back">← Retour aux plafonds</button>
+        <h2 style="font-size:21px;font-weight:800;margin-top:10px;">Finaliser votre demande</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:2px;">Vérifiez le montant proposé, acceptez le contrat et signez.</p>
+        <div style="text-align:center;margin:14px 0 12px;padding:18px 12px;border-radius:22px;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);color:#fff;">
+            <div style="font-size:11px;opacity:0.8;text-transform:uppercase;letter-spacing:0.06em;">Montant du prêt</div>
+            <div id="lf-hero-amt" style="font-size:32px;font-weight:800;letter-spacing:-0.02em;margin-top:3px;">14 000 FC</div>
+            <div style="margin-top:8px;"><span id="r-dur" class="badge" style="background:#1f5eff;color:#fff;padding:5px 14px;font-size:12px;">5 jours</span></div>
+          </div>
+
+          <div id="req-detail" class="card" style="background:rgba(255,255,255,0.94);padding:14px;border:1px solid rgba(15,23,42,0.08);margin-bottom:10px;">
+            <div class="sum-row" style="font-weight:800;color:#15803d;font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px;"><span>Montant à recevoir</span><strong id="lf-recv" style="color:#15803d;">14 000 FC</strong></div>
+            <div class="sum-row"><span>Montant du prêt</span><strong id="r-cap">14 000 FC</strong></div>
+            <div class="sum-row"><span>Frais de document</span><strong id="lf-fee">6 000 FC</strong></div>
+          </div>
+
+          <div class="card" style="background:rgba(255,255,255,0.94);padding:14px;border:1px solid rgba(15,23,42,0.08);">
+            <div class="sum-row" style="font-weight:800;color:var(--ink);font-size:14.5px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:4px;"><span>Montant à rembourser</span><strong id="r-tot" style="color:var(--primary);">20 000 FC</strong></div>
+            <div class="sum-row"><span>Capital</span><strong id="lf-cap2">14 000 FC</strong></div>
+            <div class="sum-row"><span>Intérêt / Frais de document</span><strong id="r-int">6 000 FC</strong></div>
+            <div class="sum-row"><span>Pénalité de retard</span><strong style="color:var(--bad);">5,00 % par jour</strong></div>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;"><input type="checkbox" id="c-ok" /> J&#39;accepte le contrat de prêt.</label>
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;"><label style="margin:0;">Signature</label><button type="button" class="btn btn-glass btn-sm" id="btn-clear-sig" style="padding:3px 10px;font-size:11px;">Effacer</button></div>
+            <canvas id="sig-canvas" class="sig-pad" width="420" height="100" style="margin-top:6px;"></canvas>
+          </div>
+          <div class="field"><label for="ok-word">Tapez « OK »</label><input id="ok-word" type="text" placeholder="OK" /></div>
+          <button type="button" class="btn btn-blue morph-btn" style="width:100%;margin-top:14px;" id="btn-submit-loan">Envoyer ma demande</button>
+        
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PAYER / REMBOURSER (2x2 GRID + PRO FORM) -->
+  <section id="s-repay" class="screen app-screen">
+    <div class="narrow">
+      <div class="wallet" style="text-align:center;">
+        <div style="font-size:11px;opacity:0.85;text-transform:uppercase;letter-spacing:0.06em;">Reste à rembourser</div>
+        <div class="w-big" id="rep-bal">0 FC</div>
+        <div style="font-size:12.5px;opacity:0.9;">Paiement direct Mobile Money · 0 FC de frais ajoutés</div>
+      </div>
+
+      <div class="card glass" style="margin-top:14px;">
+        <div id="rep-empty" style="text-align:center;padding:18px 8px;display:none;">
+          <div style="font-size:15px;font-weight:800;">Aucun prêt à rembourser</div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">Faites d&#39;abord une demande pour voir le remboursement en direct.</p>
+          <button type="button" class="btn btn-blue btn-sm" style="margin-top:12px;" id="btn-rep-go-ask">Demander un prêt</button>
+        </div>
+
+        <div id="rep-form">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">1. Choisissez votre réseau</div>
+          <div class="op-grid-2" id="op-grid">
+            <button type="button" class="op-btn active" data-op="Orange Money"><img src="data:image/webp;base64,UklGRhIMAABXRUJQVlA4IAYMAADwQgCdASrwAPAAPjEYikQiIaEROtR0IAMEs7dwulCP5A1cTgH4q8rxp34A/h3685dny7/N/x0/gHul9QHiAf0D8gP4B3APMB/AP61+wHqAewD0AP2c6wD0AP0r9Kn9ZPgb/af/N/5H2b//lnMP9k7Pv7l+RH7Sev/4P8n/Svx4/oX/R5uz0P10+m/kX+VP4T/Zf6X4Y/Cv+F9QL8P/jn9d/pf7N/k3yQAAPyT+af5H+y/uF/kf239nD+R9Bvq7/qvcA/kn9G/vH5i/C/fM0Av5J/Vf89/efyw+l/+L/7X+O87n5r/hv+L/h/yW+wX+Vf1D/Sf3P91v73////R5LPRL/YURumCgjygoI8oKCPKCgjygoI8oKCPKCgjygoI8oKCPKCgjygoI8nv3BSgoI7tqV5Cr9ZmKs6nfiTZzUoVW2rmyP9F/FV4YDE1RRH17Z3/mZ5Kv9yN3WEI8pxHJasLmUSvuGXXzZ//leghZ11+AC29pZPE4iVoL1AV6+wC09Ak5ZyEpfMM2zDkCyai9Ws6VwyS17UOtfO8MaX1eYKE1hnuEUtkE/VTvCgW5uV4pEdeJR2i0GIUisCPjFGRdRxml54+AxBFMdKwO/SFM+8lK3iGMVqoWBKmj4AzazsysjXHxsM6wA5UYayDRM/T118MXFV8Q9zGBqOS8Q84TrPmmjqx9o6sfaOrH2jqx9o6sfaOrH2jqx9o6sfaOrH2jqx8AAP7/4QTAAAYKnezWau+ijD8JQdPS3brOcY1wapYYBJ0TTBOtKQw40oaJIoSI/4vEDCP2CHNF+//Ir419NBqas6GBB2XEk+bnlNq0dBrEiVWijAbQfufQ1J8rtQ1+SZfa8usT2J3ZQSpHmN54i5Ak9KOLb6DqNTo0y89dAbUgenCk4v4IpwbqUurP4x7OBamxicMn+ifqER7TF+aCq3BauDbDDhKEQ2Kf5EYa7Ju8LUk6safMDAKD5aNqmNNwQinZPAMRMxbCDlE4HWCrEhV3hAUFt5PASvhgTpRKBKVPRefEMduLnwwOmPZ0Nbti9mg9UGFEdMxGZMHVtdxEQEZ4sX46UCDm9TfvcDjC9sbMRaCTqA6yUlQF7ItFMIDcCY+Gr6VI+Ma9RcIOruXnsAHT51crRjQzaVcH9S0bt29nFlPOcDkbloVmOJ7Z4j5uZa7T5jgyklUlwGZXgusOhzWdxDjKsL67jYHPqEGCoVeq3wEO4m1dBuiJyfHNSuLpdpDF0LocPXqiKAGf/Ed5QATFNtihdvTTfz/bh5/2DDBAwnjVKipIuCv067TA8HzgaFNpKimU7SJyQnY5tc2S7jRr/y8fVr3RPk+nF+ju8YLZizaw71ELEWIAyWjS7DscLSTYFSOERe/Ml+yjiMPukQoH+Txn9p3WBGrdfbqSQ5W5R+vokTKjW1Jlc/5o8aqS5foEZNNlsYtEQpIeCLoM11Jh6QMtb7VohMyXoweSZVrckm96epPFK/LHgJi8KZfm25HQn7wW234IwqWg5p0pc9lCq+QvBw/8Xh6Td2W//+DwBtXeoArZ3D7P63Z+Nemu14wGqknW8cVp/hEl2FOW+X/qo5Ksp99FBS5wCL39rcjnVDIh1o3ba3I6JwocaA3VCjR+uIF+Axd12W4yQbwowlljQAMcd4xFKWhmekffDcKHKoQXM+cBsvJ/zVwcPG53WRZ1kMltJhQEWYrzPwQPNRbA3S9FliIrhvGemsgE256DIHfdrEuvjfmYBqO37gsdndEaxZgjHcFyorNNFmzIQSGR2IHI22dt1XExakz6YTNFFLim0P6HjDNpl578B/jplLAMBgeCCf+5g3OUikV4KghW0bD+85d3uViXOCUCRG4qhDzGl7Tu1iLj9RPXY5Qot8SJQdsbYIByLS/ZFSXK9QIXwXzElaVHQklOlYhR5DlnsOeFK8IO8+c4Wh7KMntX8vzARQwVqfDXyvc8WiP+QD3iYU/gc5J0jlI/bdWtT+paje0R7f3X5V4vjEUz3QafJngrzyzctQul01NvseBjoSl4+hkRXgrr7xAuD4CCNL3u79ToAi15ATMGmafYmi/OAiSEdZj2hhOEDbNr1/OUN48FDxddjs/icdCQ4NYrTmCMVpgP00NrwwPGGKZ0YqR/Ou1YqEajGz5jrNBzEzTxxY2f4WsSxDiJGHA5RgnwAWkdEtz3Wjf08S8YLLFe8KbM8nESUAH8TgRszg5bJX5v2zNy7NTWpuP92sI6RRAusEN83+w1CpRk0iTZJjhog3+dVaxxMQqu9nTl4eLAL3sq8HtER+rS0CuT4lcJ15AQEnMQITHbDYGKKDyCl3D6koJ2qM6f7DXQv4680HccUM+1ScAg/ewhniulPG3HkmFCG4BySs9WFwN2dXo7QTQzDr4Z5bTkXgj3svsMtrhrGX8hvfiNL/xNE63bINHq4vBKG4ZCtht9SiK+trp3uRC5XcKKPBW1YAwmOjOhsXMUzbqrlm3yKh1XbHw25vR8sInYVQz0PX/+U01od5YL9UNPWtVuBEz2IiJvrZFTC2PD+RALN57vWmSV8QK8ZSYtVtuRI0cWLkLZsqS2cNTXjMBatckYeNxI3npb4rqzWgSgFC3v/hPvhnc8CU+TAgOYNIXQahQnwvDZ1fpPihUx5luHZPCOSAWO3eUAQ4ptPdtNcEEos3oUtbxPYMORCx/YgX4qLFRFkZwrgWT55xdedBcIvbCyVTBeC3Q8nouBSt6B/71Aw7Yb2/n41mlFG/E04gRD2kxFrkohJmVUO4ukS228J8DVhoHt4RCdn7nPNC0N9T/Mi9AdI0QigEhvNzVFtUFssiY+2sX0oTJYj7jJnTjCC6Z/XwNf0/Vc/Zh3+chdGBek1z5wdXD54V29eOODwwmenttEbNTJKVmRnAIfQZ6iRLrMTdVdPUUj4SgTmZ53iMlJ19uiMGJwFcU29dbkE3Y5a+q1rVzDlXU+Md2ZQHxsYQg//f8BmtbTJnWxPej9PafXjoYfyABG42YM1qCj/c03XOWDZt57/bPMsHe2dhdrgA3YVLH7ngT0P87A5UFc3wQtkjYN71/7lDpLtU38j6r5GzEnFWn6RqcUN6KTZ+pyHeCQHMLsQxZbchuJ//Bbzk/4svJDGrP/0BusMDUGYRfqfDfpCbVvqSgiGcKQeIK1f3X6GbKqESsXsOsnU+AhbqP6XNQPUu43nv9Yhqe9zdeSJR74nzP73Qt3xp+RHh31pE/+itZFCkXfmjl5+OI5yz1isGH9t+Fj8C+AmaWEdZiuDI4KacENgo0eia9R7NXdoZGTkE9A53kVVRWXyFy2SRekKnAWp+Ws530yWjSGTb9PAfqyX1oqpJFf7SYtkJw5iGypQeWCVs1B+QKfjcc9bZpVlq5+EDQdI7/5EZSceb8i9A8Ae4d0MrQHd4Od4GayPFFIKmWlJrpEFl/5NK8O56Csz2trmf62en7E2Zd25c7S45+BqT3JQA2BqaJeSCeK7mMt4MnQo8gn4SMnz90Cqa7M5ztodgM2ott9e8YJnfGoDpyocXwNbdf+fmJfUmW5zouN5oS6VRJxeYr8emZdSIF8ULjxK7xIAHKK3tCcB9RRB/XhZNpUf/5EVKiXxO+4JQvjnmjnT7EHJfWG9QCurW1lTmkD+Z8FTDgKqiBwRd2As48Twtkl4Lpmi0u51gBbu0WcXxDw+VUnfJfHCiQCRfBcmQ9bvb/EuKTbSsEyUXJ5byauznl2K3TNggwnVfE5vTmpjSf0Rlilo4o/2UDKvc8Md71/837OMuR7CD4LFAxsZXuAdPnd3k5sXaIAL8l+5jXhscEXp7ytTqBckxm4I8HX1NjA/Xf7FbnZ+yrvr5LK/PG/lgbn/ebAb7wX1ulmzFCdV2fNJCN51P0h4m27uCp7WzeJFC8oHzaTnlA+VSQm0cFnASjNz9oWovH7uVFOjqo328UlMKLv9/4Yxkta5yKEAQHnYu8qQ2mOpkneT87cE1Sh7moMGAg/1/0f1FSUp2fgwYzxM+Kixh0+KlFYtpI9CoFej10VhnvSqdTUEpe8lvqZxj1ZUoy2TGw5OBChoe3mK7FoyhglrbjKtr1tNIyO50Fn26ABAhHj1PdPPe6VP7u9BrCAAAAAAAA=" alt="Orange Money" /><strong style="font-size:12px;">Orange Money</strong></button>
+            <button type="button" class="op-btn" data-op="Airtel Money"><img src="data:image/png;base64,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" alt="Airtel Money" /><strong style="font-size:12px;">Airtel Money</strong></button>
+            <button type="button" class="op-btn disabled" disabled><div class="vod-ic" style="width:38px;height:38px;">M</div><strong style="font-size:11.5px;">Vodacom</strong><span style="font-size:10px;color:var(--warn);font-weight:700;">Bientôt</span></button>
+            <button type="button" class="op-btn disabled" disabled><div class="vod-ic" style="width:38px;height:38px;background:rgba(168,85,247,0.14);color:#7e22ce;">A</div><strong style="font-size:11.5px;">Africell</strong><span style="font-size:10px;color:var(--warn);font-weight:700;">Bientôt</span></button>
+          </div>
+
+          <div class="field">
+            <label for="rep-phone">2. Numéro Mobile Money (RDC)</label>
+            <div class="phone-group">
+              <span class="phone-prefix">🇨🇩 +243</span>
+              <input id="rep-phone" type="tel" inputmode="numeric" maxlength="9" placeholder="820000000" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="rep-amt">3. Montant à payer</label>
+            <div class="amt-box">
+              <input id="rep-amt" type="number" inputmode="numeric" min="800" value="10000" />
+              <span class="amt-cur">FC</span>
+            </div>
+            <div class="amt-chips-row">
+              <button type="button" class="amt-quick" id="chip-5k">5 000 FC</button>
+              <button type="button" class="amt-quick active" id="chip-10k">10 000 FC</button>
+              <button type="button" class="amt-quick" id="chip-all">Tout payer</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-blue hold-btn" style="width:100%;margin-top:16px;height:50px;" id="btn-pay-now"><span class="hold-fill"></span><span class="lbl" id="pay-lbl">Maintenir pour payer</span></button>
+          <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;">Minimum 800 FC · Frais flasshpay pris en charge (0 FC client)</div>
+        </div>
+
+        <div id="rep-ok" style="display:none;text-align:center;padding:16px 4px;">
+          <div style="width:56px;height:56px;border-radius:999px;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 10px;">✓</div>
+          <h3 style="font-size:19px;font-weight:800;">Paiement confirmé</h3>
+          <p id="rep-ok-txt" style="font-size:13px;color:var(--muted);margin-top:5px;"></p>
+          <button type="button" class="btn btn-glass btn-sm" style="margin-top:12px;" id="btn-rep-again">Retour</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. REÇUS -->
+  <section id="s-history" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass">
+        <h2 style="font-size:21px;font-weight:800;margin-bottom:8px;">Historique &amp; Reçus</h2>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. PROFIL (ÉPURÉ, CONGO-KINSHASA UNIQUEMENT, 100% INTERACTIF) -->
+  <section id="s-profile" class="screen app-screen">
+    <div class="narrow">
+      <div class="prof-head">
+        <div>
+          <h2 class="prof-title">Profil</h2>
+          <div class="prof-sub">Tes informations et paramètres</div>
+        </div>
+        <button type="button" class="prof-gear" id="btn-prof-gear" aria-label="Bureau d'administration" title="Bureau d'administration">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+
+      <div class="prof-id-card">
+        <div class="prof-av-wrap">
+          <div class="prof-av" id="prof-av-letter">V</div>
+          <input type="file" id="prof-photo-in" accept="image/*" style="display:none;" />
+          <button type="button" class="prof-cam" id="btn-prof-cam" aria-label="Changer la photo">
+            <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+        </div>
+        <div>
+          <div style="font-size:17px;font-weight:800;" id="prof-disp-name">Nouveau visiteur</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:2px;" id="prof-disp-phone">RDC (+243)</div>
+          <span class="badge b-warn" id="prof-kyc-badge" style="margin-top:5px;">Identité à vérifier</span>
+        </div>
+      </div>
+
+      <div class="prof-stats">
+        <div class="prof-stat">
+          <div class="prof-stat-tag">Niveau</div>
+          <div class="prof-stat-big" id="prof-stat-lvl">Niveau 1</div>
+          <div class="prof-stat-lbl">Plafond actif</div>
+          <div class="prof-stat-sub" id="prof-stat-max">14 000 FC · 5 j</div>
+        </div>
+        <div class="prof-stat">
+          <div class="prof-stat-tag">CDF</div>
+          <div class="prof-stat-big" id="prof-stat-bal">0 FC</div>
+          <div class="prof-stat-lbl">Reste à rembourser</div>
+          <div class="prof-stat-sub">Jusqu&#39;à 1 000 000 FC</div>
+        </div>
+      </div>
+
+      <div class="field"><label for="pf-country">Pays (disponibilité exclusive)</label><input id="pf-country" type="text" value="Congo-Kinshasa (RDC)" readonly style="opacity:0.8;cursor:default;" /></div>
+      <div class="field">
+        <label for="pf-prov">Province</label>
+        <select id="pf-prov">
+          <option>Kinshasa</option><option>Haut-Katanga</option><option>Nord-Kivu</option><option>Kongo-Central</option><option>Lualaba</option><option>Sud-Kivu</option><option>Kasaï-Oriental</option><option>Tshopo</option>
+        </select>
+      </div>
+      <div class="field"><label for="pf-name">Nom complet</label><input id="pf-name" type="text" placeholder="Votre nom complet" /></div>
+      <button type="button" class="prof-btn-outline" id="btn-prof-save">Enregistrer</button>
+
+      <div class="prof-sec-lbl">Compte</div>
+      <div class="prof-list">
+        <button type="button" class="prof-row" id="row-hist">
+          <span class="prof-row-left"><span class="prof-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><div class="prof-row-title">Historique &amp; Reçus</div><div class="prof-row-sub">Vos prêts et paiements</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="prof-row" id="row-kyc">
+          <span class="prof-row-left"><span class="prof-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2"/><path d="M14 10h4"/><path d="M14 14h3"/></svg></span><span><div class="prof-row-title">Vérification d&#39;identité</div><div class="prof-row-sub">Carte d&#39;électeur ou passeport</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="prof-row" id="row-admin">
+          <span class="prof-row-left"><span class="prof-ico admin"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v6c0 5 3.8 9.4 9 10 5.2-.6 9-5 9-10V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg></span><span><div class="prof-row-title">Bureau d&#39;administration</div><div class="prof-row-sub">Clients, KYC, messages, WhatsApp &amp; règles</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+      </div>
+
+      <div class="prof-sec-lbl">Aide &amp; Informations</div>
+      <div class="prof-list">
+        <button type="button" class="prof-row" id="row-help">
+          <span class="prof-row-left"><span class="prof-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2-2.4 3.5"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg></span><span><div class="prof-row-title">Centre d&#39;aide &amp; WhatsApp</div><div class="prof-row-sub">Écrire au support depuis le site</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="prof-row" id="row-about">
+          <span class="prof-row-left"><span class="prof-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg></span><span><div class="prof-row-title">À propos de Flash Pret</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+        <button type="button" class="prof-row" id="row-priv">
+          <span class="prof-row-left"><span class="prof-ico"><svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.2 8 10 4.6-.8 8-5 8-10V6l-8-4z"/></svg></span><span><div class="prof-row-title">Politique de confidentialité</div></span></span>
+          <span class="prof-chev"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-danger-outline" style="margin-top:16px;" id="btn-prof-logout">Se déconnecter</button>
+    </div>
+  </section>
+
+  <!-- 8. BUREAU D'ADMINISTRATION (5 ONGLETS + MESSAGES SUPPORT + NUMÉRO WHATSAPP) -->
+  <section id="s-admin" class="screen app-screen">
+    <div class="narrow">
+      <div class="prof-head">
+        <div>
+          <h2 class="prof-title" style="font-size:22px;">Bureau Admin</h2>
+          <div class="prof-sub">admin@flashpret.cd · Aperçu interactif</div>
+        </div>
+        <button type="button" class="btn btn-glass btn-sm" id="btn-admin-back">← Profil</button>
+      </div>
+
+      <div class="adm-tabs" id="adm-tabs"><div class="adm-slider" id="adm-slider"></div>
+        <button type="button" class="adm-tab active" data-atab="vue">Vue</button>
+        <button type="button" class="adm-tab" data-atab="clients">Clients</button>
+        <button type="button" class="adm-tab" data-atab="kyc">KYC (<span id="adm-kyc-n">2</span>)</button>
+        <button type="button" class="adm-tab" data-atab="msgs">Support (<span id="adm-msg-n">0</span>)</button>
+        <button type="button" class="adm-tab" data-atab="regles">Règles</button>
+      </div>
+
+      <div class="adm-pane active" id="ap-vue">
+        <div class="adm-kpi-grid">
+          <div class="adm-kpi"><div class="adm-kpi-lbl">Clients inscrits</div><div class="adm-kpi-val" id="adm-kpi-clients">4</div></div>
+          <div class="adm-kpi"><div class="adm-kpi-lbl">Capital dû</div><div class="adm-kpi-val" id="adm-kpi-cap">120 000 FC</div></div>
+          <div class="adm-kpi"><div class="adm-kpi-lbl">En attente KYC</div><div class="adm-kpi-val" id="adm-kyc-count">2</div></div>
+          <div class="adm-kpi"><div class="adm-kpi-lbl">Frais Niv. 1</div><div class="adm-kpi-val">6 000 FC</div></div>
+        </div>
+        <div class="card glass" style="margin-top:12px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Règles actives</h3>
+          <div class="adm-row"><span>Pays autorisé</span><strong>Congo-Kinshasa (RDC)</strong></div>
+          <div class="adm-row"><span>Niveau 1</span><strong>14 000 FC · 5 jours (20 000 FC)</strong></div>
+          <div class="adm-row"><span>Pénalité retard</span><strong>5 % / jour · Reset après 2 j</strong></div>
+          <div class="adm-row"><span>WhatsApp Support</span><strong id="adm-wa-disp">+243 808 782 440</strong></div>
+        </div>
+        <div class="card glass" style="margin-top:12px;"><h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Demandes en attente de validation</h3><div id="adm-pending-loans"></div></div>
+        <div class="card glass" style="margin-top:12px;">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Journal d&#39;activité</h3>
+          <div id="adm-log"></div>
+        </div>
+      </div>
+
+      <div class="adm-pane" id="ap-clients">
+        <div id="adm-clients-list"></div>
+      </div>
+
+      <div class="adm-pane" id="ap-kyc">
+        <div class="card glass">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Dossiers KYC à valider</h3>
+          <div id="adm-user-kyc"></div>
+          <div id="adm-kyc-list">
+            <div class="adm-row" data-k="1"><div><strong>Junior K.</strong><div style="font-size:11.5px;color:var(--muted);">+243 812 000 112 · Carte d&#39;électeur</div></div><div style="display:flex;gap:5px;"><button type="button" class="adm-mini-btn green" data-kact="ok">Valider</button><button type="button" class="adm-mini-btn red" data-kact="no">Refuser</button></div></div>
+            <div class="adm-row" data-k="2"><div><strong>Mireille M.</strong><div style="font-size:11.5px;color:var(--muted);">+243 998 440 201 · Passeport</div></div><div style="display:flex;gap:5px;"><button type="button" class="adm-mini-btn green" data-kact="ok">Valider</button><button type="button" class="adm-mini-btn red" data-kact="no">Refuser</button></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-pane" id="ap-msgs">
+        <div class="card glass">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Messages reçus du support</h3>
+          <div id="adm-msgs-list"></div>
+        </div>
+      </div>
+
+      <div class="adm-pane" id="ap-regles">
+        <div class="card glass">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:6px;">Numéro WhatsApp Support</h3>
+          <div class="phone-group">
+            <span class="phone-prefix">🇨🇩 +243</span>
+            <input id="adm-wa-in" type="tel" inputmode="numeric" maxlength="9" value="808782440" />
+          </div>
+          <h3 style="font-size:15px;font-weight:800;margin:16px 0 4px;">Plafonds, durées &amp; taux internes</h3>
+          <p style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Visible uniquement par l&#39;admin. Les % restent masqués côté client.</p>
+          <div class="adm-lvl-grid" style="font-weight:700;font-size:11px;color:var(--muted);"><span>Plafond</span><span>Durée (j)</span><span>Taux %</span></div>
+          <div id="adm-levels-wrap"></div>
+          <button type="button" class="btn btn-blue" style="width:100%;margin-top:12px;" id="btn-adm-save">Enregistrer les réglages</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. DEMANDE EN COURS DE VÉRIFICATION -->
+  <section id="s-pending" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass" style="text-align:center;">
+        <div style="width:62px;height:62px;border-radius:999px;background:rgba(31,94,255,0.12);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 10px;">⏳</div>
+        <span class="badge b-warn">En attente de validation</span>
+        <h2 style="font-size:22px;font-weight:800;margin-top:8px;">Demande en cours de vérification</h2>
+        <p style="font-size:13px;color:var(--muted);margin-top:6px;">L&#39;argent ne part pas automatiquement : notre équipe contrôle votre dossier et votre numéro Mobile Money avant le versement.</p>
+        <div class="card" style="background:rgba(255,255,255,0.9);margin-top:14px;text-align:left;padding:12px 14px;">
+          <div class="sum-row"><span>Capital demandé</span><strong id="pend-cap">14 000 FC</strong></div>
+          <div class="sum-row"><span>Total à rembourser</span><strong id="pend-tot">20 000 FC</strong></div>
+          <div class="sum-row"><span>Durée</span><strong id="pend-dur">5 jours</strong></div>
+        </div>
+        <div style="text-align:left;margin-top:12px;">
+          <div class="tl-step"><div class="tl-dot done">✓</div><div><strong>Demande reçue</strong><div style="font-size:11.5px;color:var(--muted);">Contrat signé et enregistré.</div></div></div>
+          <div class="tl-step"><div class="tl-dot wait">2</div><div><strong>Vérification en cours</strong><div style="font-size:11.5px;color:var(--muted);">Contrôle KYC, anti-doublon et validation admin.</div></div></div>
+          <div class="tl-step"><div class="tl-dot">3</div><div><strong>Versement Mobile Money</strong><div style="font-size:11.5px;color:var(--muted);">Envoyé dès validation (Orange / Airtel Money).</div></div></div>
+        </div>
+        <button type="button" class="btn btn-blue" style="width:100%;margin-top:12px;" id="btn-pend-admin">Simuler la validation (Bureau Admin)</button>
+        <button type="button" class="btn btn-glass" style="width:100%;margin-top:8px;" id="btn-pend-home">Retour à mon espace</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. PAGE DÉDIÉE : À PROPOS DE FLASH PRET -->
+  <section id="s-about" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass">
+        <button type="button" class="btn btn-glass btn-sm" id="btn-about-back">← Retour</button>
+        <h2 style="font-size:24px;font-weight:800;margin-top:12px;">À propos de Flash Pret</h2>
+        <p class="doc-p">Flash Pret est une plateforme de microcrédit numérique conçue exclusivement pour les résidents de la République démocratique du Congo (Congo-Kinshasa), entièrement en <strong>Francs Congolais (CDF)</strong>.</p>
+        <h3 class="doc-h">Comment fonctionne l&#39;évolution des plafonds ?</h3>
+        <p class="doc-p">Chaque nouveau client commence au <strong>Niveau 1</strong> avec un premier plafond adapté à son profil (<strong>8 500 FC</strong>, <strong>11 500 FC</strong> ou <strong>14 000 FC</strong> sur 5 jours). Les remboursements effectués à temps débloquent progressivement des montants supérieurs jusqu&#39;à <strong>1 000 000 FC</strong>.</p>
+        <h3 class="doc-h">Sécurité &amp; vérification</h3>
+        <p class="doc-p">Avant tout premier versement, chaque client vérifie son identité (carte d&#39;électeur ou passeport) et active ses notifications push. Aucune somme n&#39;est envoyée sans contrôle préalable par l&#39;équipe Flash Pret.</p>
+        <h3 class="doc-h">Réseaux Mobile Money</h3>
+        <p class="doc-p">Remboursements directs via <strong>Orange Money</strong> et <strong>Airtel Money</strong>, sans frais ajoutés côté client (0 FC). Vodacom M-Pesa et Africell arriveront prochainement.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. PAGE DÉDIÉE : POLITIQUE DE CONFIDENTIALITÉ -->
+  <section id="s-privacy" class="screen app-screen">
+    <div class="narrow">
+      <div class="card glass">
+        <button type="button" class="btn btn-glass btn-sm" id="btn-priv-back">← Retour</button>
+        <h2 style="font-size:24px;font-weight:800;margin-top:12px;">Politique de confidentialité</h2>
+        <h3 class="doc-h">1. Données collectées</h3>
+        <p class="doc-p">Nous collectons uniquement les informations nécessaires à l&#39;ouverture et à la sécurisation de votre dossier : nom complet, numéro Mobile Money (+243), province, adresse e-mail, pièce d&#39;identité et selfie de vérification.</p>
+        <h3 class="doc-h">2. Prévention de la fraude</h3>
+        <p class="doc-p">Vos données servent à vérifier l&#39;unicité de votre compte, détecter les doublons ou usurpations d&#39;identité et évaluer votre éligibilité aux plafonds progressifs.</p>
+        <h3 class="doc-h">3. Protection des paiements</h3>
+        <p class="doc-p">Les clés et jetons de paiement Mobile Money restent strictement côté serveur. Aucune donnée bancaire sensible n&#39;est stockée en clair dans votre navigateur.</p>
+        <h3 class="doc-h">4. Vos droits &amp; contact</h3>
+        <p class="doc-p">Vous pouvez demander la mise à jour ou la suppression de vos informations personnelles en écrivant au support depuis <strong>Profil → Centre d&#39;aide</strong> ou à <strong>support@flashpret.cd</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM DOCK (APP ONLY) -->
+  <div class="dock" id="app-dock">
+    <div class="dock-pill"><div class="dock-slider" id="dock-slider"></div>
+      <button type="button" class="dock-btn" data-d="dashboard">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        <span>Espace</span>
+      </button>
+      <button type="button" class="dock-pay-main" id="dock-pay-big">
+        <svg viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <span>Payer</span>
+      </button>
+      <button type="button" class="dock-btn" data-d="history">
+        <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>
+        <span>Reçus</span>
+      </button>
+    </div>
+    <button type="button" class="dock-profile" id="dock-profile-btn" aria-label="Profil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+    </button>
+  </div>
+
+  <!-- MODAL -->
+  <div class="fp-modal-bg" id="fp-modal-bg" role="dialog" aria-modal="true">
+    <div class="fp-sheet">
+      <div class="fp-sheet-bar"></div>
+      <div class="fp-sheet-head">
+        <div class="fp-sheet-title" id="fp-modal-title">Titre</div>
+        <button type="button" class="fp-sheet-x" id="fp-modal-x" aria-label="Fermer">×</button>
+      </div>
+      <div id="fp-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      var USER_LEVEL = 1;
+      var LEVELS = [
+        { lvl: 1, amt: 14000, rate: 42.857142857, days: 5 },
+        { lvl: 2, amt: 35000, rate: 36, days: null },
+        { lvl: 3, amt: 75000, rate: 30, days: null },
+        { lvl: 4, amt: 150000, rate: 24, days: null },
+        { lvl: 5, amt: 400000, rate: 18, days: null },
+        { lvl: 6, amt: 1000000, rate: 12, days: null }
+      ];
+      var state = {
+        name: "Nouveau visiteur",
+        phone: "",
+        province: "Kinshasa",
+        balance: 0,
+        reqIdx: 0,
+        op: "Orange Money",
+        waNumber: "808782440",
+        kycDone: false,
+        pushDone: false,
+        accountApproved: false,
+        kycSubmission: null,
+        network: '',
+        formStartedAt: Date.now(),
+        riskScore: null,
+        rejectReason: '',
+        pasteCount: 0,
+        clientIp: '197.157.' + (Math.floor(Math.random()*90)+10) + '.' + (Math.floor(Math.random()*200)+10),
+        pendingLoan: null,
+        dueAt: null,
+        history: [],
+        supportMsgs: [],
+        clients: [
+          { name: "Samuel Stock", phone: "+243 808 782 440", level: 2, debt: 20000, kyc: "Vérifié", blocked: false },
+          { name: "Chantal B.", phone: "+243 899 120 334", level: 1, debt: 20000, kyc: "Vérifié", blocked: false },
+          { name: "Patrick L.", phone: "+243 815 442 019", level: 3, debt: 80000, kyc: "Vérifié", blocked: false },
+          { name: "Junior K.", phone: "+243 812 000 112", level: 1, debt: 0, kyc: "En attente", blocked: false }
+        ],
+        logs: ["Plafond Niveau 1 actif : 14 000 FC · 5 jours (20 000 FC total)"]
+      };
+
+      function fmt(n) { return Math.round(Number(n) || 0).toLocaleString("fr-FR") + " FC"; }
+      function el(id) { return document.getElementById(id); }
+      function on(id, ev, fn) { var n = el(id); if (n) n.addEventListener(ev, fn); }
+      function toast(msg) {
+        var t = el("toast"); if (!t) return;
+        t.textContent = msg; t.style.display = "block";
+        clearTimeout(window.__fpT);
+        window.__fpT = setTimeout(function () { t.style.display = "none"; }, 2600);
+      }
+
+      function go(id, mode) {
+        var ss = document.querySelectorAll(".screen");
+        for (var i = 0; i < ss.length; i++) ss[i].classList.remove("active");
+        var target = el("s-" + id);
+        if (target) target.classList.add("active");
+        if (id === "auth" && mode) authMode(mode);
+        var isPub = (id === "home" || id === "auth");
+        el("public-nav").style.display = isPub ? "block" : "none";
+        el("app-dock").style.display = isPub ? "none" : "flex";
+        var dbs = document.querySelectorAll(".dock-btn");
+        for (var j = 0; j < dbs.length; j++) dbs[j].classList.toggle("active", dbs[j].getAttribute("data-d") === id);
+        var pb = el("dock-profile-btn"); if (pb) pb.classList.toggle("active", id === "profile");
+        window.scrollTo(0, 0);
+        renderAll();
+      }
+
+      var isSignupMode = true;
+      function authMode(mode) {
+        isSignupMode = (mode === "signup");
+        el("at-up").style.background = isSignupMode ? "#fff" : "transparent";
+        el("at-in").style.background = !isSignupMode ? "#fff" : "transparent";
+        el("signup-extra").style.display = isSignupMode ? "block" : "none";
+        el("signup-confirm").style.display = isSignupMode ? "block" : "none";
+        el("auth-title").textContent = isSignupMode ? "Créer un compte" : "Connexion";
+        el("auth-submit").textContent = isSignupMode ? "Créer mon compte" : "Se connecter";
+      }
+
+      function updatePayBtn() {
+        var amt = Math.max(0, parseInt(el("rep-amt").value, 10) || 0);
+        var plbl = el("pay-lbl"); if (plbl) plbl.textContent = "Maintenir : " + fmt(amt) + " · " + state.op;
+      }
+
+      function detectRdcNetwork(digits) {
+        if (!/^\d{9}$/.test(digits)) return null;
+        var p = digits.slice(0, 2);
+        if (p === "81" || p === "82" || p === "83") return "Vodacom RDC";
+        if (p === "97" || p === "98" || p === "99") return "Airtel Money";
+        if (p === "84" || p === "85" || p === "89") return "Orange Money";
+        if (p === "90") return "Africell RDC";
+        return null;
+      }
+
+      function renderWizard() {
+        var sK = el("w-step-kyc"), sP = el("w-step-push"), sW = el("w-step-wait"), sC = el("w-step-ceilings");
+        if (!sK) return;
+        sK.style.display = "none"; sP.style.display = "none"; sW.style.display = "none"; sC.style.display = "none";
+        var b1 = el("wb-1"), b2 = el("wb-2"), b3 = el("wb-3");
+        b1.className = "wiz-dot" + (state.kycDone ? " done" : " cur");
+        b2.className = "wiz-dot" + (state.pushDone ? " done" : (state.kycDone ? " cur" : ""));
+        b3.className = "wiz-dot" + (state.accountApproved ? " done" : (state.kycDone && state.pushDone ? " cur" : ""));
+        var sAL = el("w-step-active-loan");
+        var wb = el("wiz-bars");
+        if (sAL) sAL.style.display = "none";
+        if (wb) wb.style.display = (state.balance > 0) ? "none" : "grid";
+        if (state.balance > 0) { if (sAL) sAL.style.display = "block"; return; }
+        if (state.pendingLoan) { if (sW) sW.style.display = "block"; return; }
+        if (!state.kycDone) sK.style.display = "block";
+        else if (!state.pushDone) sP.style.display = "block";
+        else if (!state.accountApproved) sW.style.display = "block";
+        else sC.style.display = "block";
+      }
+
+      function renderRequest() {
+        renderWizard();
+        var wrap = el("req-amts"); if (!wrap) return;
+        wrap.innerHTML = "";
+        var cardDisplayMax = [50000, 100000, 200000, 400000, 700000, 1000000];
+        for (var i = 0; i < LEVELS.length; i++) {
+          (function (idx) {
+            var item = LEVELS[idx];
+            var locked = item.lvl > USER_LEVEL;
+            var card = document.createElement("button");
+            card.type = "button";
+            card.disabled = locked;
+            card.className = "plaf-card " + (locked ? "locked" : "open");
+            card.innerHTML =
+              '<div class="plaf-ic">' + (locked ? "🔒" : "⚡") + '</div>' +
+              '<div style="font-size:17px;font-weight:800;color:var(--ink);">Plafond ' + item.lvl + '</div>' +
+              '<div class="plaf-div"></div>' +
+              '<div class="plaf-row2">' +
+                '<div><div style="font-size:11px;color:var(--muted);font-weight:600;">Montant maximal</div><div style="font-size:21px;font-weight:800;color:var(--primary);margin-top:3px;">' + fmt(cardDisplayMax[idx]) + '</div></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);font-weight:600;">Intérêt quotidien</div><div style="font-size:19px;font-weight:800;color:var(--ink);margin-top:3px;">' + (item.days ? ((item.rate / item.days).toFixed(2).replace(".", ",") + ' %/j') : 'Dégressif') + '</div></div>' +
+              '</div>' +
+              '<div class="plaf-cta">' + (locked ? "🔒 Verrouillé" : "Appliquer") + '</div>';
+            if (!locked) card.addEventListener("click", function () { state.reqIdx = idx; renderRequest(); go("loan-form"); });
+            wrap.appendChild(card);
+          })(i);
+        }
+        var cur = LEVELS[state.reqIdx];
+        var interest = Math.round(cur.amt * cur.rate / 100);
+        el("r-dur").textContent = cur.days ? cur.days + " jours" : "À confirmer";
+        el("lf-hero-amt").textContent = fmt(cur.amt);
+        el("lf-recv").textContent = fmt(cur.amt);
+        el("lf-fee").textContent = fmt(interest);
+        el("lf-cap2").textContent = fmt(cur.amt);
+        el("r-cap").textContent = fmt(cur.amt);
+        el("r-int").textContent = fmt(interest);
+        el("r-tot").textContent = fmt(cur.amt + interest);
+      }
+
+      function renderAll() {
+        el("dash-balance").textContent = fmt(state.balance);
+        el("rep-bal").textContent = fmt(state.balance);
+        el("prof-stat-bal").textContent = fmt(state.balance);
+        el("dash-name").textContent = state.name.split(" ")[0] || "Visiteur";
+        el("prof-disp-name").textContent = state.name;
+        el("prof-disp-phone").textContent = state.phone ? ("+243 " + state.phone) : "RDC (+243)";
+        var curLvl = LEVELS[USER_LEVEL - 1];
+        el("dash-lvl-line").textContent = state.accountApproved ? ("Compte validé · Jusqu'à 1 000 000 FC") : "Jusqu'à 1 000 000 FC · Validation requise";
+        el("req-lvl-badge").textContent = "Niveau " + USER_LEVEL + " débloqué" + (curLvl.days ? " · " + curLvl.days + " jours" : "");
+        el("prof-stat-lvl").textContent = "Niveau " + USER_LEVEL;
+        el("prof-stat-max").textContent = fmt(curLvl.amt) + (curLvl.days ? " · " + curLvl.days + " j" : "");
+
+        var avs = [el("dash-av"), el("prof-av-letter")];
+        for (var a = 0; a < avs.length; a++) {
+          if (avs[a] && !avs[a].style.backgroundImage) avs[a].textContent = (state.name.charAt(0) || "V").toUpperCase();
+        }
+
+        var html = "";
+        if (!state.history.length) {
+          html = '<div style="text-align:center;padding:18px 8px;font-size:13px;color:var(--muted);">Aucune opération pour l&#39;instant.<br><span style="font-size:11.5px;">Complétez votre vérification pour accéder à votre premier plafond.</span></div>';
+        } else {
+          for (var i = 0; i < state.history.length; i++) {
+            var h = state.history[i];
+            html += '<div class="act-row clickable" data-hidx="' + i + '"><div><strong>' + h.title + '</strong><div style="font-size:11.5px;color:var(--muted);">' + h.date + ' · Voir détails ›</div></div><div style="text-align:right;"><strong>' + fmt(h.amt) + '</strong><div><span class="badge ' + h.cls + '">' + h.status + '</span></div></div></div>';
+          }
+        }
+        el("dash-feed").innerHTML = html;
+        el("hist-list").innerHTML = html;
+
+        el("rep-empty").style.display = state.balance > 0 ? "none" : "block";
+        el("rep-form").style.display = state.balance > 0 ? "block" : "none";
+        if (state.balance > 0) updatePayBtn();
+        renderRequest();
+        renderAdminAll();
+      }
+
+      // === FAQ ===
+      var fqs = document.querySelectorAll(".faq-q");
+      for (var fi = 0; fi < fqs.length; fi++) {
+        fqs[fi].addEventListener("click", function () { this.parentElement.classList.toggle("open"); });
+      }
+
+      // === MODAL HELPER ===
+      function openModal(title, bodyHtml) {
+        el("fp-modal-title").textContent = title;
+        el("fp-modal-body").innerHTML = bodyHtml;
+        el("fp-modal-bg").classList.add("open");
+      }
+      function closeModal() { el("fp-modal-bg").classList.remove("open"); }
+      on("fp-modal-x", "click", closeModal);
+      on("fp-modal-bg", "click", function (e) { if (e.target === el("fp-modal-bg")) closeModal(); });
+
+      // === NAV & LANDING BUTTONS ===
+      on("btn-home", "click", function () { go("home"); });
+      on("btn-login", "click", function () { go("auth", "login"); });
+      on("cta-start", "click", function () { go("auth", "signup"); });
+      on("cta-how", "click", function () { var s = el("sec-steps"); if (s) s.scrollIntoView({ behavior: "smooth" }); });
+      on("at-up", "click", function () { authMode("signup"); });
+      on("at-in", "click", function () { authMode("login"); });
+
+      // Password strength meter
+      on("au-pass", "input", function () {
+        var v = this.value || "";
+        var bar = el("pw-meter-bar");
+        var pct = Math.min(100, v.length * 12.5);
+        bar.style.width = pct + "%";
+        bar.style.background = v.length >= 8 ? "#16a34a" : (v.length >= 5 ? "#d97706" : "#dc2626");
+      });
+
+      on("auth-submit", "click", function () {
+        var email = (el("au-email").value || "").trim();
+        var pass = el("au-pass").value || "";
+        if (isSignupMode) {
+          var nm = (el("au-name").value || "").trim();
+          var ph = (el("au-phone").value || "").replace(/\D/g, "");
+          var net = detectRdcNetwork(ph); var validPh = !!net;
+          var ni = el("au-net-info"); if (ni) { ni.style.display = "inline-flex"; ni.className = "net-pill " + (validPh ? "net-ok" : "net-bad"); ni.textContent = validPh ? ("✓ Réseau détecté : " + net) : "✕ Numéro RDC invalide (81-85, 89, 90, 97-99)"; }
+          if (!nm) return toast("Entrez votre nom complet.");
+          if (!validPh) return toast("Numéro RDC (+243) invalide.");
+          if (pass.length < 8) return toast("Mot de passe : minimum 8 caractères.");
+          if (pass !== el("au-pass2").value) return toast("Les mots de passe ne correspondent pas.");
+          if (!el("au-rdc-ok").checked) return toast("Confirmez votre résidence en RDC.");
+          state.name = nm; state.phone = ph; state.province = el("au-prov").value; state.network = net || 'RDC';
+          el("pf-name").value = nm; el("pf-prov").value = state.province;
+          toast("Compte RDC créé !");
+          go("dashboard");
+        } else {
+          if (!email || !pass) return toast("Entrez votre e-mail et mot de passe.");
+          if (email.toLowerCase() === "admin@flashpret.cd") {
+            toast("Connecté au Bureau Admin !");
+            return go("admin");
+          }
+          toast("Connecté !");
+          go("dashboard");
+        }
+      });
+      on("btn-auth-admin", "click", function () { toast("Connecté au Bureau Admin !"); go("admin"); });
+
+      // === DASHBOARD & DOCK ===
+      on("d-ask", "click", function () { go("demande"); });
+      on("d-repay", "click", function () { go("repay"); });
+      on("btn-rep-go-ask", "click", function () { go("demande"); });
+      on("dock-pay-big", "click", function () { go("repay"); });
+      on("dock-profile-btn", "click", function () { go("profile"); });
+      var dbs = document.querySelectorAll(".dock-btn");
+      for (var k = 0; k < dbs.length; k++) dbs[k].addEventListener("click", function () { go(this.getAttribute("data-d")); });
+
+      // === SIGNATURE PAD ===
+      var sig = el("sig-canvas"), sctx = sig ? sig.getContext("2d") : null, drawing = false;
+      function sPos(e) {
+        var r = sig.getBoundingClientRect();
+        var p = e.touches ? e.touches[0] : e;
+        return { x: (p.clientX - r.left) * (sig.width / r.width), y: (p.clientY - r.top) * (sig.height / r.height) };
+      }
+      if (sig && sctx) {
+        sig.addEventListener("pointerdown", function (e) { drawing = true; var p = sPos(e); sctx.beginPath(); sctx.moveTo(p.x, p.y); });
+        sig.addEventListener("pointermove", function (e) { if (!drawing) return; var p = sPos(e); sctx.lineWidth = 2.6; sctx.lineCap = "round"; sctx.strokeStyle = "#0f172a"; sctx.lineTo(p.x, p.y); sctx.stroke(); });
+        window.addEventListener("pointerup", function () { drawing = false; });
+      }
+      on("btn-clear-sig", "click", function () { if (sctx) sctx.clearRect(0, 0, sig.width, sig.height); });
+
+      on("btn-submit-loan", "click", function () {
+        if (!state.kycDone) return toast("Étape 1 requise : vérifiez d'abord votre identité (KYC).");
+        if (!state.pushDone) return toast("Étape 2 requise : activez les notifications push.");
+        if (!el("c-ok").checked) return toast("Acceptez le contrat de prêt.");
+        if ((el("ok-word").value || "").trim().toUpperCase() !== "OK") return toast("Écrivez OK pour confirmer.");
+        var cur = LEVELS[state.reqIdx];
+        var total = cur.amt + Math.round(cur.amt * cur.rate / 100);
+        state.pendingLoan = { amt: cur.amt, total: total, days: cur.days || 5, status: "en_attente" };
+        state.history.unshift({ title: "Demande en vérification", date: "Aujourd&#39;hui", amt: total, status: "En attente", cls: "b-warn" });
+        state.logs.unshift("Demande à valider : " + fmt(cur.amt) + " (" + state.name + ")");
+        el("pend-cap").textContent = fmt(cur.amt);
+        el("pend-tot").textContent = fmt(total);
+        el("pend-dur").textContent = (cur.days || 5) + " jours";
+        toast("Demande envoyée en vérification !");
+        go("pending");
+      });
+
+      // === PAYER / REMBOURSER ===
+      on("op-grid", "click", function (e) {
+        var btn = e.target.closest(".op-btn:not(.disabled)");
+        if (!btn) return;
+        var all = document.querySelectorAll("#op-grid .op-btn");
+        for (var i = 0; i < all.length; i++) all[i].classList.remove("active");
+        btn.classList.add("active");
+        state.op = btn.getAttribute("data-op");
+        updatePayBtn();
+      });
+      function setChip(activeId, val) {
+        var cs = ["chip-5k", "chip-10k", "chip-all"];
+        for (var i = 0; i < cs.length; i++) el(cs[i]).classList.toggle("active", cs[i] === activeId);
+        el("rep-amt").value = val;
+        updatePayBtn();
+      }
+      on("chip-5k", "click", function () { setChip("chip-5k", 5000); });
+      on("chip-10k", "click", function () { setChip("chip-10k", 10000); });
+      on("chip-all", "click", function () { setChip("chip-all", state.balance); });
+      on("rep-amt", "input", updatePayBtn);
+
+      on("btn-pay-now", "click", function () {
+        var amt = Math.round(parseFloat(el("rep-amt").value) || 0);
+        if (amt < 800) return toast("Minimum 800 FC.");
+        var prev = state.balance;
+        state.balance = Math.max(0, state.balance - amt);
+        state.history.unshift({ title: "Paiement (" + state.op + ")", date: "Aujourd&#39;hui", amt: amt, status: "Confirmé", cls: "b-green" });
+        state.logs.unshift("Paiement reçu : " + fmt(amt) + " via " + state.op);
+        if (prev > 0 && state.balance === 0 && USER_LEVEL < 6) {
+          USER_LEVEL += 1;
+          toast("Prêt soldé ! Niveau " + USER_LEVEL + " débloqué.");
+        }
+        el("rep-form").style.display = "none";
+        el("rep-ok").style.display = "block";
+        el("rep-ok-txt").textContent = fmt(amt) + " envoyés via " + state.op + " · 0 FC de frais client.";
+        renderAll();
+      });
+      on("btn-rep-again", "click", function () { el("rep-ok").style.display = "none"; renderAll(); });
+
+      // === PROFIL (100% INTERACTIF, SANS PIN/FACE ID) ===
+      on("btn-prof-gear", "click", function () { go("admin"); });
+      on("row-admin", "click", function () { go("admin"); });
+      on("btn-admin-back", "click", function () { go("profile"); });
+      on("row-hist", "click", function () { go("history"); });
+      on("btn-prof-logout", "click", function () { go("home"); toast("Déconnecté."); });
+
+      on("btn-prof-cam", "click", function () { el("prof-photo-in").click(); });
+      on("prof-photo-in", "change", function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        var url = URL.createObjectURL(f);
+        var avs = [el("prof-av-letter"), el("dash-av")];
+        for (var i = 0; i < avs.length; i++) {
+          avs[i].style.backgroundImage = "url('" + url + "')";
+          avs[i].textContent = "";
+        }
+        toast("Photo mise à jour !");
+      });
+      on("btn-prof-save", "click", function () {
+        var nm = (el("pf-name").value || "").trim();
+        if (nm) state.name = nm;
+        state.province = el("pf-prov").value;
+        renderAll();
+        toast("Profil enregistré !");
+      });
+
+      on("row-kyc", "click", function () {
+        openModal("Vérification d'identité",
+          '<div class="field"><label>Type de pièce</label><select><option>Carte d&#39;électeur</option><option>Passeport</option></select></div>' +
+          '<div class="field"><label>Photo de la pièce</label><input type="file" accept="image/*" /></div>' +
+          '<div class="field"><label>Selfie avec la pièce</label><input type="file" accept="image/*" /></div>' +
+          '<button type="button" class="btn btn-blue" style="width:100%;margin-top:12px;" id="m-kyc-send">Envoyer le dossier</button>'
+        );
+        on("m-kyc-send", "click", function () {
+          var elapsedSec = Math.max(1, Math.round((Date.now() - state.formStartedAt) / 1000));
+        var reasons = [];
+        var score = 0;
+        var seenIps = [];
+        try { seenIps = JSON.parse(localStorage.getItem("fp_seen_ips") || "[]"); } catch (e) {}
+        if (seenIps.indexOf(state.clientIp) !== -1) { score += 65; reasons.push("Même adresse IP déjà utilisée (" + state.clientIp + ")"); }
+        else { seenIps.push(state.clientIp); try { localStorage.setItem("fp_seen_ips", JSON.stringify(seenIps)); } catch (e) {} }
+        if (elapsedSec < 10) { score += 30; reasons.push("Soumission trop rapide (" + elapsedSec + " s)"); }
+        if (state.pasteCount >= 3) { score += 20; reasons.push("Multiples copier-coller détectés (" + state.pasteCount + ")"); }
+        var emailVal = (el("au-email") ? el("au-email").value : "").toLowerCase();
+        if (/(mailinator|yopmail|tempmail|guerrillamail)/.test(emailVal)) { score += 45; reasons.push("E-mail jetable détecté"); }
+        if (!docFile || !selFile) { score += 15; reasons.push("Pièce ou selfie non joint dans l&#39;aperçu"); }
+        score = Math.min(100, score);
+        var lvl = score >= 60 ? "Risque élevé" : (score >= 30 ? "À vérifier" : "Fiable");
+        var cls = score >= 60 ? "b-bad" : (score >= 30 ? "b-warn" : "b-green");
+        state.riskScore = { score: score, sec: elapsedSec, level: lvl, cls: cls, reasons: reasons, ip: state.clientIp };
+        state.kycDone = true; var b = el("prof-kyc-badge"); b.textContent = "KYC soumis"; b.className = "badge b-green"; 
+          state.logs.unshift("Nouveau dossier KYC soumis par " + state.name);
+          closeModal(); toast("Dossier KYC envoyé !");
+        });
+      });
+
+      on("row-help", "click", function () {
+        openModal("Centre d'aide & Support",
+          '<div class="field"><label>Envoyer un message depuis le site</label><textarea id="m-sup-txt" placeholder="Expliquez votre souci ou question..."></textarea></div>' +
+          '<button type="button" class="btn btn-blue" style="width:100%;margin-top:10px;" id="m-sup-send">Envoyer au support</button>' +
+          '<div style="text-align:center;font-size:12px;color:var(--muted);margin:12px 0;">ou</div>' +
+          '<a class="btn btn-glass" href="https://wa.me/243' + state.waNumber + '" target="_blank" rel="noopener" style="width:100%;">WhatsApp (+243 ' + state.waNumber + ')</a>'
+        );
+        on("m-sup-send", "click", function () {
+          var txt = (el("m-sup-txt").value || "").trim();
+          if (!txt) return toast("Écrivez un message.");
+          state.supportMsgs.unshift({ from: state.name, phone: state.phone ? "+243 " + state.phone : "RDC", msg: txt, time: "À l&#39;instant" });
+          state.logs.unshift("Message support reçu de " + state.name);
+          renderAdminAll();
+          closeModal();
+          toast("Message envoyé au Bureau Admin !");
+        });
+      });
+
+      on("row-about", "click", function () { go("about"); });
+      on("row-priv", "click", function () { go("privacy"); });
+
+      // === BUREAU ADMIN ===
+      function renderAdminAll() {
+        el("adm-kpi-clients").textContent = String(state.clients.length);
+        var totDebt = state.clients.reduce(function (s, c) { return s + c.debt; }, 0);
+        el("adm-kpi-cap").textContent = fmt(totDebt);
+        el("adm-wa-disp").textContent = "+243 " + state.waNumber;
+        el("adm-msg-n").textContent = String(state.supportMsgs.length);
+
+        var kCount = document.querySelectorAll("#adm-kyc-list .adm-row").length;
+        el("adm-kyc-n").textContent = String(kCount);
+        el("adm-kyc-count").textContent = String(kCount);
+
+        el("adm-log").innerHTML = state.logs.slice(0, 6).map(function (t) { return '<div class="adm-row"><span>' + t + '</span></div>'; }).join("");
+
+        el("adm-clients-list").innerHTML = state.clients.map(function (c, i) {
+          return '<div class="card glass" style="margin-bottom:9px;padding:12px 14px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<div><strong>' + c.name + '</strong><div style="font-size:11.5px;color:var(--muted);">' + c.phone + ' · Niv. ' + c.level + ' · Dû ' + fmt(c.debt) + '</div></div>' +
+              '<span class="badge ' + (c.blocked ? 'b-bad' : 'b-green') + '">' + (c.blocked ? 'Bloqué' : c.kyc) + '</span>' +
+            '</div>' +
+            '<div class="adm-chip-row">' +
+              '<button type="button" class="adm-mini-btn blue" data-cact="up" data-ci="' + i + '">+ Niv</button>' +
+              '<button type="button" class="adm-mini-btn" data-cact="dn" data-ci="' + i + '">- Niv</button>' +
+              '<button type="button" class="adm-mini-btn" data-cact="rs" data-ci="' + i + '">Reset Niv.1</button>' +
+              '<button type="button" class="adm-mini-btn ' + (c.blocked ? 'green' : 'red') + '" data-cact="bk" data-ci="' + i + '">' + (c.blocked ? 'Débloquer' : 'Bloquer') + '</button>' +
+            '</div></div>';
+        }).join("");
+
+        el("adm-msgs-list").innerHTML = state.supportMsgs.length
+          ? state.supportMsgs.map(function (m) {
+              return '<div class="adm-row msg-row clickable" data-midx="' + arguments[1] + '" style="flex-direction:column;align-items:flex-start;"><strong>' + m.from + ' · ' + m.phone + '</strong><div style="font-size:12.5px;color:var(--muted);margin-top:2px;">' + m.msg + '</div><span style="font-size:11px;color:var(--primary);font-weight:700;margin-top:3px;">Voir &amp; répondre ›</span></div>';
+            }).join("")
+          : '<div style="font-size:13px;color:var(--muted);padding:8px 0;">Aucun message reçu pour le moment. Envoyez un test depuis Profil → Centre d&#39;aide !</div>';
+
+        var lw = el("adm-levels-wrap");
+        lw.innerHTML = LEVELS.map(function (l, i) {
+          return '<div class="adm-lvl-grid"><strong>Niv. ' + l.lvl + ' · ' + fmt(l.amt) + '</strong>' +
+            '<input class="adm-mini-in" type="number" min="1" data-ad="' + i + '" placeholder="À conf." value="' + (l.days || "") + '" />' +
+            '<input class="adm-mini-in" type="number" step="0.01" data-ar="' + i + '" value="' + Number(l.rate).toFixed(2) + '" /></div>';
+        }).join("");
+      }
+
+      on("adm-tabs", "click", function (e) {
+        var b = e.target.closest("button[data-atab]"); if (!b) return;
+        var t = b.getAttribute("data-atab");
+        var bs = document.querySelectorAll("#adm-tabs .adm-tab");
+        for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i] === b);
+        var ps = document.querySelectorAll(".adm-pane");
+        for (var j = 0; j < ps.length; j++) ps[j].classList.toggle("active", ps[j].id === "ap-" + t);
+      });
+      on("adm-clients-list", "click", function (e) {
+        var b = e.target.closest("button[data-cact]"); if (!b) return;
+        var c = state.clients[parseInt(b.getAttribute("data-ci"), 10)]; if (!c) return;
+        var a = b.getAttribute("data-cact");
+        if (a === "up") c.level = Math.min(6, c.level + 1);
+        else if (a === "dn") c.level = Math.max(1, c.level - 1);
+        else if (a === "rs") c.level = 1;
+        else if (a === "bk") c.blocked = !c.blocked;
+        renderAdminAll(); toast("Client mis à jour !");
+      });
+      on("adm-kyc-list", "click", function (e) {
+        var b = e.target.closest("button[data-kact]"); if (!b) return;
+        b.closest(".adm-row").remove();
+        state.logs.unshift("Dossier KYC " + (b.getAttribute("data-kact") === "ok" ? "validé" : "refusé"));
+        renderAdminAll(); toast("Dossier KYC traité !");
+      });
+      on("btn-adm-save", "click", function () {
+        var wa = (el("adm-wa-in").value || "").replace(/\D/g, "");
+        if (wa.length >= 9) state.waNumber = wa.slice(-9);
+        var ds = document.querySelectorAll("[data-ad]");
+        for (var i = 0; i < ds.length; i++) { var v = parseInt(ds[i].value, 10); LEVELS[i].days = (!isNaN(v) && v > 0) ? v : null; }
+        var rs = document.querySelectorAll("[data-ar]");
+        for (var j = 0; j < rs.length; j++) { var r = parseFloat(rs[j].value); if (!isNaN(r) && r >= 0) LEVELS[j].rate = r; }
+        renderAll(); toast("Réglages enregistrés !");
+      });
+
+      renderAll();
+    
+      // === 3D IPHONE SLIDES ===
+      (function () {
+        var sls = document.querySelectorAll("#ip-vp .ip-sl");
+        var dts = document.querySelectorAll("#ip-dots i");
+        if (!sls.length) return;
+        var cur = 0;
+        setInterval(function () {
+          sls[cur].classList.remove("active"); dts[cur].classList.remove("active");
+          cur = (cur + 1) % sls.length;
+          sls[cur].classList.add("active"); dts[cur].classList.add("active");
+        }, 3000);
+      })();
+
+      // === DEDICATED ABOUT & PRIVACY PAGES ===
+      on("foot-about", "click", function () { go("about"); });
+      on("foot-priv", "click", function () { go("privacy"); });
+      on("btn-about-back", "click", function () { go(state.phone ? "profile" : "home"); });
+      on("btn-priv-back", "click", function () { go(state.phone ? "profile" : "home"); });
+
+      // === PRE-LOAN GATE (KYC + PUSH ANDROID / iOS) ===
+      on("au-phone", "input", function () {
+        var digits = (this.value || "").replace(/\D/g, "").slice(0, 9);
+        this.value = digits;
+        var ni = el("au-net-info"); if (!ni) return;
+        if (digits.length < 2) { ni.style.display = "none"; return; }
+        var net = detectRdcNetwork(digits.length === 9 ? digits : digits.padEnd(9, "0"));
+        if (net) {
+          ni.style.display = "inline-flex"; ni.className = "net-pill net-ok";
+          ni.textContent = "✓ " + net + (digits.length === 9 ? " · Valide" : " · " + digits.length + "/9");
+        } else {
+          ni.style.display = "inline-flex"; ni.className = "net-pill net-bad";
+          ni.textContent = "✕ Préfixe non reconnu en RDC";
+        }
+      });
+
+      on("btn-w-kyc-next", "click", function () {
+        var docFile = el("w-kyc-doc").files && el("w-kyc-doc").files[0];
+        var selFile = el("w-kyc-selfie").files && el("w-kyc-selfie").files[0];
+        state.kycSubmission = {
+          name: state.name,
+          phone: state.phone ? ("+243 " + state.phone) : "Non renseigné",
+          network: state.network || "RDC",
+          province: state.province,
+          docType: el("w-kyc-type").value,
+          docUrl: docFile ? URL.createObjectURL(docFile) : "",
+          selfieUrl: selFile ? URL.createObjectURL(selFile) : "",
+          status: "En attente"
+        };
+        state.kycDone = true;
+        var b = el("prof-kyc-badge"); if (b) { b.textContent = "KYC envoyé"; b.className = "badge b-warn"; }
+        state.logs.unshift("Dossier KYC complet envoyé par " + state.name);
+        toast("Pièces envoyées ! Activez maintenant les notifications.");
+        renderAll();
+      });
+      on("btn-w-push-next", "click", function () {
+        state.pushDone = true;
+        state.logs.unshift("Notifications push activées par " + state.name);
+        toast("Dossier transmis pour validation !");
+        renderWizard();
+      });
+      on("btn-w-open-admin", "click", function () { go("admin"); });
+      on("btn-w-sim-approve", "click", function () {
+        state.accountApproved = true;
+        var b = el("prof-kyc-badge"); if (b) { b.textContent = "Compte approuvé"; b.className = "badge b-green"; }
+        state.logs.unshift("Compte approuvé (e-mail & push envoyés) : " + state.name);
+        toast("Compte approuvé ! E-mail & notification push envoyés.");
+        renderAll();
+      });
+      var osBtns = document.querySelectorAll(".os-tab");
+      for (var oi = 0; oi < osBtns.length; oi++) {
+        osBtns[oi].addEventListener("click", function () {
+          for (var j = 0; j < osBtns.length; j++) osBtns[j].classList.toggle("active", osBtns[j] === this);
+          var isIos = this.getAttribute("data-os") === "ios";
+          el("os-guide").innerHTML = isIos
+            ? 'Sur iPhone (Safari) : appuyez sur <strong>Partager</strong> → <strong>Sur l&#39;écran d&#39;accueil</strong>, ouvrez Flash Pret depuis l&#39;icône puis appuyez sur <strong>Activer</strong>.'
+            : 'Sur Android : appuyez sur <strong>Activer</strong> puis choisissez <strong>Autoriser</strong> dans Chrome.';
+        });
+      }
+
+      // === PENDING SCREEN & ADMIN APPROVAL ===
+      on("btn-pend-admin", "click", function () { go("admin"); });
+      on("btn-pend-home", "click", function () { go("dashboard"); });
+      var origRenderAdmin = renderAdminAll;
+      renderAdminAll = function () {
+        origRenderAdmin();
+        var pl = el("adm-pending-loans");
+        if (!pl) return;
+        if (!state.pendingLoan && !state.accountApproved && state.kycDone && state.pushDone) {
+          pl.innerHTML = '<div class="adm-row"><div><strong>' + state.name + ' · Dossier complet</strong><div style="font-size:11px;color:var(--muted);">KYC + Notifications activées</div></div><button type="button" class="adm-mini-btn green" id="adm-approve-acct">Approuver le compte</button></div>';
+          on("adm-approve-acct", "click", function () { state.accountApproved = true; var b = el("prof-kyc-badge"); if (b) { b.textContent = "Compte approuvé"; b.className = "badge b-green"; } toast("Compte approuvé ! E-mail & push envoyés."); renderAll(); });
+          return;
+        }
+        if (!state.pendingLoan) {
+          pl.innerHTML = '<div style="font-size:12.5px;color:var(--muted);padding:4px 0;">Aucune demande en attente.</div>';
+          return;
+        }
+        var l = state.pendingLoan;
+        pl.innerHTML = '<div class="adm-row"><div><strong>' + state.name + ' · ' + fmt(l.amt) + '</strong><div style="font-size:11px;color:var(--muted);">' + l.days + ' jours · Total ' + fmt(l.total) + '</div></div>' +
+          '<button type="button" class="adm-mini-btn green" id="adm-approve-btn">Approuver &amp; Verser</button></div>';
+        on("adm-approve-btn", "click", function () {
+          state.balance = l.total;
+          state.pendingLoan = null;
+          state.history.unshift({ title: "Prêt approuvé (" + l.days + " j)", date: "Aujourd&#39;hui", amt: l.total, status: "À rembourser", cls: "b-blue" });
+          state.logs.unshift("Prêt approuvé & versé : " + fmt(l.amt));
+          el("rep-amt").value = l.total;
+          toast("Prêt approuvé ! Remboursement débloqué.");
+          renderAll();
+        });
+      };
+      renderAdminAll();
+
+    
+      on("btn-lf-back", "click", function () { go("demande"); });
+
+      var prevRenderAdmin2 = renderAdminAll;
+      renderAdminAll = function () {
+        prevRenderAdmin2();
+        var box = el("adm-user-kyc");
+        if (!box) return;
+        if (!state.kycSubmission) {
+          box.innerHTML = "";
+          return;
+        }
+        var k = state.kycSubmission;
+        var docPrev = k.docUrl ? '<div class="kyc-thumb"><img src="' + k.docUrl + '" alt="Pièce" /></div>' : '<div class="kyc-thumb">Pièce jointe</div>';
+        var selPrev = k.selfieUrl ? '<div class="kyc-thumb"><img src="' + k.selfieUrl + '" alt="Selfie" /></div>' : '<div class="kyc-thumb">Selfie joint</div>';
+        box.innerHTML =
+          '<div class="card glass" style="margin-bottom:10px;padding:12px 14px;border:1.5px solid rgba(31,94,255,0.28);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<div><strong>' + k.name + '</strong><div style="font-size:11.5px;color:var(--muted);">' + k.phone + ' · ' + k.network + ' · ' + k.province + '</div></div>' +
+              '<span class="badge ' + (k.status === "Approuvé" ? "b-green" : (k.status === "Refusé" ? "b-bad" : "b-warn")) + '">' + k.status + '</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Document : <strong>' + k.docType + '</strong> · Notifications : <strong>' + (state.pushDone ? "Actives" : "Non activées") + '</strong></div>' +
+            (state.riskScore ? (
+              '<div style="margin-top:8px;padding:9px 11px;border-radius:12px;background:rgba(15,23,42,0.04);">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;">' +
+                  '<span>Score anti-fraude : ' + state.riskScore.score + '/100</span>' +
+                  '<span class="badge ' + state.riskScore.cls + '">' + state.riskScore.level + '</span>' +
+                '</div>' +
+                '<div class="risk-meter"><i style="width:' + Math.max(8, state.riskScore.score) + '%;background:' + (state.riskScore.score >= 60 ? "#dc2626" : (state.riskScore.score >= 30 ? "#d97706" : "#16a34a")) + ';"></i></div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-top:5px;">IP : <strong>' + state.riskScore.ip + '</strong> · Temps : <strong>' + state.riskScore.sec + ' s</strong></div>' +
+                (state.riskScore.reasons.length ? '<div style="font-size:11px;color:#991b1b;margin-top:4px;">• ' + state.riskScore.reasons.join('<br>• ') + '</div>' : '<div style="font-size:11px;color:#15803d;margin-top:4px;">Aucun signal suspect détecté.</div>') +
+              '</div>'
+            ) : '') +
+            '<div class="kyc-imgs">' + docPrev + selPrev + '</div>' +
+            (k.status === "En attente"
+              ? '<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" class="adm-mini-btn green" style="flex:1;padding:8px;" id="adm-ukyc-ok">Approuver le compte</button><button type="button" class="adm-mini-btn red" style="flex:1;padding:8px;" id="adm-ukyc-no">Refuser</button></div>'
+              : '') +
+          '</div>';
+        on("adm-ukyc-ok", "click", function () {
+          state.kycSubmission.status = "Approuvé";
+          state.accountApproved = true;
+          var b = el("prof-kyc-badge"); if (b) { b.textContent = "Compte approuvé"; b.className = "badge b-green"; }
+          state.logs.unshift("Compte approuvé (e-mail & push envoyés) : " + k.name);
+          toast("Compte approuvé ! E-mail & push envoyés au client.");
+          renderAll();
+        });
+        on("adm-ukyc-no", "click", function () {
+          openModal("Motif du refus",
+            '<div class="field"><label for="rej-preset">Choisir une raison</label><select id="rej-preset">' +
+              '<option value="Multi-compte / même adresse IP détectée">Multi-compte / même adresse IP détectée</option>' +
+              '<option value="Document illisible ou incomplet">Document illisible ou incomplet</option>' +
+              '<option value="Selfie ne correspondant pas à la pièce">Selfie ne correspondant pas à la pièce</option>' +
+              '<option value="Informations incohérentes / suspectes">Informations incohérentes / suspectes</option>' +
+            '</select></div>' +
+            '<div class="field"><label for="rej-custom">Précision (optionnel)</label><textarea id="rej-custom" placeholder="Expliquez brièvement au client..."></textarea></div>' +
+            '<button type="button" class="btn-danger-outline" style="margin-top:12px;" id="btn-rej-confirm">Confirmer le refus</button>'
+          );
+          on("btn-rej-confirm", "click", function () {
+            var reason = (el("rej-custom").value || "").trim() || el("rej-preset").value;
+            state.rejectReason = reason;
+            state.kycSubmission.status = "Refusé";
+            state.kycDone = false;
+            var b = el("prof-kyc-badge"); if (b) { b.textContent = "Refusé"; b.className = "badge b-bad"; }
+            var rb = el("kyc-reject-banner"); if (rb) { rb.style.display = "block"; rb.innerHTML = "<strong>Dossier refusé :</strong> " + reason; }
+            state.logs.unshift("Refus KYC (" + k.name + ") : " + reason);
+            closeModal();
+            toast("Refus enregistré avec motif !");
+            renderAll();
+          });
+        });
+      };
+      renderAdminAll();
+
+    
+      // === INSTALLER L'APPLICATION (PWA ANDROID & iOS) ===
+      var deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+      on("btn-install-app", "click", function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+          return;
+        }
+        var isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        openModal("Installer Flash Pret",
+          '<div class="os-tabs"><button type="button" class="os-tab ' + (!isIos ? "active" : "") + '" id="ins-and">Android</button><button type="button" class="os-tab ' + (isIos ? "active" : "") + '" id="ins-ios">iPhone (iOS)</button></div>' +
+          '<div id="ins-guide" style="font-size:13px;color:var(--muted);line-height:1.55;margin-top:8px;">' +
+          (isIos
+            ? 'Sur iPhone (Safari) : appuyez sur le bouton <strong>Partager</strong> en bas, puis choisissez <strong>Sur l&#39;écran d&#39;accueil</strong>.'
+            : 'Sur Android (Chrome) : appuyez sur les <strong>3 points ⋮</strong> en haut à droite, puis choisissez <strong>Installer l&#39;application</strong> ou <strong>Ajouter à l&#39;écran d&#39;accueil</strong>.') +
+          '</div>' +
+          '<button type="button" class="btn btn-blue" style="width:100%;margin-top:14px;" id="ins-ok">Compris</button>'
+        );
+        on("ins-and", "click", function () {
+          el("ins-and").classList.add("active"); el("ins-ios").classList.remove("active");
+          el("ins-guide").innerHTML = 'Sur Android (Chrome) : appuyez sur les <strong>3 points ⋮</strong> en haut à droite, puis choisissez <strong>Installer l&#39;application</strong> ou <strong>Ajouter à l&#39;écran d&#39;accueil</strong>.';
+        });
+        on("ins-ios", "click", function () {
+          el("ins-ios").classList.add("active"); el("ins-and").classList.remove("active");
+          el("ins-guide").innerHTML = 'Sur iPhone (Safari) : appuyez sur le bouton <strong>Partager</strong> en bas, puis choisissez <strong>Sur l&#39;écran d&#39;accueil</strong>.';
+        });
+        on("ins-ok", "click", closeModal);
+      });
+
+    
+      document.addEventListener("paste", function () { state.pasteCount = (state.pasteCount || 0) + 1; });
+
+    
+      // === MOTION PACK: SLIDING TABS, MAGNETIC CTA, VELOCITY TILT, HOLD-TO-PAY, MORPH SUBMIT ===
+      // #4 Onglet glissant sur le Bureau Admin
+      function moveAdmSlider(activeBtn) {
+        var sl = el("adm-slider"), wrap = el("adm-tabs");
+        if (!sl || !wrap || !activeBtn) return;
+        sl.style.width = activeBtn.offsetWidth + "px";
+        sl.style.transform = "translateX(" + (activeBtn.offsetLeft - 4) + "px)";
+      }
+      on("adm-tabs", "click", function (e) {
+        var b = e.target.closest("button[data-atab]");
+        if (b) setTimeout(function () { moveAdmSlider(b); }, 10);
+      });
+      var origGo = go;
+      go = function (id, mode) {
+        origGo(id, mode);
+        if (id === "admin") {
+          setTimeout(function () {
+            moveAdmSlider(document.querySelector("#adm-tabs .adm-tab.active"));
+          }, 40);
+        }
+      };
+
+      // #3 Bouton magnétique sur ordinateur
+      document.querySelectorAll(".mag-btn").forEach(function (btn) {
+        btn.addEventListener("pointermove", function (e) {
+          if (e.pointerType !== "mouse") return;
+          var r = btn.getBoundingClientRect();
+          var dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+          var dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+          btn.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        btn.addEventListener("pointerleave", function () { btn.style.transform = "translate3d(0,0,0)"; });
+      });
+
+      // #9 Inclinaison selon la vitesse sur le carrousel des plafonds
+      var plafTrack = el("req-amts");
+      if (plafTrack) {
+        var lastX = 0, tiltTimer = null;
+        plafTrack.addEventListener("scroll", function () {
+          var v = plafTrack.scrollLeft - lastX;
+          lastX = plafTrack.scrollLeft;
+          var deg = Math.max(-7, Math.min(7, v * 0.22));
+          var cards = plafTrack.querySelectorAll(".plaf-card");
+          for (var i = 0; i < cards.length; i++) {
+            cards[i].style.transform = "skewX(" + (-deg).toFixed(2) + "deg)";
+          }
+          clearTimeout(tiltTimer);
+          tiltTimer = setTimeout(function () {
+            for (var j = 0; j < cards.length; j++) cards[j].style.transform = "skewX(0deg)";
+          }, 120);
+        }, { passive: true });
+      }
+
+      // #2 Maintenir pour confirmer (sur Payer)
+      var payBtn = el("btn-pay-now"), holdT = null;
+      if (payBtn) {
+        payBtn.addEventListener("pointerdown", function () {
+          payBtn.classList.add("holding");
+          clearTimeout(holdT);
+          holdT = setTimeout(function () {
+            payBtn.classList.remove("holding");
+            payBtn.click();
+          }, 760);
+        });
+        ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+          payBtn.addEventListener(ev, function () {
+            payBtn.classList.remove("holding");
+            clearTimeout(holdT);
+          });
+        });
+      }
+
+    
+      // === SLIDING PILL ON BOTTOM DOCK ===
+      function moveDockSlider(screenId) {
+        var sl = el("dock-slider");
+        if (!sl) return;
+        var target = null;
+        if (screenId === "dashboard") target = document.querySelector('.dock-btn[data-d="dashboard"]');
+        else if (screenId === "repay") target = el("dock-pay-big");
+        else if (screenId === "history") target = document.querySelector('.dock-btn[data-d="history"]');
+        if (!target) { sl.style.opacity = "0"; return; }
+        sl.style.opacity = (screenId === "repay") ? "0" : "1";
+        sl.style.width = target.offsetWidth + "px";
+        sl.style.transform = "translateX(" + (target.offsetLeft - 6) + "px)";
+      }
+      var _goBeforeDock = go;
+      go = function (id, mode) {
+        _goBeforeDock(id, mode);
+        setTimeout(function () { moveDockSlider(id); }, 25);
+      };
+      on("btn-lock-pay", "click", function () { go("repay"); });
+
+      // === LIVE COUNTDOWN TIMER (JOURS / HEURES / MIN / SEC) ===
+      function updateCountdown() {
+        var dw = el("dash-cd-wrap"), dc = el("dash-cd"), lc = el("lock-cd");
+        if (state.balance <= 0 || !state.dueAt) {
+          if (dw) dw.style.display = "none";
+          return;
+        }
+        if (dw) dw.style.display = "flex";
+        var diff = Math.max(0, state.dueAt - Date.now());
+        var d = Math.floor(diff / 86400000);
+        var h = Math.floor((diff % 86400000) / 3600000);
+        var m = Math.floor((diff % 3600000) / 60000);
+        var s = Math.floor((diff % 60000) / 1000);
+        var txt = d + " j " + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        if (dc) dc.textContent = txt;
+        if (lc) lc.textContent = "Échéance dans " + txt;
+      }
+      setInterval(updateCountdown, 1000);
+
+      // === CLICKABLE RECEIPTS & HISTORY DETAIL MODAL ===
+      function bindHistoryClicks(containerId) {
+        on(containerId, "click", function (e) {
+          var row = e.target.closest("[data-hidx]");
+          if (!row) return;
+          var h = state.history[parseInt(row.getAttribute("data-hidx"), 10)];
+          if (!h) return;
+          openModal("Détail de l'opération",
+            '<div class="sum-row"><span>Libellé</span><strong>' + h.title + '</strong></div>' +
+            '<div class="sum-row"><span>Date</span><strong>' + h.date + '</strong></div>' +
+            '<div class="sum-row"><span>Client</span><strong>' + state.name + '</strong></div>' +
+            '<div class="sum-row"><span>Numéro RDC</span><strong>' + (state.phone ? "+243 " + state.phone : "Non renseigné") + '</strong></div>' +
+            '<div class="sum-row"><span>Réseau</span><strong>' + (state.network || state.op) + '</strong></div>' +
+            '<div class="sum-row"><span>Frais client</span><strong style="color:var(--ok);">0 FC</strong></div>' +
+            '<div class="sum-row total"><span>Montant</span><span>' + fmt(h.amt) + '</span></div>' +
+            '<div style="margin-top:10px;text-align:center;"><span class="badge ' + h.cls + '">' + h.status + '</span></div>'
+          );
+        });
+      }
+      bindHistoryClicks("dash-feed");
+      bindHistoryClicks("hist-list");
+
+      // === CLICKABLE SUPPORT MESSAGES IN ADMIN ===
+      on("adm-msgs-list", "click", function (e) {
+        var row = e.target.closest("[data-midx]");
+        if (!row) return;
+        var m = state.supportMsgs[parseInt(row.getAttribute("data-midx"), 10)];
+        if (!m) return;
+        var rawPh = (m.phone || "").replace(/\D/g, "");
+        openModal("Message Support",
+          '<div class="sum-row"><span>Client</span><strong>' + m.from + '</strong></div>' +
+          '<div class="sum-row"><span>Numéro</span><strong>' + m.phone + '</strong></div>' +
+          '<div style="margin-top:10px;padding:12px;border-radius:14px;background:rgba(15,23,42,0.04);font-size:13.5px;line-height:1.5;">' + m.msg + '</div>' +
+          (rawPh.length >= 9 ? '<a class="btn btn-blue" style="width:100%;margin-top:14px;" target="_blank" rel="noopener" href="https://wa.me/' + rawPh + '">Répondre sur WhatsApp</a>' : '')
+        );
+      });
+
+      // === ENRICHED ADMIN PENDING LOAN CARD (PHONE + NETWORK + RISK SCORE + DUE DATE) ===
+      var _prevAdm3 = renderAdminAll;
+      renderAdminAll = function () {
+        _prevAdm3();
+        var pl = el("adm-pending-loans");
+        if (!pl || !state.pendingLoan) return;
+        var l = state.pendingLoan;
+        var rs = state.riskScore;
+        pl.innerHTML =
+          '<div style="padding:12px;border-radius:16px;background:rgba(255,255,255,0.92);border:1px solid rgba(31,94,255,0.2);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<strong>' + state.name + '</strong>' +
+              '<span class="badge b-warn">À valider</span>' +
+            '</div>' +
+            '<div class="sum-row"><span>Numéro RDC</span><strong>' + (state.phone ? "+243 " + state.phone : "Non renseigné") + '</strong></div>' +
+            '<div class="sum-row"><span>Réseau</span><strong>' + (state.network || state.op) + '</strong></div>' +
+            '<div class="sum-row"><span>Capital demandé</span><strong>' + fmt(l.amt) + '</strong></div>' +
+            '<div class="sum-row"><span>Total à rembourser</span><strong>' + fmt(l.total) + ' (' + l.days + ' j)</strong></div>' +
+            (rs ? '<div class="sum-row"><span>Score anti-fraude</span><span class="badge ' + rs.cls + '">' + rs.score + '/100 · ' + rs.level + '</span></div>' : '') +
+            '<button type="button" class="btn btn-blue btn-sm" style="width:100%;margin-top:10px;" id="adm-approve-btn">Approuver &amp; Verser</button>' +
+          '</div>';
+        on("adm-approve-btn", "click", function () {
+          state.balance = l.total;
+          state.dueAt = Date.now() + (l.days || 5) * 86400000;
+          state.pendingLoan = null;
+          state.history.unshift({ title: "Prêt approuvé (" + l.days + " j)", date: "Aujourd&#39;hui", amt: l.total, status: "À rembourser", cls: "b-blue" });
+          state.logs.unshift("Prêt approuvé & versé : " + fmt(l.amt) + " (" + state.name + ")");
+          el("rep-amt").value = l.total;
+          toast("Prêt approuvé ! Compteur de " + l.days + " jours démarré.");
+          updateCountdown();
+          renderAll();
+        });
+      };
+      renderAdminAll();
+      updateCountdown();
+
+    
+      // === 2-STEP PAYOUT STATUS: EN ATTENTE -> VERSEMENT EN COURS -> ARGENT ENVOYÉ ===
+      var _prevAdm4 = renderAdminAll;
+      renderAdminAll = function () {
+        _prevAdm4();
+        var pl = el("adm-pending-loans");
+        if (!pl || !state.pendingLoan) return;
+        var l = state.pendingLoan;
+        var rs = state.riskScore;
+        var isPayout = (l.status === "versement_en_cours");
+        var stBadge = isPayout ? '<span class="badge b-blue">Versement en cours</span>' : '<span class="badge b-warn">En attente</span>';
+        var actionBtn = isPayout
+          ? '<button type="button" class="btn btn-blue btn-sm" style="width:100%;margin-top:10px;background:var(--ok);" id="adm-confirm-sent">Confirmer l&#39;envoi (Argent envoyé)</button>'
+          : '<button type="button" class="btn btn-blue btn-sm" style="width:100%;margin-top:10px;" id="adm-start-payout">Approuver → Versement en cours</button>';
+        pl.innerHTML =
+          '<div style="padding:12px;border-radius:16px;background:rgba(255,255,255,0.92);border:1px solid rgba(31,94,255,0.2);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + state.name + '</strong>' + stBadge + '</div>' +
+            '<div class="sum-row"><span>Numéro RDC</span><strong>' + (state.phone ? "+243 " + state.phone : "Non renseigné") + '</strong></div>' +
+            '<div class="sum-row"><span>Réseau</span><strong>' + (state.network || state.op) + '</strong></div>' +
+            '<div class="sum-row"><span>Capital</span><strong>' + fmt(l.amt) + '</strong></div>' +
+            '<div class="sum-row"><span>Total dû (' + l.days + ' j)</span><strong>' + fmt(l.total) + '</strong></div>' +
+            (rs ? '<div class="sum-row"><span>Score anti-fraude</span><span class="badge ' + rs.cls + '">' + rs.score + '/100 · ' + rs.level + '</span></div>' : '') +
+            actionBtn +
+          '</div>';
+        on("adm-start-payout", "click", function () {
+          state.pendingLoan.status = "versement_en_cours";
+          state.history.unshift({ title: "Versement en cours (" + (state.network || state.op) + ")", date: "À l&#39;instant", amt: l.amt, status: "Versement en cours", cls: "b-blue" });
+          state.logs.unshift("Approuvé → Versement en cours pour " + state.name + " (" + fmt(l.amt) + ")");
+          toast("Demande approuvée : versement en cours !");
+          renderAll();
+        });
+        on("adm-confirm-sent", "click", function () {
+          state.balance = l.total;
+          state.dueAt = Date.now() + (l.days || 5) * 86400000;
+          state.pendingLoan = null;
+          state.history.unshift({ title: "Argent envoyé (" + l.days + " j)", date: "À l&#39;instant", amt: l.total, status: "Envoyé · À rembourser", cls: "b-green" });
+          state.logs.unshift("Argent envoyé + push & e-mail envoyés à " + state.name);
+          el("rep-amt").value = l.total;
+          toast("Argent envoyé ! Notification push et e-mail envoyés.");
+          updateCountdown();
+          renderAll();
+        });
+      };
+
+      // Sync client pending screen status text live
+      var _origRenderAllFinal = renderAll;
+      renderAll = function () {
+        _origRenderAllFinal();
+        var pb = document.querySelector("#s-pending .badge");
+        var ph = document.querySelector("#s-pending h2");
+        if (state.pendingLoan && pb && ph) {
+          if (state.pendingLoan.status === "versement_en_cours") {
+            pb.textContent = "Versement en cours";
+            pb.className = "badge b-blue";
+            ph.textContent = "Versement en cours vers votre Mobile Money";
+          } else {
+            pb.textContent = "En attente de validation";
+            pb.className = "badge b-warn";
+            ph.textContent = "Demande en cours de vérification";
+          }
+        }
+      };
+      renderAll();
+
+    })();
+  </script>
+</body>
+</html>

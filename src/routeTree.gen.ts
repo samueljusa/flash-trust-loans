@@ -17,10 +17,16 @@ import { Route as DemandeRouteImport } from './routes/demande'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HistoriqueRouteImport } from './routes/historique'
 import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as RemboursementRouteImport } from './routes/remboursement'
 import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as RecuIdRouteImport } from './routes/recu.$id'
+import { Route as ApiCronRappelsRouteImport } from './routes/api.cron.rappels'
+import { Route as ApiFlasshpayPayerRouteImport } from './routes/api.flasshpay.payer'
+import { Route as ApiFlasshpayStatutRouteImport } from './routes/api.flasshpay.statut'
+import { Route as ApiFlasshpayWebhookRouteImport } from './routes/api.flasshpay.webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -62,6 +68,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
   path: '/inscription',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
+  id: '/mentions-legales',
+  path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RemboursementRoute = RemboursementRouteImport.update({
   id: '/remboursement',
   path: '/remboursement',
@@ -82,6 +93,31 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecuIdRoute = RecuIdRouteImport.update({
+  id: '/recu/$id',
+  path: '/recu/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronRappelsRoute = ApiCronRappelsRouteImport.update({
+  id: '/api/cron/rappels',
+  path: '/api/cron/rappels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlasshpayPayerRoute = ApiFlasshpayPayerRouteImport.update({
+  id: '/api/flasshpay/payer',
+  path: '/api/flasshpay/payer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlasshpayStatutRoute = ApiFlasshpayStatutRouteImport.update({
+  id: '/api/flasshpay/statut',
+  path: '/api/flasshpay/statut',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFlasshpayWebhookRoute = ApiFlasshpayWebhookRouteImport.update({
+  id: '/api/flasshpay/webhook',
+  path: '/api/flasshpay/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -92,10 +128,16 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
+  '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
+  '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -106,10 +148,16 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/recu/$id': typeof RecuIdRoute
   '/admin': typeof AdminIndexRoute
+  '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
+  '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
+  '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -121,10 +169,16 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
+  '/mentions-legales': typeof MentionsLegalesRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
+  '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
+  '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -137,10 +191,16 @@ export interface FileRouteTypes {
     | '/faq'
     | '/historique'
     | '/inscription'
+    | '/mentions-legales'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
+    | '/recu/$id'
     | '/admin/'
+    | '/api/cron/rappels'
+    | '/api/flasshpay/payer'
+    | '/api/flasshpay/statut'
+    | '/api/flasshpay/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -151,10 +211,16 @@ export interface FileRouteTypes {
     | '/faq'
     | '/historique'
     | '/inscription'
+    | '/mentions-legales'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
+    | '/recu/$id'
     | '/admin'
+    | '/api/cron/rappels'
+    | '/api/flasshpay/payer'
+    | '/api/flasshpay/statut'
+    | '/api/flasshpay/webhook'
   id:
     | '__root__'
     | '/'
@@ -165,10 +231,16 @@ export interface FileRouteTypes {
     | '/faq'
     | '/historique'
     | '/inscription'
+    | '/mentions-legales'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
+    | '/recu/$id'
     | '/admin/'
+    | '/api/cron/rappels'
+    | '/api/flasshpay/payer'
+    | '/api/flasshpay/statut'
+    | '/api/flasshpay/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -180,10 +252,16 @@ export interface RootRouteChildren {
   FaqRoute: typeof FaqRoute
   HistoriqueRoute: typeof HistoriqueRoute
   InscriptionRoute: typeof InscriptionRoute
+  MentionsLegalesRoute: typeof MentionsLegalesRoute
   RemboursementRoute: typeof RemboursementRoute
   TableauDeBordRoute: typeof TableauDeBordRoute
   VerificationRoute: typeof VerificationRoute
+  RecuIdRoute: typeof RecuIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  ApiCronRappelsRoute: typeof ApiCronRappelsRoute
+  ApiFlasshpayPayerRoute: typeof ApiFlasshpayPayerRoute
+  ApiFlasshpayStatutRoute: typeof ApiFlasshpayStatutRoute
+  ApiFlasshpayWebhookRoute: typeof ApiFlasshpayWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -244,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InscriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mentions-legales': {
+      id: '/mentions-legales'
+      path: '/mentions-legales'
+      fullPath: '/mentions-legales'
+      preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/remboursement': {
       id: '/remboursement'
       path: '/remboursement'
@@ -272,6 +357,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recu/$id': {
+      id: '/recu/$id'
+      path: '/recu/$id'
+      fullPath: '/recu/$id'
+      preLoaderRoute: typeof RecuIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron/rappels': {
+      id: '/api/cron/rappels'
+      path: '/api/cron/rappels'
+      fullPath: '/api/cron/rappels'
+      preLoaderRoute: typeof ApiCronRappelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/flasshpay/payer': {
+      id: '/api/flasshpay/payer'
+      path: '/api/flasshpay/payer'
+      fullPath: '/api/flasshpay/payer'
+      preLoaderRoute: typeof ApiFlasshpayPayerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/flasshpay/statut': {
+      id: '/api/flasshpay/statut'
+      path: '/api/flasshpay/statut'
+      fullPath: '/api/flasshpay/statut'
+      preLoaderRoute: typeof ApiFlasshpayStatutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/flasshpay/webhook': {
+      id: '/api/flasshpay/webhook'
+      path: '/api/flasshpay/webhook'
+      fullPath: '/api/flasshpay/webhook'
+      preLoaderRoute: typeof ApiFlasshpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -284,10 +404,16 @@ const rootRouteChildren: RootRouteChildren = {
   FaqRoute: FaqRoute,
   HistoriqueRoute: HistoriqueRoute,
   InscriptionRoute: InscriptionRoute,
+  MentionsLegalesRoute: MentionsLegalesRoute,
   RemboursementRoute: RemboursementRoute,
   TableauDeBordRoute: TableauDeBordRoute,
   VerificationRoute: VerificationRoute,
+  RecuIdRoute: RecuIdRoute,
   AdminIndexRoute: AdminIndexRoute,
+  ApiCronRappelsRoute: ApiCronRappelsRoute,
+  ApiFlasshpayPayerRoute: ApiFlasshpayPayerRoute,
+  ApiFlasshpayStatutRoute: ApiFlasshpayStatutRoute,
+  ApiFlasshpayWebhookRoute: ApiFlasshpayWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

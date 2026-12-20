@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 
 // Accepte les deux noms de variable, pour éviter une erreur de saisie dans Vercel.
-export const VAPID_PUBLIC_KEY = ((import.meta.env.VITE_VAPID_PUBLIC_KEY ?? import.meta.env.VITE_PUBLIC_VAPID_PUBLIC_KEY) as string | undefined)?.trim() || undefined;
+export const VAPID_PUBLIC_KEY = ((import.meta.env['VITE_VAPID_PUBLIC_KEY'] ?? import.meta.env['VITE_PUBLIC_VAPID_PUBLIC_KEY']) as string | undefined)?.trim() || undefined;
 
 /** Le navigateur sait-il envoyer des notifications push ? (faux sur Safari hors écran d'accueil) */
 export function pushSupported(): boolean {
@@ -47,10 +47,10 @@ export async function enablePush(userId: string): Promise<void> {
   await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(VAPID_PUBLIC_KEY) });
   const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error("Abonnement incomplet, réessayez.");
+  if (!json.endpoint || !json.keys?.["p256dh"] || !json.keys?.["auth"]) throw new Error("Abonnement incomplet, réessayez.");
   const db = await getDb();
   const { error } = await db.from("push_subscriptions").upsert(
-    { user_id: userId, endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth },
+    { user_id: userId, endpoint: json.endpoint, p256dh: json.keys["p256dh"], auth: json.keys["auth"] },
     { onConflict: "endpoint" },
   );
   if (error) throw error;

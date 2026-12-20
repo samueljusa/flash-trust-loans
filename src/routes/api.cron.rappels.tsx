@@ -10,16 +10,16 @@ export const Route = createFileRoute("/api/cron/rappels")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const secret = process.env.CRON_SECRET;
+        const secret = process.env['CRON_SECRET'];
         if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
           return new Response("Non autorisé", { status: 401 });
         }
 
-        const url = process.env.SUPABASE_URL ?? process.env.FLASHPRET_DB_URL ?? "";
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-        const pub = (process.env.VAPID_PUBLIC_KEY ?? process.env.VITE_PUBLIC_VAPID_PUBLIC_KEY ?? process.env.VITE_VAPID_PUBLIC_KEY ?? "").trim();
-        const priv = process.env.VAPID_PRIVATE_KEY ?? "";
-        const subject = process.env.VAPID_SUBJECT ?? "mailto:support@flashpret.cd";
+        const url = process.env['SUPABASE_URL'] ?? process.env['FLASHPRET_DB_URL'] ?? "";
+        const serviceKey = process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? "";
+        const pub = (process.env['VAPID_PUBLIC_KEY'] ?? process.env['VITE_PUBLIC_VAPID_PUBLIC_KEY'] ?? process.env['VITE_VAPID_PUBLIC_KEY'] ?? "").trim();
+        const priv = process.env['VAPID_PRIVATE_KEY'] ?? "";
+        const subject = process.env['VAPID_SUBJECT'] ?? "mailto:support@flashpret.cd";
         if (!url || !serviceKey || !pub || !priv) {
           return new Response("Configuration incomplète", { status: 500 });
         }

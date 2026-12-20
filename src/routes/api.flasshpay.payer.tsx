@@ -1,0 +1,135 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+import { createDirectCollection, listRdcPaymentMethods, type FlasshPayError } from "@/lib/flasshpay";
+import { MIN_REPAYMENT_CDF } from "@/lib/loan";
+
+const ALLOWED_PROVIDERS = new Set(["orange", "airtel"]);
+
+export const Route = createFileRoute("/api/flasshpay/payer")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        try {
+          const authHeader = request.headers.get("authorization") ?? "";
+          const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+          const url = process.env['SUPABASE_URL'] ?? process.env['FLASHPRET_DB_URL'] ?? "";
+          const serviceKey = process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? "";
+          if (!url || !serviceKey) {
+            return Response.json({ error: "Configuration serveur incomplète." }, { status: 500 });
+          }
+
+          const body = (await request.json()) as {
+            loanId?: string;
+            amount?: number;
+            provider?: "orange" | "airtel" | "vodacom";
+            mobile?: string;
+          };
+
+          if (body.provider === "vodacom") {
+            return Response.json(
+              { error: "Vodacom M-Pesa est bientôt disponible. Utilisez Orange Money ou Airtel Money." },
+              { status: 400 },
+            );
+          }
+
+          const loanId = String(body.loanId ?? "").trim();
+          const provider = String(body.provider ?? "").toLowerCase();
+          const amount = Math.round(Number(body.amount ?? 0));
+          const mobile = String(body.mobile ?? "").trim();
+
+          if (!loanId || !ALLOWED_PROVIDERS.has(provider) || !mobile) {
+            return Response.json({ error: "Paramètres invalides." }, { status: 400 });
+          }
+          if (!(amount >= MIN_REPAYMENT_CDF)) {
+            return Response.json(
+              { error: `Le montant minimum en RDC est de ${MIN_REPAYMENT_CDF} FC.` },
+              { status: 400 },
+            );
+          }
+
+          const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+          if (!token) {
+            return Response.json({ error: "Session requise." }, { status: 401 });
+          }
+          const { data: userRes, error: authErr } = await db.auth.getUser(token);
+          if (authErr || !userRes?.user) {
+            return Response.json({ error: "Session invalide." }, { status: 401 });
+          }
+          const user = userRes.user;
+
+          const { data: loan, error: loanErr } = await db
+            .from("loans")
+            .select("*")
+            .eq("id", loanId)
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          if (loanErr || !loan || loan.status !== "decaisse") {
+            return Response.json({ error: "Prêt introuvable ou non remboursable." }, { status: 404 });
+          }
+
+          const remaining = Math.max(
+            0,
+            Number(loan.total_due) + Number(loan.late_fee_amount ?? 0) - Number(loan.amount_paid ?? 0),
+          );
+          if (amount > remaining + 1) {
+            return Response.json({ error: "Le montant dépasse le solde restant." }, { status: 400 });
+          }
+
+          const { data: profile } = await db
+            .from("profiles")
+            .select("first_name, last_name, email")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          const fullName = `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim() || "Client Flash Pret";
+
+          // On lit toujours le code officiel depuis GET /api/v1/payment-methods?country_code=CD
+          const methods = await listRdcPaymentMethods();
+          const matched = methods.find((m) => {
+            const hay = `${m.code ?? ""} ${m.name ?? ""} ${m.label ?? ""}`.toLowerCase();
+            return hay.includes(provider);
+          });
+          if (!matched?.code) {
+            return Response.json(
+              { error: `Opérateur ${provider} indisponible actuellement sur flasshpay.` },
+              { status: 503 },
+            );
+          }
+
+          // Référence unique par tentative (ne jamais réutiliser pour éviter 409)
+          const txRef = `FP-REP-${loan.id.slice(0, 8)}-${Date.now()}`;
+
+          const collection = await createDirectCollection({
+            amount,
+            transaction_id: txRef,
+            payment_method: String(matched.code),
+            name: fullName,
+            mobile,
+            email: profile?.email ?? undefined,
+            description: `Remboursement prêt ${loan.id.slice(0, 8)}`,
+          });
+
+          await db.from("repayments").insert({
+            loan_id: loan.id,
+            user_id: user.id,
+            amount,
+            reference: txRef,
+            status: "en_attente",
+          });
+
+          return Response.json({
+            ok: true,
+            reference: txRef,
+            status: collection.status ?? "pending",
+            payment_method: matched.code,
+          });
+        } catch (err) {
+          const e = err as FlasshPayError;
+          const status = e.status && [400, 401, 403, 404, 409, 429, 502, 503].includes(e.status) ? e.status : 500;
+          return Response.json({ error: e.message || "Erreur lors du paiement." }, { status });
+        }
+      },
+    },
+  },
+});

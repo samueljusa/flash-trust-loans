@@ -88,7 +88,7 @@ function Request() {
           return (
             <StaggerItem key={a}><button disabled={locked} onClick={() => setAmount(a)}
               className={`relative rounded-2xl border p-4 font-display text-xl font-bold transition ${amount === a ? "border-primary bg-primary text-primary-foreground" : "bg-card"} ${locked ? "opacity-40" : "hover:border-primary"}`}>
-              {a} $
+              {cdf(a)}
               {locked && <Lock className="absolute right-2 top-2 h-3 w-3" />}
             </button></StaggerItem>
           );
@@ -98,11 +98,11 @@ function Request() {
       <div className="mt-6 rounded-3xl border bg-card p-6">
         <h2 className="font-semibold">{t("Récapitulatif", "Bokuse")}</h2>
         <dl className="mt-3 space-y-2 text-sm">
-          <Line k={t("Capital emprunté", "Mbongo odefi")} v={usd(c.amount)} />
-          <Line k={t(`Intérêts (${s.interest_rate} %)`, `Matomba (${s.interest_rate} %)`)} v={usd(c.interest)} />
+          <Line k={t("Capital emprunté", "Mbongo odefi")} v={cdf(c.amount)} />
+          <Line k={t("Intérêt", "Matomba")} v={cdf(c.interest)} />
           <Line k={t("Frais de dossier", "Mbongo ya dossier")} v={cdf(c.feeCdf)} />
           <Line k={t("Durée", "Tango")} v={t(`${days} jours`, `Mikolo ${days}`)} />
-          <div className="border-t pt-2"><Line k={t("Total à rembourser", "Nyonso ya kozongisa")} v={`${usd(c.total)} + ${cdf(c.feeCdf)}`} bold /></div>
+          <div className="border-t pt-2"><Line k={t("Total à rembourser", "Nyonso ya kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)}`} bold /></div>
         </dl>
       </div>
 

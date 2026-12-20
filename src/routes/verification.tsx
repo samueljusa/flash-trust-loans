@@ -58,7 +58,7 @@ function Verification() {
     }
     if (step === 2) {
       for (let i = 0; i < contacts.length; i++) {
-        const c = contacts[i];
+        const c = contacts[i]!;
         if (!c.name.trim()) return t(`Indiquez le nom du contact ${i + 1}.`, `Komela kombo ya contact ${i + 1}.`);
         if (!PHONE_RE.test(c.phone.replace(/\s/g, ""))) return t(`Numéro invalide pour le contact ${i + 1}.`, `Numéro ebongi mpo na contact ${i + 1}.`);
       }

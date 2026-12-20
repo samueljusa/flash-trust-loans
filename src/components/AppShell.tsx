@@ -34,10 +34,7 @@ export function WhatsAppFab({ raised = false }: { raised?: boolean }) {
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <Link to="/" aria-label="Flash Pret" className={`flex items-center gap-2.5 font-display text-[17px] font-bold tracking-tight ${className}`}>
-      <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden="true">
-        <circle cx="16" cy="16" r="16" className="fill-ink" />
-        <path d="M18.4 6.5 9.8 17.4h5.2l-1.6 8.1 8.6-10.9h-5.2l1.6-8.1Z" className="fill-accent" />
-      </svg>
+      <img src="/logo.jpg" alt="Flash Pret" className="h-8 w-8 rounded-lg object-cover shadow-sm" />
       <span>Flash<span className="text-muted-foreground font-medium"> Pret</span></span>
     </Link>
   );
