@@ -111,7 +111,8 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
       <header className="glass sticky top-0 z-40 border-b border-border/60">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Logo />
-          <nav className="hidden items-center gap-0.5 md:flex">
+          {appMode && (
+            <nav className="hidden items-center gap-0.5 md:flex">
             {appMode ? (
               <>
                 {appLinks.map((l) => <Link key={l.to} to={l.to} className={navCls} activeProps={active}>{l.label}</Link>)}
@@ -127,10 +128,11 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
               </>
             )}
           </nav>
+          )}
           <div className="flex items-center gap-2">
             <InstallButton />
             {appMode && user && <NotifBell userId={user.id} />}
-            <LangToggle />
+            {appMode && <LangToggle />}
             {appMode ? (
               <Button size="sm" variant="ghost" onClick={logout} className="hidden md:inline-flex">{t("Déconnexion", "Kobima")}</Button>
             ) : user ? (
