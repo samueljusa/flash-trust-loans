@@ -34,6 +34,7 @@ function Request() {
   const { active } = useMyLoans(user?.id);
   const max = maxAmountForLevel(profile?.trust_level ?? 1);
   const [amount, setAmount] = useState<number>(LEVELS[0]);
+  const [etape, setEtape] = useState<"recap" | "signature">("recap");
   const [ok, setOk] = useState(false);
   const [word, setWord] = useState("");
   const [sig, setSig] = useState<Blob | null>(null);
@@ -115,6 +116,17 @@ function Request() {
             <p className="text-xs text-muted-foreground">{t(`Version ${CONTRACT_VERSION}`, `Version ${CONTRACT_VERSION}`)}</p>
           </div>
         </div>
+        {etape === "recap" && (
+          <div className="mt-6 rounded-3xl border bg-card p-6 text-center">
+            <p className="text-sm text-muted-foreground">{t("Montant à recevoir", "Mbongo ekozwa")}</p>
+            <p className="tabular mt-1 text-4xl font-bold">{cdf(amount)}</p>
+            <p className="mt-4 text-sm text-muted-foreground">{t("Montant à rembourser", "Mbongo esengeli kozongisa")}</p>
+            <p className="tabular mt-1 text-2xl font-semibold">{cdf(c.total)}</p>
+            <p className="mt-4 inline-flex rounded-full bg-warning/15 px-3 py-1 text-sm font-medium">{t("Statut : En attente", "Statut : Ezali kotalela")}</p>
+            <Button className="mt-6 w-full" size="lg" onClick={() => setEtape("signature")}>{t("Continuer vers la signature", "Kokoba na elikia")}</Button>
+          </div>
+        )}
+        {etape === "signature" && (<>
         <details className="group mt-4 rounded-2xl border">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold">
             {t("Lire le contrat complet", "Tala contrat mobimba")}
@@ -152,6 +164,7 @@ function Request() {
         <Button className="mt-6 w-full" size="lg" disabled={!canSubmit} onClick={submit}>
           {busy ? t("Envoi…", "Ezali kotinda…") : t("Signer et confirmer la demande", "Kobota mpe kondima losenga")}
         </Button>
+        </>)}
         {!canSubmit && <p className="mt-2 text-center text-xs text-muted-foreground">{t("Cochez la case, signez et écrivez OK pour continuer.", "Kobota, kotia OK mpo na kokoba.")}</p>}
       </div>
     </Reveal>
