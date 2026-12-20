@@ -30,7 +30,7 @@ type Ev = { id: string; user_id: string | null; kind: string; detail: string | n
 export const LOAN_STATUSES = [
   ["en_attente", "En attente"],
   ["approuve", "Accepté"],
-  ["decaisse", "Envoyé (en cours)"],
+  ["decaisse", "Versement en cours"],
   ["rembourse", "Remboursé"],
   ["refuse", "Refusé"],
 ] as const;

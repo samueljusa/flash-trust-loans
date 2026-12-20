@@ -10,6 +10,7 @@ import { useAuth, SCHEMA_MISSING } from "@/lib/auth";
 import { useLang, useT } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
 import { NotifBell } from "@/components/NotifBell";
+import { InstallButton } from "@/components/InstallButton";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SUPPORT_HOURS } from "@/lib/support";
 
 export const ADMIN_EMAIL = "sksponsorr@gmail.com";
@@ -127,6 +128,7 @@ export function AppShell({ children, auth, admin, wide }: { children: ReactNode;
             )}
           </nav>
           <div className="flex items-center gap-2">
+            <InstallButton />
             {appMode && user && <NotifBell userId={user.id} />}
             <LangToggle />
             {appMode ? (
