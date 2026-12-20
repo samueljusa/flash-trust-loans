@@ -5,16 +5,16 @@ import { ShieldCheck, Smartphone, TrendingUp, Clock, UserPlus, ScanFace, HandCoi
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Reveal, Stagger, StaggerItem, CountUp, ease } from "@/components/motion";
-import { PhoneMockup } from "@/components/site/PhoneMockup";
+import { PhoneMockup, LogosCirculaires } from "@/components/site/PhoneMockup";
 import { Faq } from "@/components/site/Faq";
 import { useT } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { LEVELS, computeLoan, usd, cdf } from "@/lib/loan";
+import { computeLoan, cdf } from "@/lib/loan";
 import { useSettings } from "@/lib/useSettings";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => seo("Flash Pret — Microcrédit rapide par Mobile Money en RDC", "Empruntez de 5 $ à 200 $ et recevez l'argent sur Mobile Money. Coût affiché à l'avance, remboursement flexible, niveau de confiance évolutif."),
+  head: () => seo("Flash Pret — Microcrédit rapide par Mobile Money en RDC", "Empruntez jusqu'à 1 000 000 FC et recevez l'argent sur Mobile Money. Coût affiché à l'avance, remboursement flexible, niveau de confiance évolutif."),
   component: Home,
 });
 
@@ -78,8 +78,8 @@ function Hero() {
         </h1>
         <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.7, ease }}
           className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground sm:text-xl">
-          {t("Empruntez de 5 $ à 200 $. Le coût total est affiché avant de confirmer, et vous remboursez selon le calendrier convenu.",
-             "Defa 5 $ kino 200 $, zwa mbongo na Mobile Money mpe zongisa ndenge olingi. Ntalo emonisami liboso.")}
+          {t("Empruntez jusqu'à 1 000 000 FC. Le coût total est affiché avant de confirmer, et vous remboursez selon le calendrier convenu.",
+             "Defa kino 1 000 000 FC, zwa mbongo na Mobile Money mpe zongisa ndenge olingi. Ntalo emonisami liboso.")}
         </motion.p>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.85, ease }}
           className="mt-8 flex flex-wrap justify-center gap-3">
@@ -88,7 +88,7 @@ function Hero() {
         </motion.div>
       </motion.div>
       <motion.div style={{ y: phoneY, scale: phoneScale }} initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1.2, delay: 0.6, ease }} className="mt-16">
-        <PhoneMockup rate={s.interest_rate} fee={s.fee_cdf} />
+        <><><PhoneMockup rate={s.interest_rate} fee={s.fee_cdf} /><LogosCirculaires /></><LogosCirculaires /></>
       </motion.div>
     </div>
   );
@@ -98,7 +98,7 @@ function Numbers() {
   const t = useT();
   const s = useSettings();
   const items = [
-    [<><CountUp value={200} /> $</>, t("Plafond maximum", "Ndelo ya likolo")],
+    ["1 000 000 FC", t("Plafond maximum", "Ndelo ya likolo")],
     [<><CountUp value={s.interest_rate} /> %</>, t("Intérêts fixes", "Matomba")],
     [<><CountUp value={s.fee_cdf} /> FC</>, t("Frais de dossier", "Frais ya dossier")],
     [<><CountUp value={s.duration_days} /> {t("j", "m")}</>, t("Pour rembourser", "Mpo na kozongisa")],
@@ -157,30 +157,24 @@ function Simulator() {
   const t = useT();
   const s = useSettings();
   const [amount, setAmount] = useState<number>(50);
-  const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
+  const c = computeLoan(1_000_000, s.interest_rate, s.fee_cdf);
   return (
     <Section className="bg-ink text-ink-foreground">
       <Heading dark eyebrow={t("Simulateur", "Simulateur")} title={t("Sachez exactement ce que vous payez.", "Yeba malamu oyo okofuta.")} sub={t("Aucun coût caché. Ce que vous voyez ici est ce que vous remboursez.", "Ntalo ya kobombama te.")} />
       <Reveal className="mx-auto max-w-3xl rounded-[2rem] border border-ink-foreground/10 bg-ink-foreground/5 p-6 sm:p-10">
         <p className="text-sm text-ink-muted">{t("Montant emprunté", "Mbongo odefi")}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {LEVELS.map((a) => (
-            <button key={a} onClick={() => setAmount(a)}
-              className={`relative rounded-2xl py-3 text-lg font-semibold transition ${a === amount ? "text-ink" : "text-ink-foreground hover:bg-ink-foreground/10"}`}>
-              {a === amount && <motion.span layoutId="sim-pill" className="absolute inset-0 rounded-2xl bg-ink-foreground" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-              <span className="relative">{a} $</span>
-            </button>
-          ))}
+          <p className="col-span-full text-center text-2xl font-bold">Jusqu'à 1 000 000 FC</p>
         </div>
         <dl className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div><dt className="text-sm text-ink-muted">{t(`Intérêts (${s.interest_rate} %)`, `Matomba (${s.interest_rate} %)`)}</dt><dd className="tabular mt-1 text-2xl font-semibold"><Num v={usd(c.interest)} /></dd></div>
+          <div><dt className="text-sm text-ink-muted">{t(`Intérêts (${s.interest_rate} %)`, `Matomba (${s.interest_rate} %)`)}</dt><dd className="tabular mt-1 text-2xl font-semibold"><Num v={cdf(c.interest)} /></dd></div>
           <div><dt className="text-sm text-ink-muted">{t("Frais de dossier", "Frais ya dossier")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{cdf(c.feeCdf)}</dd></div>
           <div><dt className="text-sm text-ink-muted">{t("Durée", "Tango")}</dt><dd className="tabular mt-1 text-2xl font-semibold">{t(`${s.duration_days} jours + 1 par niveau`, `Mikolo ${s.duration_days} + 1 na niveau`)}</dd></div>
         </dl>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-ink-foreground/10 pt-6">
           <div>
             <p className="text-sm text-ink-muted">{t("Total à rembourser", "Nyonso ya kozongisa")}</p>
-            <p className="tabular mt-1 text-5xl font-bold tracking-tight sm:text-6xl"><Num v={usd(c.total)} /></p>
+            <p className="tabular mt-1 text-5xl font-bold tracking-tight sm:text-6xl"><Num v={cdf(c.total)} /></p>
             <p className="mt-1 text-sm text-ink-muted">+ {cdf(c.feeCdf)} {t("de frais", "ya frais")}</p>
           </div>
           <Button size="lg" variant="secondary" asChild><Link to="/inscription">{t("Commencer", "Kobanda")}<ArrowRight /></Link></Button>
@@ -196,7 +190,7 @@ function Levels() {
     <Section>
       <Heading eyebrow={t("Niveaux de confiance", "Ba niveaux ya elikya")} title={t("Votre sérieux fait grandir votre limite.", "Bosembo na yo ekomatisa ndelo na yo.")} sub={t("Chaque prêt remboursé à temps vous fait passer au niveau suivant. Un retard vous fait redescendre d'un niveau.", "Nyongo nyonso ozongisi na tango ekomatisa yo. Retard ekokitisa yo.")} />
       <div className="mx-auto flex max-w-4xl items-end justify-between gap-2 sm:gap-4">
-        {LEVELS.map((a, i) => (
+        {[1_000_000].map((a, i) => (
           <div key={a} className="flex flex-1 flex-col items-center">
             <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.12 }}
               className="mb-2 text-sm font-bold sm:text-xl">{a} $</motion.p>

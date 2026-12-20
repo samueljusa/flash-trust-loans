@@ -33,7 +33,7 @@ function Request() {
   const s = useSettings();
   const { active } = useMyLoans(user?.id);
   const max = maxAmountForLevel(profile?.trust_level ?? 1);
-  const [amount, setAmount] = useState<number>(5);
+  const [amount, setAmount] = useState<number>(LEVELS[0]);
   const [ok, setOk] = useState(false);
   const [word, setWord] = useState("");
   const [sig, setSig] = useState<Blob | null>(null);
@@ -80,7 +80,7 @@ function Request() {
 
   return (
     <Reveal className="mx-auto max-w-2xl">
-      <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${max} $`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
+      <PageTitle title={t("Demander un prêt", "Senga nyongo")} subtitle={t(`Votre plafond au niveau ${profile.trust_level} : ${cdf(max)}`, `Ndelo na yo na niveau ${profile.trust_level} : ${max} $`)} />
 
       <Stagger className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {LEVELS.map((a) => {
@@ -102,7 +102,8 @@ function Request() {
           <Line k={t("Intérêt", "Matomba")} v={cdf(c.interest)} />
           <Line k={t("Frais de dossier", "Mbongo ya dossier")} v={cdf(c.feeCdf)} />
           <Line k={t("Durée", "Tango")} v={t(`${days} jours`, `Mikolo ${days}`)} />
-          <div className="border-t pt-2"><Line k={t("Total à rembourser", "Nyonso ya kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)}`} bold /></div>
+          <div className="border-t pt-2"><Line k={t("Montant à recevoir", "Mbongo ekozwa")} v={cdf(amount)} bold />
+          <Line k={t("Montant à rembourser", "Mbongo esengeli kozongisa")} v={`${cdf(c.total)} + ${cdf(c.feeCdf)} de frais`} bold /></div>
         </dl>
       </div>
 

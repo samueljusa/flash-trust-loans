@@ -1,13 +1,13 @@
 import { motion } from "motion/react";
 import { Check, Zap, Smartphone, TrendingUp } from "lucide-react";
 import { useT } from "@/lib/i18n";
-import { usd, cdf, computeLoan } from "@/lib/loan";
+import { cdf, computeLoan } from "@/lib/loan";
 
 export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
   const t = useT();
-  const c = computeLoan(50, rate, fee);
+  const c = computeLoan(14000, rate, fee);
   return (
-    <div className="relative mx-auto w-[260px] sm:w-[290px]">
+    <div className="relative mx-auto w-[190px] sm:w-[210px]">
       <div className="relative rounded-[2.8rem] bg-ink p-2.5 shadow-float">
         <div className="relative overflow-hidden rounded-[2.3rem] bg-background">
           <div className="absolute left-1/2 top-2 z-10 h-6 w-24 -translate-x-1/2 rounded-full bg-ink" />
@@ -18,12 +18,12 @@ export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
             </div>
             <div className="rounded-2xl bg-card p-4 shadow-soft">
               <p className="text-[10px] font-medium text-muted-foreground">{t("Prêt en cours", "Nyongo ya sikoyo")}</p>
-              <p className="mt-0.5 text-3xl font-bold tracking-tight">{usd(c.amount)}</p>
+              <p className="mt-0.5 text-3xl font-bold tracking-tight">{cdf(c.amount)}</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
                 <motion.div className="h-full rounded-full bg-primary" initial={{ width: "0%" }} animate={{ width: "62%" }} transition={{ duration: 1.6, delay: 0.8, ease: [0.22, 1, 0.36, 1] }} />
               </div>
               <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
-                <span>{t("Remboursé 62 %", "Ezongisami 62 %")}</span><span>{usd(c.total)}</span>
+                <span>{t("Remboursé 62 %", "Ezongisami 62 %")}</span><span>{cdf(c.total)}</span>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -56,8 +56,30 @@ export function PhoneMockup({ rate, fee }: { rate: number; fee: number }) {
         transition={{ opacity: { delay: 1.6, duration: 0.6 }, x: { delay: 1.6, duration: 0.6 }, y: { delay: 2.2, duration: 4.5, repeat: Infinity, ease: "easeInOut" } }}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-accent-foreground"><Smartphone className="h-4 w-4" /></span>
-        <div><p className="text-[11px] font-semibold leading-tight">+ {usd(c.amount)}</p><p className="text-[10px] text-muted-foreground">Mobile Money</p></div>
+        <div><p className="text-[11px] font-semibold leading-tight">+ {cdf(c.amount)}</p><p className="text-[10px] text-muted-foreground">Mobile Money</p></div>
       </motion.div>
+    </div>
+  );
+}
+
+// Logos de paiement mobile en rotation circulaire (FC).
+const LOGOS = ["Orange Money", "Airtel Money", "M-Pesa"];
+export function LogosCirculaires() {
+  return (
+    <div className="relative mx-auto mt-8 h-40 w-40">
+      <motion.div className="absolute inset-0" animate={{ rotate: 360 }} transition={{ duration: 14, repeat: Infinity, ease: "linear" }}>
+        {LOGOS.map((nom, i) => {
+          const angle = (i / LOGOS.length) * Math.PI * 2;
+          return (
+            <motion.span key={nom} className="absolute left-1/2 top-1/2 whitespace-nowrap rounded-full bg-card px-3 py-1.5 text-xs font-semibold shadow-soft"
+              style={{ transform: `translate(-50%,-50%) translate(${Math.cos(angle) * 70}px, ${Math.sin(angle) * 70}px)` }}
+              animate={{ rotate: -360 }} transition={{ duration: 14, repeat: Infinity, ease: "linear" }}>
+              {nom}
+            </motion.span>
+          );
+        })}
+      </motion.div>
+      <div className="absolute inset-0 m-auto h-12 w-12 rounded-full bg-primary/10" />
     </div>
   );
 }
