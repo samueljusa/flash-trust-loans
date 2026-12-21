@@ -140,18 +140,17 @@ function Verification() {
 
       {canSubmit && (
         <div className="rounded-3xl border bg-card p-6 sm:p-8">
-          {/* Indicateur d'étapes */}
-          <ol className="mb-8 flex items-center gap-2" aria-label={t("Étapes", "Mikolo")}>
-            {steps.map((s, i) => (
-              <li key={s.label} className="flex flex-1 items-center gap-2">
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i <= step ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
-                  {i < step ? <Check className="h-4 w-4" /> : i + 1}
-                </span>
-                <span className={`hidden text-sm sm:inline ${i <= step ? "font-semibold" : "text-muted-foreground"}`}>{s.label}</span>
-                {i < steps.length - 1 && <span className="mx-1 h-px flex-1 bg-border" />}
-              </li>
-            ))}
-          </ol>
+          {/* Indicateur d'étapes : barres + pastille, comme la maquette */}
+          <div className="mb-5">
+            <div className="grid grid-cols-3 gap-2" aria-label={t("Étapes", "Mikolo")}>
+              {steps.map((_, i) => (
+                <span key={i} className={`h-1.5 rounded-full ${i <= step ? "bg-[#1f5eff]" : "bg-slate-200"}`} />
+              ))}
+            </div>
+            <span className="mt-4 inline-flex rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-bold text-[#1f5eff]">
+              {t(`Étape ${step + 1} sur 3`, `Mikolo ${step + 1} na 3`)}
+            </span>
+          </div>
 
           {step === 1 && (
             <div className="space-y-6">
@@ -166,23 +165,16 @@ function Verification() {
           {step === 0 && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Votre pièce d'identité", "Document na yo")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Choisissez le document que vous avez sous la main.", "Pona document oyo ozali na yango.")}</p>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Vérifiez votre identité", "Kotala bomoto na yo")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Obligatoire avant toute demande de prêt. Jusqu'à 1 000 000 FC après validation.", "Esengeli liboso ya nyongo nyonso. Tee 1 000 000 FC sima ya kotalela.")}</p>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {([
-                  ["carte", IdCard, t("Carte d'identité", "Carte d'identité"), t("Numéro facultatif", "Numéro esengeli te")],
-                  ["passeport", BookUser, t("Passeport", "Passeport"), t("Numéro obligatoire", "Numéro esengeli")],
-                ] as const).map(([v, Icon, label, hint]) => (
-                  <button type="button" key={v} onClick={() => setIdType(v)} aria-pressed={idType === v}
-                    className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${idType === v ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary/60"}`}>
-                    <Icon className={`mt-0.5 h-5 w-5 ${idType === v ? "text-primary" : "text-muted-foreground"}`} />
-                    <span>
-                      <span className="block font-semibold">{label}</span>
-                      <span className="block text-xs text-muted-foreground">{hint}</span>
-                    </span>
-                  </button>
-                ))}
+              <div className="space-y-1.5">
+                <Label htmlFor="idt">{t("Type de pièce", "Type ya document")}</Label>
+                <select id="idt" value={idType} onChange={(e) => setIdType(e.target.value as "carte" | "passeport")}
+                  className="flex h-11 w-full rounded-xl border border-input bg-white px-3 text-sm">
+                  <option value="carte">{t("Carte d'électeur", "Carte d'électeur")}</option>
+                  <option value="passeport">{t("Passeport", "Passeport")}</option>
+                </select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="idn">{idType === "passeport" ? t("Numéro du passeport", "Numéro ya passeport") : t("Numéro de la carte (facultatif)", "Numéro ya carte (esengeli te)")}</Label>
@@ -241,7 +233,7 @@ function Verification() {
             {step < steps.length - 1 ? (
               <Button onClick={next}>{t("Continuer", "Kobanda")}<ArrowRight /></Button>
             ) : (
-              <Button onClick={submit} disabled={busy} className="w-full min-w-0 whitespace-normal sm:w-auto"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
+              <Button onClick={submit} disabled={busy} className="w-full min-w-0 whitespace-normal"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
             )}
           </div>
         </div>
