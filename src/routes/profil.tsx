@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Camera } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { getDb, errMsg } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -23,6 +24,7 @@ function ProfilPage() {
   const { user, profile, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
   const [prov, setProv] = useState("Kinshasa");
+  const [avatarLocal, setAvatarLocal] = useState<string | null>(null);
   const [nom, setNom] = useState<string | null>(null);
 
   if (loading) return <AppShell><p className="p-6 text-sm text-slate-500">Chargement…</p></AppShell>;
@@ -43,11 +45,28 @@ function ProfilPage() {
   const niveau = Math.min(Math.max(profile.trust_level ?? 1, 1), LEVELS.length);
   const plafond = LEVELS[niveau - 1] ?? LEVELS[0];
 
+  const changerPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f || !user) return;
+    if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) { toast.error("Image uniquement, 5 Mo max."); return; }
+    try {
+      const db = await getDb();
+      const chemin = `${user.id}/avatar-${Date.now()}`;
+      const up = await db.storage.from("avatars").upload(chemin, f, { contentType: f.type });
+      if (up.error) throw up.error;
+      const url = db.storage.from("avatars").getPublicUrl(chemin).data.publicUrl;
+      const { error } = await db.rpc("set_profile_avatar", { p_url: url });
+      if (error) throw error;
+      setAvatarLocal(url);
+      toast.success("Photo mise à jour.");
+    } catch (err) { toast.error(errMsg(err)); }
+  };
+
   const enregistrer = async () => {
     const [prenom, ...reste] = (nom ?? fullName).trim().split(/\s+/);
     try {
       const db = await getDb();
-      const { error } = await db.from("profiles").update({ first_name: prenom ?? "", last_name: reste.join(" ") }).eq("id", user.id);
+      const { error } = await db.rpc("set_profile_name", { p_first: prenom ?? "", p_last: reste.join(" ") });
       if (error) throw error;
       toast.success("Profil enregistré !");
     } catch (e) { toast.error(errMsg(e)); }
@@ -78,7 +97,13 @@ function ProfilPage() {
         </div>
 
         <div className="flex items-center gap-4 rounded-3xl border border-white/85 bg-white/80 p-5 shadow-sm backdrop-blur-xl">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1f5eff] to-[#38bdf8] text-xl font-extrabold text-white">{initiale}</div>
+          <label className="relative flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#1f5eff] to-[#38bdf8] text-xl font-extrabold text-white" aria-label="Changer la photo">
+            {(avatarLocal ?? (profile as unknown as { avatar_url?: string | null }).avatar_url) ? (
+              <img src={avatarLocal ?? (profile as unknown as { avatar_url?: string | null }).avatar_url ?? ""} alt="" className="h-full w-full object-cover" />
+            ) : initiale}
+            <span className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-800 shadow"><Camera className="h-3.5 w-3.5" /></span>
+            <input type="file" accept="image/*" className="sr-only" onChange={changerPhoto} />
+          </label>
           <div className="min-w-0">
             <p className="truncate text-[17px] font-extrabold text-slate-900">{fullName || "Nouveau visiteur"}</p>
             <p className="text-sm text-slate-500">{profile.phone ? `RDC (${profile.phone})` : "RDC (+243)"}</p>
