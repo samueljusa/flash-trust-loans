@@ -34,7 +34,7 @@ function Home() {
 
   return (
     <div
-      className="min-h-screen text-slate-900"
+      className="min-h-screen overflow-x-hidden text-slate-900"
       style={{
         background:
           "radial-gradient(circle at 12% 10%, rgba(56,189,248,0.22), transparent 38%), radial-gradient(circle at 88% 12%, rgba(31,94,255,0.16), transparent 40%), #eef2ff",
@@ -73,7 +73,7 @@ function Home() {
               Disponible uniquement en RDC
             </span>
 
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
               Votre crédit,
               <br />
               <span className="bg-gradient-to-r from-[#1f5eff] to-[#38bdf8] bg-clip-text text-transparent">

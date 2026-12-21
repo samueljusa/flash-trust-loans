@@ -134,9 +134,6 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
             <SheetTitle className="text-lg font-extrabold text-slate-900">
               {profile ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() || "Mon profil" : "Menu"}
             </SheetTitle>
-            <button type="button" onClick={() => setMenuOpen(false)} className="rounded-full bg-slate-100 p-1.5 text-slate-500">
-              <X className="h-4 w-4" />
-            </button>
           </SheetHeader>
 
           <div className="mt-2 grid gap-1.5 text-sm">

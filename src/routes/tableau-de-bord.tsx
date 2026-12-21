@@ -227,7 +227,7 @@ function Dashboard() {
               );
             })}
           </div>
-          {level < 6 && (
+          {verified && level < 6 && (
             <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#1f5eff] to-[#38bdf8] p-4 text-center text-white">
               <p className="text-sm opacity-90">Niveau supérieur</p>
               <p className="text-lg font-extrabold">Débloqué ▲</p>

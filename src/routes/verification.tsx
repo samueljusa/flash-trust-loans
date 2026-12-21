@@ -114,7 +114,7 @@ function Verification() {
   };
 
   return (
-    <Reveal className="mx-auto max-w-xl">
+    <Reveal className="mx-auto max-w-xl pb-32">
       <PageTitle title={t("Vérification d'identité", "Kotalela bomoto")}
         subtitle={t("Obligatoire avant tout prêt. Vos documents restent privés.", "Esengeli liboso ya nyongo. Ba documents na yo ebombami.")} />
 
