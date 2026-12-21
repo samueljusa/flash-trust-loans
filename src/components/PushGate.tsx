@@ -24,6 +24,8 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
 
+  const [plateforme, setPlateforme] = useState<"android" | "ios">(ios ? "ios" : "android");
+
   return (
     <div className="mx-auto max-w-xl rounded-3xl border bg-card p-6 sm:p-8">
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><BellRing className="h-6 w-6" /></div>
@@ -33,7 +35,24 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
         et la confirmation des versements. Aucune publicité.
       </p>
 
-      {needsHomeScreen ? (
+      <div className="mt-6 grid grid-cols-2 rounded-full bg-secondary p-1 text-sm font-semibold" role="tablist">
+        {([["android", "Android"], ["ios", "iPhone (iOS)"]] as const).map(([v, label]) => (
+          <button key={v} type="button" role="tab" aria-selected={plateforme === v} onClick={() => setPlateforme(v)}
+            className={`rounded-full py-2 transition ${plateforme === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <p className="mt-4 rounded-2xl border p-4 text-sm text-muted-foreground">
+        {plateforme === "android" ? (
+          <>Sur Android : appuyez sur <b className="text-foreground">Activer</b> ci-dessous puis choisissez <b className="text-foreground">Autoriser</b> dans Chrome.</>
+        ) : (
+          <>Sur iPhone : ajoutez d'abord Flash Pret à l'écran d'accueil, ouvrez-la depuis l'icône, puis appuyez sur <b className="text-foreground">Activer</b>.</>
+        )}
+      </p>
+
+      {plateforme === "ios" && needsHomeScreen ? (
         <IosGuide />
       ) : browserUnsupported ? (
         <p className="mt-6 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">
@@ -44,11 +63,10 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
           Les notifications ne sont pas encore configurées sur le site (clé publique absente). Contactez le support.
         </p>
       ) : (
-        <div className="mt-6 space-y-3">
-          <Button className="w-full" size="lg" disabled={busy} onClick={activate}>
+        <div className="mt-6">
+          <Button className="w-full rounded-full" size="lg" disabled={busy} onClick={activate}>
             <CheckCircle2 />{busy ? "Activation…" : "Activer les notifications"}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">Sur Android, votre navigateur vous demandera l'autorisation.</p>
         </div>
       )}
     </div>
