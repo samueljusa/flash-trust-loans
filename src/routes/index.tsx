@@ -184,28 +184,6 @@ function Home() {
         </section>
       </main>
 
-      {/* Moyens de paiement en RDC (maquette) */}
-      <section className="mx-auto max-w-3xl px-4 pb-16">
-        <div className="text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Moyens de paiement en RDC</h2>
-          <p className="mt-3 text-slate-600">Remboursement direct Mobile Money.</p>
-        </div>
-        <div className="mt-8 space-y-4">
-          {[
-            { nom: "Orange Money", etat: "Actif · 0 FC de frais", couleur: "text-emerald-600", logo: "bg-black text-white", lettre: "OM" },
-            { nom: "Airtel Money", etat: "Actif · 0 FC de frais", couleur: "text-emerald-600", logo: "bg-red-600 text-white", lettre: "A" },
-            { nom: "Vodacom M-Pesa", etat: "Bientôt disponible", couleur: "text-amber-600", logo: "bg-red-100 text-red-600", lettre: "M" },
-          ].map((m) => (
-            <div key={m.nom} className="flex items-center gap-4 rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
-              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold ${m.logo}`}>{m.lettre}</span>
-              <div>
-                <p className="font-bold text-slate-900">{m.nom}</p>
-                <p className={`text-sm font-semibold ${m.couleur}`}>{m.etat}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
       <footer className="border-t border-slate-900/5 bg-white/50 py-6 text-center text-xs text-slate-500 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-4 px-4">
           <span>© 2026 Flash Pret · Kinshasa, RDC</span>
