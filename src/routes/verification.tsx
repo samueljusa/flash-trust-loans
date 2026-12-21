@@ -26,7 +26,7 @@ const PHONE_RE = /^\+?\d{9,13}$/;
 
 function Verification() {
   const t = useT();
-  const { user, profile, refresh } = useAuth();
+  const { user, profile, refresh, isAdmin } = useAuth();
   useEffect(() => {
     if (user && profile && (profile as any).email_verifie === false) window.location.replace("/confirmer-email");
   }, [user, profile]);
@@ -124,7 +124,16 @@ function Verification() {
         {status === "rejete" && profile.verification_note && <span className="text-sm text-destructive">{profile.verification_note}</span>}
       </div>
 
-      {status === "en_attente" && <p className="rounded-3xl border bg-card p-6 text-muted-foreground">{t("Nos équipes examinent vos documents. Vous serez notifié.", "Tozali kotala ba documents na yo. Tokoyebisa yo.")}</p>}
+      {status === "en_attente" && (
+        <div className="rounded-3xl border bg-card p-8 text-center shadow-soft">
+          <span className="inline-flex rounded-full bg-warning/15 px-3 py-1 text-xs font-bold text-warning-foreground">{t("Étape 3 sur 3 · En cours", "Mikolo 3 sur 3 · Ezali kosala")}</span>
+          <h2 className="mt-4 text-2xl font-extrabold text-slate-900">{t("Dossier en cours de vérification", "Dosiye ezali kotalela")}</h2>
+          <p className="mx-auto mt-3 max-w-md text-muted-foreground">{t("Vous ne pouvez pas encore demander de prêt tant que notre équipe n'a pas validé votre identité. Dès l'approbation, vous recevrez un e-mail et une notification push.", "Okoki kosenga nyongo te kino ekoki bayi kotalela botosi na yo.")}</p>
+          {isAdmin && (
+            <a href="/admin" className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#1f5eff] font-semibold text-white">{t("Ouvrir le Bureau Admin pour valider", "Fungola Bureau Admin")}</a>
+          )}
+        </div>
+      )}
       {status === "verifie" && <p className="rounded-3xl border bg-card p-6 text-muted-foreground">{t("Votre identité est vérifiée. Vous pouvez emprunter.", "Bomoto na yo etalelami. Okoki kodefa.")}</p>}
 
       {canSubmit && (
