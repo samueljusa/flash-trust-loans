@@ -43,7 +43,7 @@ function Admin() {
   const [urls, setUrls] = useState<Record<string, { doc?: string | undefined; selfie?: string | undefined }>>({});
   const [contacts, setContacts] = useState<Record<string, { full_name: string; phone: string; relation: string | null }[]>>({});
   const [req, setReq] = useState<ActionRequest | null>(null);
-  const [onglet, setOnglet] = useState("demandes");
+  const [onglet, setOnglet] = useState("vue");
   const listeOnglets = useRef<HTMLDivElement>(null);
   const [indic, setIndic] = useState({ left: 0, width: 0 });
   useLayoutEffect(() => {
@@ -167,18 +167,15 @@ function Admin() {
       <Tabs value={onglet} onValueChange={setOnglet} orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
         <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
           <span aria-hidden className="pointer-events-none absolute top-1 bottom-1 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
-            <Tab value="demandes" label="Demandes" count={pendingLoans.length + toSend.length} />
-            <Tab value="prets" label="Tous les prêts" />
-            <Tab value="remboursements" label="Remboursements" count={pendingReps.length} />
-            <Tab value="rappels" label="Rappels" />
-            <Tab value="identites" label="Identités" count={pendingIds.length} />
-            <Tab value="clients" label="Clients" />
-            <Tab value="alertes" label="Alertes" count={events.length} />
-            <Tab value="parametres" label="Paramètres" />
+            <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
+            <Tab value="clients" label="Clients" count={events.length} />
+            <Tab value="kyc" label="KYC" count={pendingIds.length} />
+            <Tab value="support" label="Support" count={0} />
+            <Tab value="regles" label="Règles" />
         </TabsList>
         <div className="min-w-0 flex-1">
 
-        <TabsContent value="demandes" className="mt-0 space-y-8">
+        <TabsContent value="vue" className="mt-0 space-y-8">
           <Group title="À valider" hint="Acceptez ou refusez chaque demande." empty="Aucune demande en attente.">
             {pendingLoans.map((l) => <LoanRow key={l.id} loan={l} {...loanProps} />)}
           </Group>
@@ -187,9 +184,9 @@ function Admin() {
           </Group>
         </TabsContent>
 
-        <TabsContent value="prets" className="mt-0"><AllLoans loans={loans} {...loanProps} /></TabsContent>
+        <TabsContent value="vue" className="mt-0"><AllLoans loans={loans} {...loanProps} /></TabsContent>
 
-        <TabsContent value="remboursements" className="mt-0">
+        <TabsContent value="vue" className="mt-0">
           <Group title="À confirmer" hint="Vérifiez la réception sur votre compte Mobile Money avant de confirmer." empty="Aucun remboursement en attente.">
             {pendingReps.map((r) => {
               const l = loans.find((x) => x.id === r.loan_id);
@@ -223,9 +220,9 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="rappels" className="mt-0"><RappelsWhatsApp /></TabsContent>
+        <TabsContent value="support" className="mt-0"><RappelsWhatsApp /></TabsContent>
 
-        <TabsContent value="identites" className="mt-0">
+        <TabsContent value="kyc" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
             {pendingIds.map((p) => (
               <Card key={p.id}>
@@ -263,7 +260,7 @@ function Admin() {
 
         <TabsContent value="clients" className="mt-0"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} /></TabsContent>
 
-        <TabsContent value="alertes" className="mt-0">
+        <TabsContent value="clients" className="mt-0">
           <Table head={["Date", "Type", "Client", "Détail", ""]}>
             {events.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">Aucune alerte.</td></tr>}
             {events.map((e) => {
@@ -279,7 +276,7 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="parametres" className="mt-0"><SettingsForm rpc={rpc} safe={safe} /></TabsContent>
+        <TabsContent value="regles" className="mt-0"><SettingsForm rpc={rpc} safe={safe} /></TabsContent>
         </div>
       </Tabs>
 
