@@ -166,6 +166,7 @@ function Admin() {
 
       <Tabs value={onglet} onValueChange={setOnglet} orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
         <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
+          <span aria-hidden className="pointer-events-none absolute top-2 bottom-2 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
           <span aria-hidden className="pointer-events-none absolute top-1 bottom-1 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
             <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
             <Tab value="clients" label="Clients" count={events.length} />
@@ -176,6 +177,16 @@ function Admin() {
         <div className="min-w-0 flex-1">
 
         <TabsContent value="vue" className="mt-0 space-y-8">
+          {loans.filter((l) => l.status === "refuse").length > 0 && (
+            <div className="rounded-3xl bg-card p-5 shadow-soft">
+              <p className="font-semibold">Demandes refusées (motif)</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {loans.filter((l) => l.status === "refuse").map((l) => (
+                  <li key={l.id}><span className="font-medium">{usd(l.amount)}</span> · <span className="text-muted-foreground">{l.decision_note || "Aucun motif renseigné"}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Group title="À valider" hint="Acceptez ou refusez chaque demande." empty="Aucune demande en attente.">
             {pendingLoans.map((l) => <LoanRow key={l.id} loan={l} {...loanProps} />)}
           </Group>
@@ -220,13 +231,13 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="support" className="mt-0"><RappelsWhatsApp /></TabsContent>
+        <TabsContent value="support" className="mt-0 space-y-6"><SupportMessages /><RappelsWhatsApp /></TabsContent>
 
         <TabsContent value="kyc" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
             {pendingIds.map((p) => (
               <Card key={p.id}>
-                <p className="font-semibold">{p.first_name} {p.last_name} {p.flagged && <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Alerte</span>}</p>
+                <p className="font-semibold">{p.first_name} {p.last_name} <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs">Risque {scoreRisque(p, events)}/100</span> {p.flagged && <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Alerte</span>}</p>
                 <p className="text-xs text-muted-foreground">{p.email} · {p.phone} · MM {p.mobile_money_number}</p>
                 <p className="mt-1 text-xs">{p.id_type === "passeport" ? "Passeport" : "Carte d'identité"} n° {p.id_number}</p>
                 <div className="mt-3 rounded-xl bg-secondary/60 p-3">
@@ -258,7 +269,7 @@ function Admin() {
           </Group>
         </TabsContent>
 
-        <TabsContent value="clients" className="mt-0"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} /></TabsContent>
+        <TabsContent value="clients" className="mt-0"><Clients profiles={profiles} loans={loans} rpc={rpc} safe={safe} events={events} /></TabsContent>
 
         <TabsContent value="clients" className="mt-0">
           <Table head={["Date", "Type", "Client", "Détail", ""]}>
@@ -432,7 +443,13 @@ function AllLoans({ loans, ...props }: { loans: Loan[] } & LoanProps) {
   );
 }
 
-function Clients({ profiles, loans, rpc, safe }: { profiles: P[]; loans: Loan[]; rpc: Rpc; safe: (p: Promise<void>) => Promise<void> }) {
+// Score de risque simple : alerte antifraude (+50) et événements de sécurité (+15 chacun), plafonné à 100.
+function scoreRisque(p: P, events: Ev[]): number {
+  const n = events.filter((e) => e.user_id === p.id).length;
+  return Math.min(100, (p.flagged ? 50 : 0) + n * 15);
+}
+
+function Clients({ profiles, loans, rpc, safe, events }: { profiles: P[]; loans: Loan[]; rpc: Rpc; safe: (p: Promise<void>) => Promise<void>; events: Ev[] }) {
   const [q, setQ] = useState("");
   const shown = profiles.filter((p) => `${p.first_name} ${p.last_name} ${p.email} ${p.phone}`.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -441,11 +458,11 @@ function Clients({ profiles, loans, rpc, safe }: { profiles: P[]; loans: Loan[];
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" className="rounded-full pl-9" />
       </div>
-      <Table head={["Client", "Téléphone", "Niveau", "Identité", "Prêts", "Inscrit", ""]}>
+      <Table head={["Client", "Téléphone", "Niveau", "Identité", "Risque", "Prêts", "Inscrit", ""]}>
         {shown.map((p) => (
           <tr key={p.id} className="border-t">
             <td className="p-3"><p className="font-semibold">{p.first_name} {p.last_name}</p><p className="text-xs text-muted-foreground">{p.email}</p></td>
-            <td className="p-3">{p.phone ?? "—"}</td><td className="p-3">{p.trust_level} / 6</td>
+            <td className="p-3">{p.phone ?? "—"}</td><td className="p-3">{p.trust_level} / 6</td><td className="p-3 font-semibold">{scoreRisque(p, events)} / 100</td>
             <td className="p-3"><StatusBadge status={p.verification_status} /></td>
             <td className="p-3">{loans.filter((l) => l.user_id === p.id).length}</td>
             <td className="p-3">{fmtDate(p.created_at)}</td>
@@ -472,6 +489,33 @@ function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Pro
         ))}
       </div>
       <Button className="mt-6" onClick={() => safe(rpc("admin_update_settings", { p_rate: Number(v.rate), p_fee: Number(v.fee), p_days: Number(v.days), p_late: Number(v.late) }, "Paramètres enregistrés").then(invalidateSettings))}>Enregistrer</Button>
+    </div>
+  );
+}
+
+// Messages clients (lecture seule ici ; la réponse se fait sur la page Support).
+function SupportMessages() {
+  const [msgs, setMsgs] = useState<{ id: string; sujet: string; message: string; traite: boolean; reponse: string | null; created_at: string; profiles: { name: string } | null }[]>([]);
+  useEffect(() => {
+    (async () => {
+      const db = await getDb();
+      const { data } = await db.from("support_messages").select("id, sujet, message, traite, reponse, created_at, profiles(name)").order("created_at", { ascending: false }).limit(50);
+      setMsgs((data ?? []) as any);
+    })();
+  }, []);
+  return (
+    <div className="rounded-3xl bg-card p-5 shadow-soft">
+      <p className="font-semibold">Messages clients</p>
+      {msgs.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Aucun message.</p>}
+      <ul className="mt-3 space-y-3">
+        {msgs.map((m) => (
+          <li key={m.id} className="rounded-2xl border p-3 text-sm">
+            <p className="font-semibold">{m.sujet} <span className="text-xs text-muted-foreground">· {m.profiles?.name ?? "Client"} · {m.traite ? "Traité" : "À traiter"}</span></p>
+            <p className="mt-1 whitespace-pre-line text-muted-foreground">{m.message}</p>
+            {m.reponse && <p className="mt-2 border-l-2 border-primary pl-2"><span className="font-semibold">Réponse :</span> {m.reponse}</p>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
