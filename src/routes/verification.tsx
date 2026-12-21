@@ -10,6 +10,7 @@ import { CameraCapture } from "@/components/CameraCapture";
 import { Reveal } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
+import { PushGate } from "@/components/PushGate";
 import { useT } from "@/lib/i18n";
 import { seo } from "@/lib/seo";
 
@@ -46,8 +47,8 @@ function Verification() {
   const canSubmit = status === "non_soumis" || status === "rejete";
   const steps = [
     { label: t("Identité", "Bomoto") },
-    { label: t("Photos", "Mifofa") },
-    { label: t("Contacts", "Bapeti") },
+    { label: t("Notifications", "Ndinga") },
+    { label: t("Dossier", "Dosiye") },
   ];
 
   const validateStep = (): string | null => {
@@ -56,10 +57,10 @@ function Verification() {
       if (idNumber.trim() && idNumber.trim().length < 4) return t("Numéro de document trop court.", "Numéro mokuse mingi.");
       if (!PHONE_RE.test(mm.replace(/\s/g, ""))) return t("Numéro Mobile Money invalide.", "Numéro Mobile Money ebongi te.");
     }
-    if (step === 1) {
+    if (step === 0) {
       if (!doc || !selfie) return t("Ajoutez la photo du document et le selfie.", "Bakisa foto ya document mpe selfie.");
     }
-    if (step === 2) {
+    if (step === 0) {
       for (let i = 0; i < contacts.length; i++) {
         const c = contacts[i]!;
         if (!c.name.trim()) return t(`Indiquez le nom du contact ${i + 1}.`, `Komela kombo ya contact ${i + 1}.`);
@@ -151,6 +152,16 @@ function Verification() {
             ))}
           </ol>
 
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Activez les notifications", "Pesa notifications")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Pour être prévenu dès que votre dossier est approuvé.", "Mpo na koyeba ntango dosiye ekosimbama.")}</p>
+              </div>
+              <PushGate userId={user.id} onEnabled={() => setStep(2)} />
+              <Button variant="ghost" onClick={() => setStep(2)}>{t("Plus tard", "Sima")}</Button>
+            </div>
+          )}
           {step === 0 && (
             <div className="space-y-6">
               <div>
@@ -187,7 +198,7 @@ function Verification() {
             </div>
           )}
 
-          {step === 1 && (
+          {step === 0 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">{t("Photos", "Mifofa")}</h2>
@@ -200,7 +211,7 @@ function Verification() {
             </div>
           )}
 
-          {step === 2 && (
+          {step === 0 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">{t("Contacts de référence", "Bapeti ya référence")}</h2>
