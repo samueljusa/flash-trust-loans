@@ -118,7 +118,7 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
 
           <button
             type="button"
-            onClick={() => setMenuOpen(true)}
+            onClick={() => window.location.assign("/profil")}
             aria-label="Profil"
             className="pointer-events-auto flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#151821]/95 text-white shadow-[0_22px_45px_-14px_rgba(15,23,42,0.55)] backdrop-blur-2xl transition hover:scale-105 active:scale-95"
           >

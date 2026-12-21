@@ -19,6 +19,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HistoriqueRouteImport } from './routes/historique'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
+import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as RemboursementRouteImport } from './routes/remboursement'
 import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
 import { Route as VerificationRouteImport } from './routes/verification'
@@ -79,6 +80,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilRoute = ProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RemboursementRoute = RemboursementRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/profil': typeof ProfilRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/profil': typeof ProfilRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/historique': typeof HistoriqueRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/profil': typeof ProfilRoute
   '/remboursement': typeof RemboursementRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/inscription'
     | '/mentions-legales'
+    | '/profil'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/inscription'
     | '/mentions-legales'
+    | '/profil'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/historique'
     | '/inscription'
     | '/mentions-legales'
+    | '/profil'
     | '/remboursement'
     | '/tableau-de-bord'
     | '/verification'
@@ -290,6 +302,7 @@ export interface RootRouteChildren {
   HistoriqueRoute: typeof HistoriqueRoute
   InscriptionRoute: typeof InscriptionRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  ProfilRoute: typeof ProfilRoute
   RemboursementRoute: typeof RemboursementRoute
   TableauDeBordRoute: typeof TableauDeBordRoute
   VerificationRoute: typeof VerificationRoute
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: '/mentions-legales'
       fullPath: '/mentions-legales'
       preLoaderRoute: typeof MentionsLegalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profil': {
+      id: '/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof ProfilRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/remboursement': {
@@ -466,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoriqueRoute: HistoriqueRoute,
   InscriptionRoute: InscriptionRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  ProfilRoute: ProfilRoute,
   RemboursementRoute: RemboursementRoute,
   TableauDeBordRoute: TableauDeBordRoute,
   VerificationRoute: VerificationRoute,
