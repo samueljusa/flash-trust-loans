@@ -126,7 +126,31 @@ function Admin() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle eyebrow="Administration" title="Bureau administrateur" subtitle="Validez les demandes, envoyez l'argent et suivez chaque prêt." />
+        <PageTitle eyebrow="Administration" title="Bureau Admin" subtitle="admin · Vue d'ensemble à partir des données réelles." />
+        {/* Vue d'ensemble : uniquement des valeurs calculées depuis les données Supabase */}
+        <div className="mt-6 grid grid-cols-2 gap-4">
+          {[
+            { k: "Clients inscrits", v: String(profiles.length) },
+            { k: "Capital dû", v: cdf(loans.filter((l) => l.status === "decaisse").reduce((s, l) => s + Math.max(0, Number(l.total_due) + Number(l.late_fee_amount || 0) - Number(l.amount_paid || 0)), 0)) },
+            { k: "En attente KYC", v: String(pendingIds.length) },
+            { k: "Frais encaissés", v: cdf(loans.filter((l) => l.fee_paid).reduce((s, l) => s + Number(l.fee_cdf || 0), 0)) },
+          ].map((c) => (
+            <div key={c.k} className="rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+              <p className="text-sm text-slate-500">{c.k}</p>
+              <p className="mt-2 text-2xl font-extrabold text-slate-900">{c.v}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          <div className="rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+            <p className="text-sm text-slate-500">Versement en cours</p>
+            <p className="mt-2 text-2xl font-extrabold text-slate-900">{loans.filter((l) => l.status === "approuve").length}</p>
+          </div>
+          <div className="rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+            <p className="text-sm text-slate-500">Argent envoyé</p>
+            <p className="mt-2 text-2xl font-extrabold text-slate-900">{loans.filter((l) => l.status === "decaisse").length}</p>
+          </div>
+        </div>
         <Button variant="outline" size="sm" onClick={load} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />Actualiser</Button>
       </div>
 
