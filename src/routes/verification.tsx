@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { IdCard, BookUser, Camera, Upload, Check, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
@@ -27,9 +27,9 @@ const PHONE_RE = /^\+?\d{9,13}$/;
 function Verification() {
   const t = useT();
   const { user, profile, refresh } = useAuth();
-  if (user && profile && (profile as any).email_verifie === false && typeof window !== "undefined") {
-    window.location.replace("/confirmer-email");
-  }
+  useEffect(() => {
+    if (user && profile && (profile as any).email_verifie === false) window.location.replace("/confirmer-email");
+  }, [user, profile]);
   const [step, setStep] = useState(0);
   const [idType, setIdType] = useState<"carte" | "passeport">("carte");
   const [idNumber, setIdNumber] = useState("");

@@ -51,11 +51,24 @@ function Dashboard() {
     if (!authLoading && !user) navigate({ to: "/connexion" });
   }, [authLoading, user, navigate]);
 
-  if (authLoading || !user || !profile) {
+  if (authLoading) {
     return (
       <AppShell>
         <div className="rounded-3xl border border-white/85 bg-white/80 p-8 text-center text-sm text-slate-500 backdrop-blur-xl">
           Chargement de votre espace…
+        </div>
+      </AppShell>
+    );
+  }
+  if (!user || !profile) {
+    return (
+      <AppShell>
+        <div className="rounded-3xl border border-white/85 bg-white/80 p-8 text-center text-sm text-slate-600 backdrop-blur-xl">
+          {!user ? "Connectez-vous pour accéder à votre espace." : "Votre profil n'a pas pu être chargé. Réessayez dans un instant."}
+          <div className="mt-4 flex justify-center gap-3">
+            <Link to="/connexion" className="font-semibold text-primary">Connexion</Link>
+            <button type="button" className="font-semibold text-primary" onClick={() => window.location.reload()}>Réessayer</button>
+          </div>
         </div>
       </AppShell>
     );
