@@ -5,7 +5,7 @@ import { AppShell, PageTitle } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { getDb } from "@/lib/db";
-import { LEVELS } from "@/lib/loan";
+import { LEVELS, cdf } from "@/lib/loan";
 import { fmtDate } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
@@ -38,7 +38,7 @@ function Trust() {
           return (
             <li key={a} className={`flex items-center gap-4 rounded-2xl border p-4 ${state === "current" ? "border-primary bg-primary text-primary-foreground" : "bg-card"} ${state === "locked" ? "opacity-60" : ""}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground">{n}</span>
-              <span className="flex-1 font-semibold">{t("Jusqu'à", "Kino")} {a} $</span>
+              <span className="flex-1 font-semibold">{t("Jusqu'à", "Kino")} {cdf(a)}</span>
               {state === "done" && <Check className="h-5 w-5" />}
               {state === "locked" && <Lock className="h-4 w-4" />}
               {state === "current" && <span className="text-xs font-bold uppercase">{t("Vous êtes ici", "Ozali awa")}</span>}

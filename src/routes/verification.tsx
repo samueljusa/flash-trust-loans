@@ -100,7 +100,8 @@ function Verification() {
       const u2 = await db.storage.from("identite").upload(selfiePath, selfie, { contentType: selfie.type });
       if (u2.error) throw u2.error;
       const { error } = await db.rpc("submit_verification", {
-        p_id_type: idType, p_id_number: idNumber.trim(), p_doc_path: docPath, p_selfie_path: selfiePath, p_mm_number: mm.replace(/\s/g, ""), p_facebook: facebook.trim() || null,
+        p_id_type: idType, p_id_number: idNumber.trim(), p_doc_path: docPath, p_selfie_path: selfiePath, p_mm_number: mm.replace(/\s/g, ""),
+        ...(facebook.trim() ? { p_facebook: facebook.trim() } : {}),
       });
       if (error) throw error;
       const rows = contacts
@@ -233,14 +234,14 @@ function Verification() {
             </div>
           )}
 
-          <div className="mt-8 flex items-center justify-between gap-3 border-t pt-6">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
             {step > 0 ? (
               <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft />{t("Retour", "Sima")}</Button>
             ) : <span />}
             {step < steps.length - 1 ? (
               <Button onClick={next}>{t("Continuer", "Kobanda")}<ArrowRight /></Button>
             ) : (
-              <Button onClick={submit} disabled={busy}><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
+              <Button onClick={submit} disabled={busy} className="w-full min-w-0 whitespace-normal sm:w-auto"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
             )}
           </div>
         </div>

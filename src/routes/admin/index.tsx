@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { motion } from "motion/react";
-import { RefreshCw, Search, AlertTriangle, Phone, Smartphone, CalendarClock, Users, HandCoins, Wallet, ShieldCheck, Clock, TrendingUp } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { RefreshCw, Search, Phone, Smartphone, CalendarClock, Clock, ArrowLeft } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,23 +113,18 @@ function Admin() {
   const pendingIds = profiles.filter((p) => p.verification_status === "en_attente");
   const lent = loans.filter((l) => ["decaisse", "rembourse"].includes(l.status));
 
-  const stats = [
-    { icon: Users, k: "Clients", v: String(profiles.length) },
-    { icon: HandCoins, k: "Prêts en cours", v: String(loans.filter((l) => l.status === "decaisse").length) },
-    { icon: AlertTriangle, k: "En retard", v: String(loans.filter((l) => l.status === "decaisse" && l.is_late).length) },
-    { icon: TrendingUp, k: "Capital prêté", v: usd(lent.reduce((s, l) => s + Number(l.amount), 0)) },
-    { icon: Wallet, k: "Remboursé", v: usd(lent.reduce((s, l) => s + Number(l.amount_paid), 0)) },
-    { icon: TrendingUp, k: "Intérêts générés", v: usd(lent.reduce((s, l) => s + Number(l.interest_amount), 0)) },
-  ];
-
   const loanProps = { people, setReq, rpc, safe };
 
   return (
     <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <Link to="/profil" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/80 px-3 text-xs font-bold text-slate-800 shadow-sm"><ArrowLeft className="h-3.5 w-3.5" />Profil</Link>
+        <Button variant="outline" size="sm" onClick={load} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />Actualiser</Button>
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageTitle eyebrow="Administration" title="Bureau Admin" subtitle="admin · Vue d'ensemble à partir des données réelles." />
         {/* Vue d'ensemble : uniquement des valeurs calculées depuis les données Supabase */}
-        <div className="mt-6 grid grid-cols-2 gap-4">
+        <div className="mt-2 grid w-full grid-cols-2 gap-3">
           {[
             { k: "Clients inscrits", v: String(profiles.length) },
             { k: "Capital dû", v: cdf(loans.filter((l) => l.status === "decaisse").reduce((s, l) => s + Math.max(0, Number(l.total_due) + Number(l.late_fee_amount || 0) - Number(l.amount_paid || 0)), 0)) },
@@ -141,18 +137,17 @@ function Admin() {
             </div>
           ))}
         </div>
-        <ReglesActives />
-        <Button variant="outline" size="sm" onClick={load} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />Actualiser</Button>
+        <div className="w-full"><ReglesActives /></div>
       </div>
 
 
-      <Tabs value={onglet} onValueChange={setOnglet} orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
-        <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
-          <span aria-hidden className="pointer-events-none absolute top-2 bottom-2 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
+      <Tabs value={onglet} onValueChange={setOnglet} className="mt-4 flex flex-col gap-5 pb-32">
+        <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-full border bg-white/80 p-1.5 backdrop-blur-xl">
+          <span aria-hidden className="pointer-events-none absolute top-1.5 bottom-1.5 rounded-full bg-white shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
             <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
             <Tab value="clients" label="Clients" count={events.length} />
             <Tab value="kyc" label="KYC" count={pendingIds.length} />
-            <Tab value="support" label="Support" count={0} />
+            <Tab value="support" label="Support" />
             <Tab value="regles" label="Règles" />
         </TabsList>
         <div className="min-w-0 flex-1">
@@ -164,6 +159,16 @@ function Admin() {
               <ul className="mt-2 space-y-1 text-sm">
                 {loans.filter((l) => l.status === "refuse").map((l) => (
                   <li key={l.id}><span className="font-medium">{usd(l.amount)}</span> · <span className="text-muted-foreground">{l.decision_note || "Aucun motif renseigné"}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {profiles.filter((p) => p.verification_status === "rejete").length > 0 && (
+            <div className="rounded-3xl bg-card p-5 shadow-soft">
+              <p className="font-semibold">Vérifications refusées (motif)</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {profiles.filter((p) => p.verification_status === "rejete").map((p) => (
+                  <li key={p.id}><span className="font-medium">{p.first_name} {p.last_name}</span> · <span className="text-muted-foreground">{p.verification_note || "Aucun motif renseigné"}</span></li>
                 ))}
               </ul>
             </div>
@@ -282,7 +287,7 @@ type LoanProps = { people: Record<string, P>; setReq: (r: ActionRequest) => void
 
 function Tab({ value, label, count }: { value: string; label: string; count?: number | undefined }) {
   return (
-    <TabsTrigger value={value} className="flex w-auto shrink-0 justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground data-[state=active]:bg-secondary data-[state=active]:text-foreground data-[state=active]:shadow-none md:w-full">
+    <TabsTrigger value={value} className="relative z-10 flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-muted-foreground transition hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">
       <span>{label}</span>{!!count && <span className="tabular rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground">{count}</span>}
     </TabsTrigger>
   );
@@ -324,8 +329,8 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
   const accept = () => safe(rpc("admin_decide_loan", { p_loan: l.id, p_ok: true, p_note: null }, "Prêt accepté"));
   const refuse = () => setReq({
     title: "Refuser la demande", description: `${name} — ${usd(l.amount)}`, destructive: true, confirm: "Refuser",
-    field: { label: "Motif (visible par le client)", placeholder: "Ex. : informations incomplètes" },
-    run: (v) => rpc("admin_decide_loan", { p_loan: l.id, p_ok: false, p_note: v || null }, "Prêt refusé"),
+    field: { label: "Motif (visible par le client)", placeholder: "Ex. : informations incomplètes", required: true, minLength: 3 },
+    run: (v) => rpc("admin_decide_loan", { p_loan: l.id, p_ok: false, p_note: v }, "Prêt refusé"),
   });
   const disburse = () => setReq({
     title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Confirmer l'envoi (Argent envoyé)é",
@@ -476,11 +481,11 @@ function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Pro
 
 // Messages clients (lecture seule ici ; la réponse se fait sur la page Support).
 function SupportMessages() {
-  const [msgs, setMsgs] = useState<{ id: string; sujet: string; message: string; traite: boolean; reponse: string | null; created_at: string; profiles: { name: string } | null }[]>([]);
+  const [msgs, setMsgs] = useState<{ id: string; sujet: string; message: string; traite: boolean; reponse: string | null; created_at: string; profiles: { first_name: string; last_name: string } | null }[]>([]);
   useEffect(() => {
     (async () => {
       const db = await getDb();
-      const { data } = await db.from("support_messages").select("id, sujet, message, traite, reponse, created_at, profiles(name)").order("created_at", { ascending: false }).limit(50);
+      const { data } = await db.from("support_messages").select("id, sujet, message, traite, reponse, created_at, profiles(first_name, last_name)").order("created_at", { ascending: false }).limit(50);
       setMsgs((data ?? []) as any);
     })();
   }, []);
@@ -491,7 +496,7 @@ function SupportMessages() {
       <ul className="mt-3 space-y-3">
         {msgs.map((m) => (
           <li key={m.id} className="rounded-2xl border p-3 text-sm">
-            <p className="font-semibold">{m.sujet} <span className="text-xs text-muted-foreground">· {m.profiles?.name ?? "Client"} · {m.traite ? "Traité" : "À traiter"}</span></p>
+            <p className="font-semibold">{m.sujet} <span className="text-xs text-muted-foreground">· {m.profiles ? `${m.profiles.first_name} ${m.profiles.last_name}` : "Client"} · {m.traite ? "Traité" : "À traiter"}</span></p>
             <p className="mt-1 whitespace-pre-line text-muted-foreground">{m.message}</p>
             {m.reponse && <p className="mt-2 border-l-2 border-primary pl-2"><span className="font-semibold">Réponse :</span> {m.reponse}</p>}
           </li>
@@ -511,7 +516,7 @@ function ReglesActives() {
     })();
   }, []);
   const ligne = (k: string, v: string) => (
-    <div className="flex items-center justify-between border-t py-3 text-sm first:border-t-0"><span className="text-slate-600">{k}</span><span className="font-bold text-slate-900">{v}</span></div>
+    <div className="flex items-center justify-between gap-3 border-t py-3 text-sm first:border-t-0"><span className="text-slate-600">{k}</span><span className="text-right font-bold text-slate-900">{v}</span></div>
   );
   return (
     <div className="mt-4 rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">

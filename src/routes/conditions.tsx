@@ -24,7 +24,7 @@ function Conditions() {
           <h2 className="font-semibold">{t("Calculateur", "Calculateur")}</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {LEVELS.map((a) => (
-              <button key={a} onClick={() => setAmount(a)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${a === amount ? "bg-primary text-primary-foreground" : ""}`}>{a} $</button>
+              <button key={a} onClick={() => setAmount(a)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${a === amount ? "bg-primary text-primary-foreground" : ""}`}>{cdf(a)}</button>
             ))}
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
@@ -39,7 +39,7 @@ function Conditions() {
           <Item title={t("Retards", "Retard")}>{s.late_fee_rate > 0
             ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'applique en cas de retard.`, `Pénalité ya ${s.late_fee_rate} % soki retard.`)
             : t("Un retard fait baisser votre niveau de confiance.", "Retard ekokitisa niveau na yo ya elikya.")}</Item>
-          <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 14 000 FC · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 1 000 000 FC. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 14 000 FC · 2 : 10 $ · 3 : 20 $ · 4 : 50 $ · 5 : 100 $ · 6 : 1 000 000 FC. Kozongisa na tango ekomatisa yo.")}</Item>
+          <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 14 000 FC · 2 : 35 000 FC · 3 : 75 000 FC · 4 : 150 000 FC · 5 : 400 000 FC · 6 : 1 000 000 FC. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 14 000 FC · 2 : 35 000 FC · 3 : 75 000 FC · 4 : 150 000 FC · 5 : 400 000 FC · 6 : 1 000 000 FC. Kozongisa na tango ekomatisa yo.")}</Item>
           <Item title={t("Éligibilité", "Kondimama")}>{t("Identité vérifiée obligatoire, un seul prêt à la fois, un seul compte par personne.", "Bomoto etalelami, nyongo moko na mbala moko, compte moko na moto.")}</Item>
         </div>
       </div>

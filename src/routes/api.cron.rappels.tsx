@@ -61,8 +61,8 @@ export const Route = createFileRoute("/api/cron/rappels")({
           const info = toRemind.get(sub.user_id);
           if (!info) continue;
           const body = info.late
-            ? `Votre prêt est en retard. Reste à payer : ${info.remaining.toFixed(2)} $. Ouvrez l'application pour rembourser.`
-            : `Rappel : votre échéance approche. Reste à payer : ${info.remaining.toFixed(2)} $.`;
+            ? `Votre prêt est en retard. Reste à payer : ${Math.round(info.remaining).toLocaleString("fr-FR")} FC. Ouvrez l'application pour rembourser.`
+            : `Rappel : votre échéance approche. Reste à payer : ${Math.round(info.remaining).toLocaleString("fr-FR")} FC.`;
           try {
             await webpush.sendNotification(
               { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },

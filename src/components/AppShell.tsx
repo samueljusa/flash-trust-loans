@@ -46,7 +46,7 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
 
   return (
     <div
-      className="min-h-screen text-slate-900"
+      className="min-h-screen w-full max-w-full overflow-x-hidden text-slate-900"
       style={{
         background:
           "radial-gradient(circle at 12% 8%, rgba(56,189,248,0.22), transparent 38%), radial-gradient(circle at 88% 12%, rgba(31,94,255,0.16), transparent 40%), #eef2ff",
@@ -84,7 +84,7 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
         </div>
       </header>
 
-      <main className={`mx-auto ${wide ? "max-w-none" : "max-w-lg px-4 pt-5 pb-32 md:max-w-3xl md:pb-14"}`}>
+      <main className={`mx-auto ${wide ? "max-w-none" : "min-w-0 max-w-lg px-4 pt-5 pb-32 md:max-w-3xl md:pb-32"}`}>
         {children}
       </main>
 
