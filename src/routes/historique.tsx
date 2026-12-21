@@ -1,66 +1,94 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { ChevronRight, X } from "lucide-react";
+import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
-import { useT } from "@/lib/i18n";
-import { getDb } from "@/lib/db";
-import { usd } from "@/lib/loan";
-import { useMyLoans, fmtDate } from "@/lib/useLoans";
+import { cdf } from "@/lib/loan";
+import { fmtDate, useMyLoans, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/historique")({
-  head: () => seo("Historique des transactions — Flash Pret", "Tous vos prêts, décaissements et remboursements Mobile Money."),
-  component: () => <AppShell auth><History /></AppShell>,
+  head: () => seo("Historique & Reçus — Flash Pret", "Consultez toutes vos demandes et reçus en FC."),
+  component: HistoryPage,
 });
 
-type Tx = { id: string; kind: string; amount: number; reference: string | null; created_at: string };
+function meta(status: string) {
+  if (status === "decaisse") return { title: "Argent envoyé", badge: "Envoyé", cls: "bg-emerald-500/15 text-emerald-700" };
+  if (status === "approuve") return { title: "Versement en cours", badge: "Versement en cours", cls: "bg-blue-500/15 text-blue-700" };
+  if (status === "en_attente") return { title: "Demande en vérification", badge: "En attente", cls: "bg-amber-500/15 text-amber-700" };
+  if (status === "rembourse") return { title: "Prêt remboursé", badge: "Soldé", cls: "bg-slate-200 text-slate-700" };
+  return { title: "Demande refusée", badge: "Refusé", cls: "bg-red-500/15 text-red-700" };
+}
 
-function History() {
-  const t = useT();
-  const { user } = useAuth();
-  const { loans } = useMyLoans(user?.id);
-  const [txs, setTxs] = useState<Tx[]>([]);
-  useEffect(() => {
-    if (!user) return;
-    getDb().then((db) => db.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }))
-      .then(({ data }) => setTxs((data as Tx[]) ?? []));
-  }, [user]);
+function HistoryPage() {
+  const { user, profile } = useAuth();
+  const { loans, loading } = useMyLoans(user?.id);
+  const [selected, setSelected] = useState<Loan | null>(null);
 
   return (
-    <div>
-      <PageTitle title={t("Historique", "Lisolo")} />
-      <h2 className="mb-2 font-semibold">{t("Transactions Mobile Money", "Ba transactions Mobile Money")}</h2>
-      <div className="mb-8 overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground"><tr><th className="p-3">Date</th><th className="p-3">Type</th><th className="p-3">{t("Montant", "Motuya")}</th><th className="p-3">Réf.</th></tr></thead>
-          <tbody>
-            {txs.length === 0 && <tr><td colSpan={4} className="p-3 text-muted-foreground">{t("Aucune transaction.", "Transaction moko te.")}</td></tr>}
-            {txs.map((x) => (
-              <tr key={x.id} className="border-t">
-                <td className="p-3">{fmtDate(x.created_at)}</td>
-                <td className="p-3">{x.kind === "decaissement" ? t("Reçu", "Ozwi") : t("Remboursé", "Ozongisi")}</td>
-                <td className={`p-3 font-semibold ${x.kind === "decaissement" ? "text-success" : ""}`}>{x.kind === "decaissement" ? "+" : "−"}{usd(x.amount)}</td>
-                <td className="p-3 text-muted-foreground">{x.reference ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <AppShell>
+      <div className="rounded-[28px] border border-white/85 bg-white/90 p-5 shadow-sm backdrop-blur-xl">
+        <h1 className="mb-4 text-xl font-extrabold tracking-tight text-slate-900">Historique &amp; Reçus</h1>
+        {loading ? (
+          <p className="text-xs text-slate-500">Chargement…</p>
+        ) : loans.length === 0 ? (
+          <p className="text-xs text-slate-500">Aucune opération pour le moment.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {loans.map((l) => {
+              const m = meta(l.status);
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => setSelected(l)}
+                  className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition hover:opacity-80"
+                >
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">{m.title}</p>
+                    <p className="mt-0.5 flex items-center gap-0.5 text-xs text-slate-500">
+                      {fmtDate(l.requested_at)} · Voir détails <ChevronRight className="h-3 w-3" />
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-extrabold text-slate-900">{cdf(l.amount)}</p>
+                    <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${m.cls}`}>
+                      {m.badge}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <h2 className="mb-2 font-semibold">{t("Mes prêts", "Ba nyongo na ngai")}</h2>
-      <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full text-sm">
-          <thead className="text-left text-muted-foreground"><tr><th className="p-3">Date</th><th className="p-3">{t("Montant", "Motuya")}</th><th className="p-3">Total</th><th className="p-3">{t("Payé", "Efutami")}</th><th className="p-3">{t("Échéance", "Suka")}</th><th className="p-3">{t("Statut", "Ezalela")}</th></tr></thead>
-          <tbody>
-            {loans.map((l) => (
-              <tr key={l.id} className="border-t">
-                <td className="p-3">{fmtDate(l.requested_at)}</td><td className="p-3">{usd(l.amount)}</td>
-                <td className="p-3">{usd(Number(l.total_due) + Number(l.late_fee_amount))}</td><td className="p-3">{usd(l.amount_paid)}</td>
-                <td className="p-3">{fmtDate(l.due_date)}{l.is_late && <span className="ml-1 text-destructive">⚠</span>}</td><td className="p-3"><StatusBadge status={l.status} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-3 backdrop-blur-sm" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-md rounded-[30px] bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200" />
+            <div className="flex items-center justify-between pb-3">
+              <h3 className="text-base font-extrabold text-slate-900">Détail de l&apos;opération</h3>
+              <button type="button" onClick={() => setSelected(null)} className="rounded-full bg-slate-100 p-1.5 text-slate-500">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 border-y border-slate-100 py-4 text-xs">
+              <div className="flex justify-between"><span className="text-slate-500">Libellé</span><b className="text-slate-900">{meta(selected.status).title}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Date</span><b className="text-slate-900">{fmtDate(selected.requested_at)}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Client</span><b className="text-slate-900">{profile?.first_name || "Client"}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Numéro RDC</span><b className="text-slate-900">{profile?.mobile_money_number || profile?.phone || "Non renseigné"}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Frais client</span><b className="text-emerald-600">0 FC</b></div>
+              <div className="flex justify-between text-sm"><span className="font-bold text-slate-900">Montant</span><b className="font-extrabold text-slate-900">{cdf(selected.amount)}</b></div>
+            </div>
+            <div className="mt-4 flex justify-center">
+              <Link to="/recu/$id" params={{ id: selected.id }} className="rounded-full bg-[#1f5eff] px-5 py-2.5 text-xs font-bold text-white">
+                Ouvrir le reçu complet
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
   );
 }

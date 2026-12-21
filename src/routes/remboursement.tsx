@@ -1,228 +1,164 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ShieldCheck, RefreshCw, Smartphone, CheckCircle2 } from "lucide-react";
-import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { HoldButton } from "@/components/ui/hold-button";
-import { Magnetic } from "@/components/ui/magnetic";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
-import { useT } from "@/lib/i18n";
-import { getDb, errMsg } from "@/lib/db";
 import { cdf, MIN_REPAYMENT_CDF } from "@/lib/loan";
-import { useMyLoans, remaining, fmtDate } from "@/lib/useLoans";
+import { remaining, useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/remboursement")({
-  head: () => seo("Remboursement — Flash Pret", "Remboursez votre prêt par Mobile Money en RDC (Orange Money, Airtel Money) via flasshpay."),
-  component: () => <AppShell auth><Repay /></AppShell>,
+  head: () => seo("Payer — Flash Pret", "Remboursez directement par Mobile Money en RDC (0 FC de frais ajoutés)."),
+  component: RepayPage,
 });
 
-type Provider = "orange" | "airtel" | "vodacom";
-
-function Repay() {
-  const t = useT();
+function RepayPage() {
   const { user, profile } = useAuth();
-  const { active, repayments, reload } = useMyLoans(user?.id);
-  const [provider, setProvider] = useState<Provider>("orange");
-  const [mobile, setMobile] = useState((profile as any)?.mm_number ?? profile?.phone ?? "");
-  const [amount, setAmount] = useState("");
+  const { active, reload } = useMyLoans(user?.id);
+
+  const due = active ? remaining(active) : 0;
+  const [network, setNetwork] = useState<"orange" | "airtel">("orange");
+  const [phone, setPhone] = useState(profile?.mobile_money_number?.replace(/^\+243/, "") ?? "");
+  const [amount, setAmount] = useState<string>(due > 0 ? String(Math.round(due)) : "");
   const [busy, setBusy] = useState(false);
-  const [lastRef, setLastRef] = useState<string | null>(null);
 
-  if (!active || active.status !== "decaisse")
-    return (
-      <div className="mx-auto max-w-md rounded-2xl border bg-card p-8 text-center">
-        <p className="mb-4">{t("Aucun prêt à rembourser.", "Nyongo ya kozongisa ezali te.")}</p>
-        <Button asChild><Link to="/tableau-de-bord">{t("Tableau de bord", "Etando")}</Link></Button>
-      </div>
-    );
+  const numericAmount = Math.round(Number(amount || due) || 0);
+  const netLabel = network === "orange" ? "Orange Money" : "Airtel Money";
 
-  const rest = remaining(active);
-  const pending = repayments.filter((r) => r.loan_id === active.id);
-  const half = Math.max(MIN_REPAYMENT_CDF, Math.round(rest / 2));
+  const pay = async () => {
+    if (!active) { toast.error("Aucun prêt actif à rembourser."); return; }
+    if (numericAmount < MIN_REPAYMENT_CDF) { toast.error(`Minimum ${cdf(MIN_REPAYMENT_CDF)}.`); return; }
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 9) { toast.error("Entrez un numéro Mobile Money RDC valide."); return; }
 
-  const payDirect = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (provider === "vodacom") {
-      toast.error(t("Vodacom M-Pesa est bientôt disponible.", "Vodacom M-Pesa ekoya kala te."));
-      return;
-    }
-    const a = Math.round(Number(amount.replace(/[^\d]/g, "")));
-    if (!(a >= MIN_REPAYMENT_CDF) || a > rest + 1) {
-      toast.error(t(`Montant invalide (minimum ${cdf(MIN_REPAYMENT_CDF)}).`, `Motuya ebongi te (minimum ${cdf(MIN_REPAYMENT_CDF)}).`));
-      return;
-    }
-    if (!mobile.trim()) {
-      toast.error(t("Indiquez votre numéro Mobile Money.", "Koma numéro Mobile Money na yo."));
-      return;
-    }
     setBusy(true);
     try {
-      const db = await getDb();
-      const { data: sessionData } = await db.auth.getSession();
-      const token = sessionData.session?.access_token ?? "";
       const res = await fetch("/api/flasshpay/payer", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          loanId: active.id,
-          amount: a,
-          provider,
-          mobile: mobile.trim(),
+          loan_id: active.id,
+          amount: numericAmount,
+          phone: "+243" + digits.slice(-9),
+          network,
         }),
       });
-      const json = (await res.json()) as { error?: string; reference?: string };
-      if (!res.ok) throw new Error(json.error || "Erreur paiement");
-      setLastRef(json.reference ?? null);
-      toast.success(t("Demande envoyée sur votre téléphone ! Validez avec votre code PIN Mobile Money.", "Valider na telefone na yo na code PIN Mobile Money."));
-      setAmount("");
-      reload();
-    } catch (err) {
-      toast.error(errMsg(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const checkStatus = async (ref: string) => {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/flasshpay/statut?ref=${encodeURIComponent(ref)}`);
-      const json = (await res.json()) as { status?: string; error?: string };
-      if (!res.ok) throw new Error(json.error || "Erreur");
-      if (json.status === "successful") {
-        toast.success(t("Paiement confirmé !", "Paiement endimami !"));
-        setLastRef(null);
-        reload();
-      } else {
-        toast.info(t(`Statut actuel : ${json.status}`, `Statut : ${json.status}`));
-      }
-    } catch (err) {
-      toast.error(errMsg(err));
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || "Échec du lancement du paiement");
+      toast.success("Demande Mobile Money envoyée sur votre téléphone !");
+      await reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erreur de paiement");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageTitle title={t("Rembourser", "Kozongisa")} subtitle={t("Paiement direct Mobile Money (RDC) — 0 FC de frais ajoutés pour vous.", "Paiement direct na Mobile Money (RDC).")} />
-
-      <div className="rounded-3xl bg-primary p-6 text-primary-foreground">
-        <p className="text-sm opacity-80">{t("Reste à payer", "Etikali kofuta")}</p>
-        <p className="tabular font-display text-4xl font-extrabold">{cdf(rest)}</p>
-        {!active.fee_paid && <p className="text-sm">+ {cdf(active.fee_cdf)} {t("de frais de dossier", "ya frais ya dossier")}</p>}
-        <p className="mt-2 text-sm">{t("Date limite :", "Mokolo ya suka :")} <b>{fmtDate(active.due_date)}</b></p>
-      </div>
-
-      <form onSubmit={payDirect} className="mt-6 space-y-5 rounded-3xl border bg-card p-6">
-        <div>
-          <Label className="mb-2 block">{t("1. Choisissez votre opérateur (RDC)", "1. Pona opérateur na yo (RDC)")}</Label>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => setProvider("orange")}
-              className={`rounded-2xl border p-3.5 text-left transition ${provider === "orange" ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary"}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm">Orange Money</span>
-                {provider === "orange" && <CheckCircle2 className="h-4 w-4 text-primary" />}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{t("Instantané", "Noki")}</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setProvider("airtel")}
-              className={`rounded-2xl border p-3.5 text-left transition ${provider === "airtel" ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary"}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm">Airtel Money</span>
-                {provider === "airtel" && <CheckCircle2 className="h-4 w-4 text-primary" />}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{t("Instantané", "Noki")}</p>
-            </button>
-
-            <button
-              type="button"
-              disabled
-              className="rounded-2xl border border-dashed bg-secondary/40 p-3.5 text-left opacity-65 cursor-not-allowed"
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span className="font-semibold text-sm">Vodacom M-Pesa</span>
-              </div>
-              <p className="mt-1 text-[11px] font-semibold text-amber-600">{t("Bientôt disponible", "Ekoya kala te")}</p>
-            </button>
-          </div>
+    <AppShell>
+      <div className="space-y-4">
+        {/* Carte bleue quadrillée EXACT de 73334.webp */}
+        <div
+          className="rounded-[28px] p-6 text-center text-white shadow-[0_22px_45px_-18px_rgba(31,94,255,0.65)]"
+          style={{
+            backgroundColor: "#2160f5",
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.10) 1px, transparent 1px)",
+            backgroundSize: "34px 34px",
+          }}
+        >
+          <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">Reste à rembourser</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight">{cdf(due)}</p>
+          <p className="mt-1.5 text-xs font-medium text-white/85">Paiement direct Mobile Money · 0 FC de frais ajoutés</p>
         </div>
 
-        <div>
-          <Label>{t("2. Numéro Mobile Money", "2. Numéro Mobile Money")}</Label>
-          <div className="relative mt-1">
-            <Smartphone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input className="pl-9" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="Ex : 0820000000" required />
-          </div>
-        </div>
+        {/* Formulaire EXACT de 73334.webp + 73336.webp */}
+        <form onSubmit={(e) => { e.preventDefault(); void pay(); }} className="space-y-5 rounded-[28px] border border-white/85 bg-white/90 p-5 shadow-sm backdrop-blur-xl">
+          <div>
+            <p className="mb-2.5 text-xs font-extrabold text-slate-900">1. Choisissez votre réseau</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setNetwork("orange")}
+                className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition ${
+                  network === "orange" ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"
+                }`}
+              >
+                <img src="/orange-money.webp" alt="Orange Money" className="h-11 w-11 rounded-xl object-cover" />
+                <span className="text-xs font-extrabold text-slate-900">Orange Money</span>
+              </button>
 
-        <div>
-          <Label>{t("3. Montant à rembourser (FC)", "3. Motuya ya kozongisa (FC)")}</Label>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Input
-              className="flex-1 min-w-[160px]"
-              inputMode="numeric"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={`Min. ${MIN_REPAYMENT_CDF} FC`}
-              required
-            />
-            {rest > MIN_REPAYMENT_CDF * 2 && (
-              <Button type="button" variant="outline" onClick={() => setAmount(String(half))}>
-                50 % ({cdf(half)})
-              </Button>
-            )}
-            <Button type="button" variant="outline" onClick={() => setAmount(String(Math.round(rest)))}>
-              {t("Tout payer", "Futa nyonso")}
-            </Button>
+              <button
+                type="button"
+                onClick={() => setNetwork("airtel")}
+                className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition ${
+                  network === "airtel" ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"
+                }`}
+              >
+                <img src="/airtel-money.png" alt="Airtel Money" className="h-11 w-11 rounded-xl object-contain" />
+                <span className="text-xs font-extrabold text-slate-900">Airtel Money</span>
+              </button>
+
+              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4 opacity-60">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-sm font-extrabold text-rose-500">M</span>
+                <span className="text-xs font-bold text-slate-500">Vodacom</span>
+                <span className="text-[10px] font-bold text-amber-600">Bientôt</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4 opacity-60">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-sm font-extrabold text-purple-500">A</span>
+                <span className="text-xs font-bold text-slate-500">Africell</span>
+                <span className="text-[10px] font-bold text-amber-600">Bientôt</span>
+              </div>
+            </div>
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {t("Vous payez exactement le montant affiché (frais de passerelle pris en charge par Flash Pret). Paiement total ou par tranches.", "Okoki kofuta moke moke. Notification push ekoyebisa yo.")}
+
+          <div>
+            <p className="mb-2 text-xs font-extrabold text-slate-900">2. Numéro Mobile Money (RDC)</p>
+            <div className="flex overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <span className="flex items-center gap-1.5 bg-slate-50 px-3.5 text-sm font-bold text-slate-700">🇨🇩 +243</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="820000000"
+                className="h-12 flex-1 px-3 text-sm font-semibold outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs font-extrabold text-slate-900">3. Montant à payer</p>
+            <div className="flex items-center rounded-2xl border border-slate-200 bg-white px-4">
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder={String(Math.round(due || 5000))}
+                className="h-14 flex-1 text-2xl font-extrabold text-slate-900 outline-none"
+              />
+              <span className="rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-extrabold text-[#1f5eff]">FC</span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              <button type="button" onClick={() => setAmount("5000")} className="h-9 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">5 000 FC</button>
+              <button type="button" onClick={() => setAmount("10000")} className="h-9 rounded-full border border-[#1f5eff]/40 bg-blue-50 text-xs font-bold text-[#1f5eff]">10 000 FC</button>
+              <button type="button" onClick={() => setAmount(String(Math.round(due)))} className="h-9 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">Tout payer</button>
+            </div>
+          </div>
+
+          <HoldButton
+            disabled={busy || !active}
+            duree={750}
+            className="h-12 w-full rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg"
+          >
+            {busy ? "Envoi…" : `Maintenir : ${cdf(numericAmount)} · ${netLabel}`}
+          </HoldButton>
+          <p className="text-center text-[11px] text-slate-500">
+            Minimum 800 FC · Frais flasshpay pris en charge (0 FC client)
           </p>
-        </div>
-
-        <Magnetic><HoldButton disabled={busy} className="w-full h-11 rounded-md bg-primary text-primary-foreground font-medium disabled:opacity-60">
-          <ShieldCheck className="h-4 w-4" />
-          {busy ? t("Envoi en cours...", "Ezali kotinda...") : t("Maintenez pour payer via Mobile Money", "Kobatela mpo na kofuta")}
-        </HoldButton></Magnetic>
-
-        {lastRef && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-secondary/50 p-3 text-xs">
-            <span>{t("Paiement en attente de validation :", "Ezali kozela validation :")} <b>{lastRef}</b></span>
-            <Button type="button" size="sm" variant="outline" onClick={() => checkStatus(lastRef)} disabled={busy}>
-              <RefreshCw className="h-3.5 w-3.5" /> {t("Vérifier", "Talela")}
-            </Button>
-          </div>
-        )}
-      </form>
-
-      {pending.length > 0 && (
-        <div className="mt-6 rounded-2xl border bg-card p-5">
-          <h2 className="mb-2 font-semibold">{t("Paiements de ce prêt", "Ba paiements ya nyongo oyo")}</h2>
-          <ul className="divide-y text-sm">
-            {pending.map((r) => (
-              <li key={r.id} className="flex items-center justify-between py-2">
-                <span>{cdf(r.amount)} · {r.reference} · {fmtDate(r.created_at)}</span>
-                <StatusBadge status={r.status} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+        </form>
+      </div>
+    </AppShell>
   );
 }

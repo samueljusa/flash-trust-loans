@@ -5,11 +5,11 @@ let clientPromise: Promise<SupabaseClient> | null = null;
 
 function clientEnvFallback() {
   const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
-  const url = (env.VITE_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim().replace(/\/+$/, "");
+  const url = (env["VITE_SUPABASE_URL"] ?? env["NEXT_PUBLIC_SUPABASE_URL"] ?? "").trim().replace(/\/+$/, "");
   const key = (
-    env.VITE_SUPABASE_ANON_KEY ??
-    env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-    env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    env["VITE_SUPABASE_ANON_KEY"] ??
+    env["VITE_SUPABASE_PUBLISHABLE_KEY"] ??
+    env["NEXT_PUBLIC_SUPABASE_ANON_KEY"] ??
     ""
   ).trim();
   return { url, key };

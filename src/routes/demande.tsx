@@ -1,79 +1,102 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
+import { Check, Hourglass, Lock, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useAuth } from "@/lib/auth";
 import { errMsg, getDb } from "@/lib/db";
-import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, maxAmountForLevel, MIN_REPAYMENT_CDF } from "@/lib/loan";
+import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, maxAmountForLevel } from "@/lib/loan";
 import { useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/demande")({
-  head: () => seo("Demande de prêt — Flash Pret", "Vérifiez le montant à recevoir et à rembourser en FC."),
+  head: () => seo("Finaliser votre demande — Flash Pret", "Vérifiez le montant à recevoir et à rembourser en FC."),
   component: LoanRequest,
 });
 
 function LoanRequest() {
-  const navigate = useNavigate();
-  const { user, profile } = useAuth();
-  const { active } = useMyLoans(user?.id);
+  const { user, profile, loading: authLoading } = useAuth();
+  const { active, reload } = useMyLoans(user?.id);
 
   const level = Math.min(Math.max(profile?.trust_level ?? 1, 1), 6);
-  const max = maxAmountForLevel(level);
-  const duration = durationDaysForLevel(level) ?? (level === 1 ? 5 : level * 10);
-  const ratePct = LEVEL_RATES_PCT[level] ?? 12;
+  const amount = maxAmountForLevel(level);
+  const duration = durationDaysForLevel(level) ?? 5;
+  const interest = Math.round((amount * (LEVEL_RATES_PCT[level] ?? 12)) / 100);
+  const totalRepay = amount + interest;
 
-  const [amount, setAmount] = useState<number>(max);
-  const [signed, setSigned] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [signed, setSigned] = useState<Blob | null>(null);
+  const [okText, setOkText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const safeAmount = Math.min(Math.max(amount, MIN_REPAYMENT_CDF), max);
-  const interest = Math.round((safeAmount * ratePct) / 100);
-  const totalRepay = safeAmount + interest;
-
-  const submit = async () => {
-    if (!user || !profile) return;
-    if (profile.verification_status !== "verifie") {
-      toast.error("Votre identité doit d'abord être vérifiée.");
-      return;
-    }
-    if (active) {
-      toast.error("Vous avez déjà un prêt en cours. Remboursez-le d'abord.");
-      return;
-    }
-    if (!accepted) {
-      toast.error("Veuillez accepter les conditions du prêt.");
-      return;
-    }
-    if (!signed) {
-      toast.error("Veuillez signer avant d'envoyer votre demande.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const db = await getDb();
-      const { error } = await db.rpc("request_loan", { p_amount: safeAmount });
-      if (error) throw error;
-      toast.success("Demande envoyée ! Statut : En attente de validation.");
-      navigate({ to: "/tableau-de-bord" });
-    } catch (e) {
-      toast.error(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (active) {
+  if (authLoading || !profile) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-md space-y-4 rounded-3xl border border-white/85 bg-white/80 p-6 text-center shadow-sm backdrop-blur-xl">
-          <Lock className="mx-auto h-10 w-10 text-amber-500" />
-          <h1 className="text-xl font-extrabold text-slate-900">Un prêt est déjà en cours</h1>
-          <p className="text-sm text-slate-600">Vous devez d&apos;abord rembourser votre prêt actuel avant de faire une nouvelle demande.</p>
-          <Link to="/tableau-de-bord" className="inline-flex h-11 items-center justify-center rounded-full bg-slate-900 px-6 text-xs font-bold text-white">
+        <div className="rounded-3xl border border-white/85 bg-white/80 p-8 text-center text-sm text-slate-500">Chargement…</div>
+      </AppShell>
+    );
+  }
+
+  // Blocage strict tant que le KYC n'est pas validé
+  if (profile.verification_status !== "verifie") {
+    return (
+      <AppShell>
+        <div className="rounded-[28px] border border-white/85 bg-white/85 p-7 text-center shadow-sm backdrop-blur-xl">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-500/10 text-[#1f5eff]">
+            <ShieldCheck className="h-7 w-7" />
+          </span>
+          <h1 className="mt-4 text-xl font-extrabold text-slate-900">Vérification d&apos;identité requise</h1>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            Votre compte doit d&apos;abord être validé par notre équipe avant de pouvoir accéder à une demande de prêt.
+          </p>
+          <Link to="/verification" className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#1f5eff] text-sm font-bold text-white">
+            Vérifier mon identité
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
+
+  // Écran 73324.webp après envoi
+  if (submitted || active?.status === "en_attente") {
+    return (
+      <AppShell>
+        <div className="rounded-[28px] border border-white/85 bg-white/85 p-6 text-center shadow-sm backdrop-blur-xl">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-500/10 text-[#1f5eff]">
+            <Hourglass className="h-6 w-6" />
+          </span>
+          <span className="mt-3 inline-flex rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-700">
+            En attente de validation
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900">Demande en cours de vérification</h1>
+          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+            L&apos;argent ne part pas automatiquement : notre équipe contrôle votre dossier et votre numéro Mobile Money avant le versement.
+          </p>
+
+          <div className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-xs">
+            <div className="flex justify-between"><span className="text-slate-500">Capital demandé</span><b className="text-slate-900">{cdf(active?.amount ?? amount)}</b></div>
+            <div className="flex justify-between"><span className="text-slate-500">Total à rembourser</span><b className="text-slate-900">{cdf(active?.total_due ?? totalRepay)}</b></div>
+            <div className="flex justify-between"><span className="text-slate-500">Durée</span><b className="text-slate-900">{active?.duration_days ?? duration} jours</b></div>
+          </div>
+
+          <div className="mt-5 space-y-3 text-left text-xs">
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><Check className="h-3.5 w-3.5" /></span>
+              <div><p className="font-extrabold text-slate-900">Demande reçue</p><p className="text-slate-500">Contrat signé et enregistré.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1f5eff] font-bold text-white">2</span>
+              <div><p className="font-extrabold text-slate-900">Vérification en cours</p><p className="text-slate-500">Contrôle KYC, anti-doublon et validation admin.</p></div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 font-bold text-slate-600">3</span>
+              <div><p className="font-extrabold text-slate-700">Versement Mobile Money</p><p className="text-slate-500">Transfert manuel après validation.</p></div>
+            </div>
+          </div>
+
+          <Link to="/tableau-de-bord" className="mt-6 flex h-11 items-center justify-center rounded-full bg-[#1f5eff] text-sm font-bold text-white">
             Retour à mon espace
           </Link>
         </div>
@@ -81,80 +104,111 @@ function LoanRequest() {
     );
   }
 
+  // Écran 73332.webp : verrou d'un seul prêt actif
+  if (active) {
+    return (
+      <AppShell>
+        <div className="rounded-[28px] border border-white/85 bg-white/85 p-7 text-center shadow-sm backdrop-blur-xl">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-500/10 text-amber-500">
+            <Lock className="h-7 w-7" />
+          </span>
+          <span className="mt-3 inline-flex rounded-full bg-blue-500/10 px-3 py-1 text-[11px] font-bold text-[#1f5eff]">Prêt actif</span>
+          <h1 className="mt-3 text-xl font-extrabold text-slate-900">Remboursez d&apos;abord ce prêt</h1>
+          <p className="mt-1.5 text-xs text-slate-600">Vous avez déjà un prêt en cours. Soldez-le avant de demander un nouveau montant.</p>
+          <Link to="/remboursement" className="mt-5 flex h-11 items-center justify-center rounded-full bg-[#1f5eff] text-sm font-bold text-white shadow-md">
+            Rembourser maintenant
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const submit = async () => {
+    if (!accepted) { toast.error("Acceptez le contrat de prêt."); return; }
+    if (!signed) { toast.error("Signez dans la case prévue."); return; }
+    if (okText.trim().toUpperCase() !== "OK") { toast.error("Tapez OK pour confirmer."); return; }
+    setBusy(true);
+    try {
+      const db = await getDb();
+      const { error } = await db.rpc("request_loan", { p_amount: amount });
+      if (error) throw error;
+      await reload();
+      setSubmitted(true);
+      toast.success("Demande envoyée !");
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AppShell>
-      <div className="mx-auto max-w-lg space-y-4 pb-12">
-        <div className="flex items-center justify-between">
-          <Link to="/tableau-de-bord" className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-700 backdrop-blur-xl">
-            <ArrowLeft className="h-3.5 w-3.5" /> Retour
-          </Link>
-          <span className="rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-bold text-[#1f5eff]">
+      <div className="space-y-4 rounded-[28px] border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
+        <div>
+          <h1 className="text-xl font-extrabold text-slate-900">Finaliser votre demande</h1>
+          <p className="mt-0.5 text-xs text-slate-500">Vérifiez le montant proposé, acceptez le contrat et signez.</p>
+        </div>
+
+        {/* Bloc sombre EXACT de 73320.webp */}
+        <div className="rounded-[24px] bg-gradient-to-br from-[#0f172a] to-[#1e293b] p-6 text-center text-white shadow-lg">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">Montant du prêt</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight">{cdf(amount)}</p>
+          <span className="mt-3 inline-flex rounded-full bg-[#1f5eff] px-3.5 py-1 text-xs font-bold text-white">
             {duration} jours
           </span>
         </div>
 
-        {/* En-tête montant */}
-        <div className="rounded-[28px] bg-slate-900 p-6 text-center text-white shadow-xl">
-          <p className="text-xs font-medium text-white/70">Montant du prêt</p>
-          <p className="mt-1 text-4xl font-extrabold tracking-tight text-[#ff8a3d]">{cdf(safeAmount)}</p>
-          <input
-            type="range"
-            min={MIN_REPAYMENT_CDF}
-            max={max}
-            step={500}
-            value={safeAmount}
-            onChange={(e) => setAmount(Number(e.target.value))}
-            className="mt-4 w-full accent-[#ff8a3d]"
-          />
-          <div className="mt-1 flex justify-between text-[11px] text-white/60">
-            <span>{cdf(MIN_REPAYMENT_CDF)}</span>
-            <span>{cdf(max)}</span>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-sm font-extrabold">
+            <span className="text-emerald-700">Montant à recevoir</span>
+            <span className="text-emerald-700">{cdf(amount)}</span>
+          </div>
+          <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">
+            <div className="flex justify-between"><span>Montant du prêt</span><b className="text-slate-900">{cdf(amount)}</b></div>
+            <div className="flex justify-between"><span>Frais de document</span><b className="text-slate-900">{cdf(interest)}</b></div>
           </div>
         </div>
 
-        {/* Bloc Montant à recevoir */}
-        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="text-sm font-extrabold text-emerald-700">Montant à recevoir</span>
-            <span className="text-lg font-extrabold text-emerald-700">{cdf(safeAmount)}</span>
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-sm font-extrabold">
+            <span className="text-slate-900">Montant à rembourser</span>
+            <span className="text-[#1f5eff]">{cdf(totalRepay)}</span>
           </div>
-          <div className="mt-3 space-y-2 text-xs text-slate-600">
-            <div className="flex justify-between"><span>Capital demandé</span><b className="text-slate-900">{cdf(safeAmount)}</b></div>
-            <div className="flex justify-between"><span>Frais Mobile Money client</span><b className="text-emerald-700">0 FC</b></div>
-          </div>
-        </div>
-
-        {/* Bloc Montant à rembourser */}
-        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <span className="text-sm font-extrabold text-slate-900">Montant à rembourser</span>
-            <span className="text-lg font-extrabold text-slate-900">{cdf(totalRepay)}</span>
-          </div>
-          <div className="mt-3 space-y-2 text-xs text-slate-600">
-            <div className="flex justify-between"><span>Capital</span><b className="text-slate-900">{cdf(safeAmount)}</b></div>
-            <div className="flex justify-between"><span>Frais de dossier / service</span><b className="text-slate-900">{cdf(interest)}</b></div>
-            <div className="flex justify-between"><span>Pénalité de retard</span><b className="text-amber-700">{LATE_FEE_DAILY_PCT} % par jour</b></div>
+          <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">
+            <div className="flex justify-between"><span>Capital</span><b className="text-slate-900">{cdf(amount)}</b></div>
+            <div className="flex justify-between"><span>Intérêt / Frais de document</span><b className="text-slate-900">{cdf(interest)}</b></div>
+            <div className="flex justify-between"><span>Pénalité de retard</span><b className="text-red-600">{LATE_FEE_DAILY_PCT},00 % par jour</b></div>
           </div>
         </div>
 
-        {/* Signature */}
-        <div className="rounded-3xl border border-white/85 bg-white/85 p-5 shadow-sm backdrop-blur-xl">
-          <p className="mb-2 text-xs font-extrabold text-slate-900">Signature électronique</p>
+        <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
+          <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4 accent-[#1f5eff]" />
+          J&apos;accepte le contrat de prêt.
+        </label>
+
+        <div>
+          <p className="mb-1.5 text-xs font-extrabold text-slate-900">Signature</p>
           <SignaturePad onChange={setSigned} />
-          <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 accent-[#1f5eff]" />
-            <span>J&apos;accepte de rembourser {cdf(totalRepay)} sous {duration} jours.</span>
-          </label>
+        </div>
+
+        <div>
+          <p className="mb-1.5 text-xs font-extrabold text-slate-900">Tapez « OK »</p>
+          <input
+            value={okText}
+            onChange={(e) => setOkText(e.target.value)}
+            placeholder="OK"
+            className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold uppercase outline-none focus:border-[#1f5eff]"
+          />
         </div>
 
         <button
           type="button"
           onClick={submit}
           disabled={busy}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 text-sm font-extrabold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg disabled:opacity-60"
         >
-          <ShieldCheck className="h-4 w-4" />
-          {busy ? "Envoi…" : "Soumettre ma demande"}
+          {busy ? "Envoi…" : "Envoyer ma demande"}
         </button>
       </div>
     </AppShell>
