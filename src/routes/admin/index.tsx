@@ -141,33 +141,14 @@ function Admin() {
             </div>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-4">
-          <div className="rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
-            <p className="text-sm text-slate-500">Versement en cours</p>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">{loans.filter((l) => l.status === "approuve").length}</p>
-          </div>
-          <div className="rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
-            <p className="text-sm text-slate-500">Argent envoyé</p>
-            <p className="mt-2 text-2xl font-extrabold text-slate-900">{loans.filter((l) => l.status === "decaisse").length}</p>
-          </div>
-        </div>
+        <ReglesActives />
         <Button variant="outline" size="sm" onClick={load} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />Actualiser</Button>
       </div>
 
-      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {stats.map((s) => (
-          <StaggerItem key={s.k} className="rounded-2xl border bg-card p-4">
-            <s.icon className="h-4 w-4 text-muted-foreground" />
-            <p className="tabular mt-3 text-2xl font-bold tracking-tight">{s.v}</p>
-            <p className="text-xs text-muted-foreground">{s.k}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
 
       <Tabs value={onglet} onValueChange={setOnglet} orientation="vertical" className="mt-8 flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
         <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl border bg-card p-2 md:sticky md:top-20 md:w-56 md:flex-col md:items-stretch md:overflow-visible">
           <span aria-hidden className="pointer-events-none absolute top-2 bottom-2 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
-          <span aria-hidden className="pointer-events-none absolute top-1 bottom-1 rounded-xl bg-background shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
             <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
             <Tab value="clients" label="Clients" count={events.length} />
             <Tab value="kyc" label="KYC" count={pendingIds.length} />
@@ -516,6 +497,32 @@ function SupportMessages() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function ReglesActives() {
+  const [r, setR] = useState<{ interest_rate: number; fee_cdf: number; duration_days: number; late_fee_rate: number } | null>(null);
+  useEffect(() => {
+    (async () => {
+      const db = await getDb();
+      const { data } = await db.from("settings").select("interest_rate, fee_cdf, duration_days, late_fee_rate").eq("id", 1).maybeSingle();
+      if (data) setR(data as any);
+    })();
+  }, []);
+  const ligne = (k: string, v: string) => (
+    <div className="flex items-center justify-between border-t py-3 text-sm first:border-t-0"><span className="text-slate-600">{k}</span><span className="font-bold text-slate-900">{v}</span></div>
+  );
+  return (
+    <div className="mt-4 rounded-3xl bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+      <p className="font-extrabold text-slate-900">Règles actives</p>
+      {ligne("Pays autorisé", "Congo-Kinshasa (RDC)")}
+      {r ? (<>
+        {ligne("Taux d'intérêt", `${r.interest_rate} %`)}
+        {ligne("Frais de dossier", cdf(Number(r.fee_cdf)))}
+        {ligne("Durée", `${r.duration_days} jours`)}
+        {ligne("Pénalité retard", `${r.late_fee_rate} % / jour`)}
+      </>) : <p className="py-3 text-sm text-slate-500">Chargement des règles…</p>}
     </div>
   );
 }
