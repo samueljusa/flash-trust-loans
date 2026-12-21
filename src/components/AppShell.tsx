@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useAuth } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { NotifBell } from "@/components/NotifBell";
-import { InstallButton } from "@/components/InstallButton";
+import { InstallCTA } from "@/components/InstallCTA";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP, SUPPORT_EMAIL, SUPPORT_HOURS } from "@/lib/support";
 
 export const ADMIN_EMAIL = "sksponsorr@gmail.com";
@@ -23,7 +23,7 @@ export function Logo({ className = "" }: { className?: string }) {
 }
 
 export function AppShell({ children, wide = false, auth = false, admin = false }: { children: ReactNode; wide?: boolean; auth?: boolean; admin?: boolean }) {
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,9 +57,9 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo />
           <div className="flex items-center gap-2">
-            {!user ? (
+            {loading ? null : !user ? (
               <>
-                <InstallButton />
+                <InstallCTA compact />
                 <Link
                   to="/connexion"
                   className="inline-flex h-9 items-center justify-center rounded-full bg-slate-900 px-4 text-xs font-bold text-white shadow-sm"
@@ -83,6 +83,12 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
           </div>
         </div>
       </header>
+
+      {user && !loading && (
+        <div className="mx-auto max-w-lg px-4 pt-4 md:max-w-3xl">
+          <InstallCTA />
+        </div>
+      )}
 
       <main className={`mx-auto ${wide ? "max-w-none" : "min-w-0 max-w-lg px-4 pt-5 pb-32 md:max-w-3xl md:pb-32"}`}>
         {children}

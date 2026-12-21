@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Clock, ShieldCheck, Smartphone, UserPlus, Sca
 import { useState } from "react";
 import { motion } from "motion/react";
 import { PhoneMockup } from "@/components/site/PhoneMockup";
-import { InstallButton } from "@/components/InstallButton";
+import { InstallCTA } from "@/components/InstallCTA";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -48,7 +48,7 @@ function Home() {
             <span>Flash Pret</span>
           </Link>
           <div className="flex items-center gap-2">
-            <InstallButton />
+            <InstallCTA compact />
             <Link
               to="/connexion"
               className="inline-flex h-9 items-center justify-center rounded-full bg-slate-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"

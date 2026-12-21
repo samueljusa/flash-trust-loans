@@ -226,6 +226,22 @@ function Verification() {
             </div>
           )}
 
+          {step === 2 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight">{t("Dossier prêt à être envoyé", "Dosiye ezali pret")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("Vérifiez les informations, puis envoyez. Notre équipe contrôle votre dossier avant toute demande de prêt.", "Tala botosi, sima tinda. Biso tokotala dosiye na yo liboso ya nyongo.")}</p>
+              </div>
+              <dl className="divide-y rounded-2xl border text-sm">
+                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Pièce d'identité", "Document")}</dt><dd className="font-semibold">{idType === "passeport" ? t("Passeport", "Passeport") : t("Carte d'électeur", "Carte d'électeur")}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Photo du document", "Foto ya document")}</dt><dd className="font-semibold">{doc ? "✓" : "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Selfie", "Selfie")}</dt><dd className="font-semibold">{selfie ? "✓" : "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Mobile Money", "Mobile Money")}</dt><dd className="font-semibold">{mm || "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Contacts de référence", "Bapeti ya référence")}</dt><dd className="font-semibold">{contacts.filter((c) => c.name.trim()).length} / {CONTACTS_REQUIRED}</dd></div>
+              </dl>
+            </div>
+          )}
+
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
             {step > 0 ? (
               <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft />{t("Retour", "Sima")}</Button>
