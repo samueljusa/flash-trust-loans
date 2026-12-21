@@ -97,7 +97,7 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
       {/* Dock sombre flottant EXACT de l'aperçu [Espace | Payer | Reçus] + bouton rond Profil */}
       {user && (
         <nav className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex items-center justify-center gap-2.5 px-4 pb-[env(safe-area-inset-bottom)]">
-          <div className="pointer-events-auto flex items-center rounded-full bg-[#151821]/95 p-1.5 shadow-[0_22px_45px_-14px_rgba(15,23,42,0.55)] backdrop-blur-2xl">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="pointer-events-auto flex items-center rounded-full border border-white/25 bg-slate-900/55 p-1.5 shadow-[0_22px_45px_-14px_rgba(15,23,42,0.45)] backdrop-blur-2xl">
             {dockItems.map((item) => {
               const active = isDockActive(item.to);
               return (
@@ -120,16 +120,16 @@ export function AppShell({ children, wide = false, auth = false, admin = false }
                 </Link>
               );
             })}
-          </div>
+          </motion.div>
 
-          <button
+          <motion.button
             type="button"
             onClick={() => window.location.assign("/profil")}
             aria-label="Profil"
-            className="pointer-events-auto flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#151821]/95 text-white shadow-[0_22px_45px_-14px_rgba(15,23,42,0.55)] backdrop-blur-2xl transition hover:scale-105 active:scale-95"
+            initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45 }} className="pointer-events-auto flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border border-white/25 bg-slate-900/55 text-white shadow-[0_22px_45px_-14px_rgba(15,23,42,0.45)] backdrop-blur-2xl transition hover:scale-105 active:scale-95"
           >
             <User className="h-5 w-5" />
-          </button>
+          </motion.button>
         </nav>
       )}
 

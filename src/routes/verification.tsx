@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { IdCard, BookUser, Camera, Upload, Check, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { Check, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CameraCapture } from "@/components/CameraCapture";
 import { Reveal } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
@@ -37,7 +36,6 @@ function Verification() {
   const [mm, setMm] = useState(profile?.phone ?? "");
   const [doc, setDoc] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<File | null>(null);
-  const [camera, setCamera] = useState<null | "doc" | "selfie">(null);
   const [contacts, setContacts] = useState<Contact[]>(() => Array.from({ length: CONTACTS_REQUIRED }, () => ({ ...EMPTY_CONTACT })));
   const [facebook, setFacebook] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,7 +114,7 @@ function Verification() {
   };
 
   return (
-    <Reveal className="mx-auto max-w-xl pb-32">
+    <Reveal className="mx-auto max-w-md pb-32">
       <PageTitle title={t("Vérification d'identité", "Kotalela bomoto")}
         subtitle={t("Obligatoire avant tout prêt. Vos documents restent privés.", "Esengeli liboso ya nyongo. Ba documents na yo ebombami.")} />
 
@@ -139,166 +137,105 @@ function Verification() {
       {status === "verifie" && <p className="rounded-3xl border bg-card p-6 text-muted-foreground">{t("Votre identité est vérifiée. Vous pouvez emprunter.", "Bomoto na yo etalelami. Okoki kodefa.")}</p>}
 
       {canSubmit && (
-        <div className="rounded-3xl border bg-card p-6 sm:p-8">
-          {/* Indicateur d'étapes : barres + pastille, comme la maquette */}
-          <div className="mb-5">
-            <div className="grid grid-cols-3 gap-2" aria-label={t("Étapes", "Mikolo")}>
-              {steps.map((_, i) => (
-                <span key={i} className={`h-1.5 rounded-full ${i <= step ? "bg-[#1f5eff]" : "bg-slate-200"}`} />
-              ))}
-            </div>
-            <span className="mt-4 inline-flex rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-bold text-[#1f5eff]">
-              {t(`Étape ${step + 1} sur 3`, `Mikolo ${step + 1} na 3`)}
-            </span>
+        <div className="rounded-[28px] border border-white/85 bg-white/85 p-6 shadow-sm backdrop-blur-xl">
+          <div className="mb-5 grid grid-cols-3 gap-2" aria-hidden>
+            {steps.map((_, i) => (
+              <span key={i} className={`h-1.5 rounded-full ${i <= step ? "bg-[#1f5eff]" : "bg-slate-200"}`} />
+            ))}
           </div>
+          <span className="inline-flex rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-bold text-[#1f5eff]">
+            {t(`Étape ${step + 1} sur 3`, `Mikolo ${step + 1} na 3`)}
+          </span>
 
-          {step === 1 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Activez les notifications", "Pesa notifications")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Pour être prévenu dès que votre dossier est approuvé.", "Mpo na koyeba ntango dosiye ekosimbama.")}</p>
-              </div>
-              <PushGate userId={user.id} onEnabled={() => setStep(2)} />
-              <Button variant="ghost" onClick={() => setStep(2)}>{t("Plus tard", "Sima")}</Button>
-            </div>
-          )}
           {step === 0 && (
-            <div className="space-y-6">
+            <div className="mt-4 space-y-5">
               <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Vérifiez votre identité", "Kotala bomoto na yo")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Obligatoire avant toute demande de prêt. Jusqu'à 1 000 000 FC après validation.", "Esengeli liboso ya nyongo nyonso. Tee 1 000 000 FC sima ya kotalela.")}</p>
+                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">{t("Vérifiez votre identité", "Kotala bomoto na yo")}</h2>
+                <p className="mt-1 text-sm text-slate-600">{t("Obligatoire avant toute demande de prêt. Jusqu'à 1 000 000 FC après validation.", "Esengeli liboso ya nyongo nyonso. Tee 1 000 000 FC sima ya kotalela.")}</p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="idt">{t("Type de pièce", "Type ya document")}</Label>
                 <select id="idt" value={idType} onChange={(e) => setIdType(e.target.value as "carte" | "passeport")}
-                  className="flex h-11 w-full rounded-xl border border-input bg-white px-3 text-sm">
+                  className="flex h-12 w-full rounded-2xl border border-input bg-white px-4 text-sm">
                   <option value="carte">{t("Carte d'électeur", "Carte d'électeur")}</option>
                   <option value="passeport">{t("Passeport", "Passeport")}</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="idn">{idType === "passeport" ? t("Numéro du passeport", "Numéro ya passeport") : t("Numéro de la carte (facultatif)", "Numéro ya carte (esengeli te)")}</Label>
-                <Input id="idn" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={40} required={idType === "passeport"} />
+                <Label htmlFor="idn">{idType === "passeport" ? t("Numéro du passeport", "Numéro ya passeport") : t("Numéro de la pièce (facultatif)", "Numéro ya document (esengeli te)")}</Label>
+                <Input id="idn" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} maxLength={40} required={idType === "passeport"} className="h-12 rounded-2xl" />
               </div>
+              <FileField label={t("Photo de la pièce d'identité", "Foto ya document")} file={doc} onFile={(f) => acceptFile(f, setDoc)} />
+              <FileField label={t("Selfie avec votre pièce", "Selfie elongi na document")} file={selfie} onFile={(f) => acceptFile(f, setSelfie)} capture="user" />
               <div className="space-y-1.5">
                 <Label htmlFor="mm">{t("Numéro Mobile Money pour recevoir l'argent", "Numéro Mobile Money mpo na kozwa mbongo")}</Label>
-                <Input id="mm" value={mm} onChange={(e) => setMm(e.target.value)} placeholder="+243 …" inputMode="tel" required />
+                <Input id="mm" value={mm} onChange={(e) => setMm(e.target.value)} placeholder="+243 …" inputMode="tel" required className="h-12 rounded-2xl" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="fb">{t("Lien de votre profil Facebook (facultatif)", "Lien ya profil Facebook (esengeli te)")}</Label>
-                <Input id="fb" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="https://facebook.com/…" inputMode="url" maxLength={200} />
+                <Label htmlFor="fb">{t("Lien Facebook (facultatif)", "Lien Facebook (esengeli te)")}</Label>
+                <Input id="fb" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="https://facebook.com/…" inputMode="url" maxLength={200} className="h-12 rounded-2xl" />
               </div>
-            </div>
-          )}
-
-          {step === 0 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Photos", "Mifofa")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Prenez les photos directement ici, avec une lumière claire.", "Pesa mifofa awa, na mwinda malamu.")}</p>
-              </div>
-              <PhotoTile label={t("Photo du document", "Foto ya document")} hint={t("Recto, sans reflet, bien cadré", "Mbele, pe na mwinda te")}
-                file={doc} onCamera={() => setCamera("doc")} onFile={(f) => acceptFile(f, setDoc)} />
-              <PhotoTile label={t("Selfie", "Selfie")} hint={t("Visage face à la caméra, bien éclairé", "Elongi na kamera")}
-                file={selfie} onCamera={() => setCamera("selfie")} onFile={(f) => acceptFile(f, setSelfie)} round />
-            </div>
-          )}
-
-          {step === 0 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Contacts de référence", "Bapeti ya référence")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t(`Trois personnes de confiance que nous pouvons appeler si nécessaire.`, `Bato misato ya elikya.`)}
-                </p>
-              </div>
-              {contacts.map((c, i) => (
-                <div key={i} className="space-y-3 rounded-2xl border p-4">
-                  <p className="text-sm font-semibold">{t(`Contact ${i + 1} sur ${CONTACTS_REQUIRED}`, `Contact ${i + 1} na ${CONTACTS_REQUIRED}`)}</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Input placeholder={t("Nom complet", "Kombo mobimba")} value={c.name} onChange={(e) => updateContact(i, { name: e.target.value })} maxLength={80} />
-                    <Input placeholder={t("Téléphone (+243…)", "Telefone (+243…)")} value={c.phone} onChange={(e) => updateContact(i, { phone: e.target.value })} inputMode="tel" />
+              <div className="space-y-3 border-t pt-5">
+                <p className="font-semibold text-slate-900">{t("Contacts de référence", "Bapeti ya référence")}</p>
+                <p className="text-xs text-slate-600">{t(`Trois personnes de confiance que nous pouvons appeler si nécessaire.`, `Bato misato ya elikya.`)}</p>
+                {contacts.map((c, i) => (
+                  <div key={i} className="space-y-3 rounded-2xl border p-4">
+                    <p className="text-sm font-semibold">{t(`Contact ${i + 1} sur ${CONTACTS_REQUIRED}`, `Contact ${i + 1} na ${CONTACTS_REQUIRED}`)}</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input placeholder={t("Nom complet", "Kombo mobimba")} value={c.name} onChange={(e) => updateContact(i, { name: e.target.value })} maxLength={80} className="h-11 rounded-xl" />
+                      <Input placeholder={t("Téléphone (+243…)", "Telefone (+243…)")} value={c.phone} onChange={(e) => updateContact(i, { phone: e.target.value })} inputMode="tel" className="h-11 rounded-xl" />
+                    </div>
+                    <Input placeholder={t("Lien (ex. frère, ami)", "Lien (ndeko, moninga)")} value={c.relation} onChange={(e) => updateContact(i, { relation: e.target.value })} maxLength={40} className="h-11 rounded-xl" />
                   </div>
-                  <Input placeholder={t("Lien (ex. frère, ami)", "Lien (ndeko, moninga)")} value={c.relation} onChange={(e) => updateContact(i, { relation: e.target.value })} maxLength={40} />
-                </div>
-              ))}
+                ))}
+              </div>
+              <Button onClick={next} className="h-12 w-full rounded-full">{t("Envoyer et continuer", "Tinda mpe kokoba")}<ArrowRight /></Button>
+            </div>
+          )}
 
+          {step === 1 && (
+            <div className="mt-4">
+              <PushGate userId={user.id} onEnabled={() => setStep(2)} />
             </div>
           )}
 
           {step === 2 && (
-            <div className="space-y-6">
+            <div className="mt-4 space-y-5">
               <div>
-                <h2 className="text-xl font-semibold tracking-tight">{t("Dossier prêt à être envoyé", "Dosiye ezali pret")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{t("Vérifiez les informations, puis envoyez. Notre équipe contrôle votre dossier avant toute demande de prêt.", "Tala botosi, sima tinda. Biso tokotala dosiye na yo liboso ya nyongo.")}</p>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-900">{t("Dossier prêt à être envoyé", "Dosiye ezali pret")}</h2>
+                <p className="mt-1 text-sm text-slate-600">{t("Vérifiez les informations, puis envoyez. Notre équipe contrôle votre dossier avant toute demande de prêt.", "Tala botosi, sima tinda.")}</p>
               </div>
               <dl className="divide-y rounded-2xl border text-sm">
-                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Pièce d'identité", "Document")}</dt><dd className="font-semibold">{idType === "passeport" ? t("Passeport", "Passeport") : t("Carte d'électeur", "Carte d'électeur")}</dd></div>
-                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Photo du document", "Foto ya document")}</dt><dd className="font-semibold">{doc ? "✓" : "—"}</dd></div>
-                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Selfie", "Selfie")}</dt><dd className="font-semibold">{selfie ? "✓" : "—"}</dd></div>
-                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Mobile Money", "Mobile Money")}</dt><dd className="font-semibold">{mm || "—"}</dd></div>
-                <div className="flex justify-between gap-3 p-4"><dt className="text-muted-foreground">{t("Contacts de référence", "Bapeti ya référence")}</dt><dd className="font-semibold">{contacts.filter((c) => c.name.trim()).length} / {CONTACTS_REQUIRED}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Pièce d'identité", "Document")}</dt><dd className="font-semibold">{idType === "passeport" ? t("Passeport", "Passeport") : t("Carte d'électeur", "Carte d'électeur")}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Photo du document", "Foto ya document")}</dt><dd className="font-semibold">{doc ? "✓" : "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Selfie", "Selfie")}</dt><dd className="font-semibold">{selfie ? "✓" : "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Mobile Money", "Mobile Money")}</dt><dd className="font-semibold">{mm || "—"}</dd></div>
+                <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Contacts de référence", "Bapeti ya référence")}</dt><dd className="font-semibold">{contacts.filter((c) => c.name.trim()).length} / {CONTACTS_REQUIRED}</dd></div>
               </dl>
+              <div className="flex items-center justify-between gap-3 border-t pt-5">
+                <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft />{t("Retour", "Sima")}</Button>
+                <Button onClick={submit} disabled={busy} className="h-12 rounded-full"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
+              </div>
             </div>
           )}
-
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6">
-            {step > 0 ? (
-              <Button variant="ghost" onClick={() => setStep((s) => s - 1)}><ArrowLeft />{t("Retour", "Sima")}</Button>
-            ) : <span />}
-            {step < steps.length - 1 ? (
-              <Button onClick={next}>{t("Continuer", "Kobanda")}<ArrowRight /></Button>
-            ) : (
-              <Button onClick={submit} disabled={busy} className="w-full min-w-0 whitespace-normal"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
-            )}
-          </div>
         </div>
       )}
 
-      {camera && (
-        <CameraCapture
-          facing={camera === "selfie" ? "user" : "environment"}
-          title={camera === "selfie" ? t("Selfie", "Selfie") : t("Photo du document", "Foto ya document")}
-          onClose={() => setCamera(null)}
-          onCapture={(f) => {
-            if (camera === "doc") setDoc(f); else setSelfie(f);
-            setCamera(null);
-          }}
-        />
-      )}
+      {/* Écran après envoi (même texte que la capture 4) */}
     </Reveal>
   );
 }
 
-function PhotoTile({ label, hint, file, onCamera, onFile, round = false }: {
-  label: string; hint: string; file: File | null; onCamera: () => void; onFile: (f: File) => void; round?: boolean;
-}) {
+function FileField({ label, file, onFile, capture }: { label: string; file: File | null; onFile: (f: File) => void; capture?: "user" | "environment" }) {
   const t = useT();
-  const [url, setUrl] = useState<string | null>(null);
-  const [prev, setPrev] = useState<File | null>(null);
-  if (file !== prev) {
-    setPrev(file);
-    if (url) URL.revokeObjectURL(url);
-    setUrl(file ? URL.createObjectURL(file) : null);
-  }
   return (
-    <div className="rounded-2xl border p-4">
-      <div className="flex items-center gap-4">
-        <div className={`flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden bg-secondary ${round ? "rounded-full" : "rounded-2xl"}`}>
-          {url ? <img src={url} alt={label} className="h-full w-full object-cover" /> : <Camera className="h-6 w-6 text-muted-foreground" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{label}</p>
-          <p className="text-xs text-muted-foreground">{hint}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" onClick={onCamera}><Camera />{file ? t("Reprendre", "Kozonga") : t("Prendre la photo", "Pesa foto")}</Button>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-input bg-card px-3.5 py-1.5 text-xs font-semibold hover:bg-secondary">
-              <Upload className="h-4 w-4" />{t("Galerie", "Galerie")}
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] as File)} />
-            </label>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <label className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border border-input bg-white px-3 text-sm hover:bg-secondary/60">
+        <span className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800">{t("Choisir un fichier", "Pona fisye")}</span>
+        <span className="min-w-0 truncate text-slate-600">{file ? file.name : t("Aucun fichier choisi", "Fisye moko te")}</span>
+        <input type="file" accept="image/*" capture={capture} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); }} />
+      </label>
     </div>
   );
 }

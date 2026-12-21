@@ -10,7 +10,6 @@ export const Route = createFileRoute("/profil")({
   component: ProfilPage,
 });
 
-const WHATSAPP = "https://wa.me/243808782440";
 const PROVINCES = ["Kinshasa", "Haut-Katanga", "Nord-Kivu", "Kongo-Central", "Lualaba", "Sud-Kivu", "Kasaï-Oriental", "Tshopo"];
 
 const STATUT: Record<string, { label: string; cls: string }> = {
@@ -25,11 +24,6 @@ function ProfilPage() {
   const navigate = useNavigate();
   const [prov, setProv] = useState("Kinshasa");
   const [nom, setNom] = useState<string | null>(null);
-  const [sujet, setSujet] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [canal, setCanal] = useState<"site" | "whatsapp" | null>(null);
-  const [aide, setAide] = useState(false);
 
   if (loading) return <AppShell><p className="p-6 text-sm text-slate-500">Chargement…</p></AppShell>;
   if (!user || !profile) {
@@ -57,18 +51,6 @@ function ProfilPage() {
       if (error) throw error;
       toast.success("Profil enregistré !");
     } catch (e) { toast.error(errMsg(e)); }
-  };
-
-  const envoyerSupport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const db = await getDb();
-      const { error } = await db.from("support_messages").insert({ auteur_id: user.id, sujet: sujet.trim(), message: message.trim() });
-      if (error) throw error;
-      setSujet(""); setMessage("");
-      toast.success("Message envoyé au support.");
-    } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };
 
   const deconnexion = async () => {
@@ -148,25 +130,7 @@ function ProfilPage() {
 
         <p className={sec}>Aide &amp; Informations</p>
         <div className={list}>
-          <button type="button" onClick={() => setAide((v) => !v)} className={row}><span><span className="block font-semibold text-slate-900">Centre d'aide &amp; WhatsApp</span><span className="text-xs text-slate-500">Écrire au support depuis le site</span></span><span>{aide ? "⌄" : "›"}</span></button>
-          {aide && (
-            <div className="space-y-3 px-5 pb-5">
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setCanal("site")} className={`h-11 rounded-full text-sm font-bold ${canal === "site" ? "bg-[#1f5eff] text-white" : "border bg-white text-slate-800"}`}>Depuis le site</button>
-                <button type="button" onClick={() => setCanal("whatsapp")} className={`h-11 rounded-full text-sm font-bold ${canal === "whatsapp" ? "bg-emerald-600 text-white" : "border bg-white text-slate-800"}`}>Par WhatsApp</button>
-              </div>
-              {canal === "site" && (
-                <form onSubmit={envoyerSupport} className="space-y-3">
-                  <input value={sujet} onChange={(e) => setSujet(e.target.value)} required maxLength={120} placeholder="Sujet" className={field} />
-                  <textarea value={message} onChange={(e) => setMessage(e.target.value)} required maxLength={2000} rows={3} placeholder="Votre message" className="w-full rounded-xl border bg-white px-3 py-2 text-sm" />
-                  <button type="submit" disabled={busy} className="h-11 w-full rounded-full bg-[#1f5eff] text-sm font-bold text-white disabled:opacity-60">Envoyer au support</button>
-                </form>
-              )}
-              {canal === "whatsapp" && (
-                <a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex h-11 w-full items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">Ouvrir WhatsApp</a>
-              )}
-            </div>
-          )}
+          <Link to="/support" className={row}><span><span className="block font-semibold text-slate-900">Centre d'aide &amp; WhatsApp</span><span className="text-xs text-slate-500">Écrire au support</span></span><span>›</span></Link>
           <Link to="/conditions" className={row}><span className="font-semibold text-slate-900">À propos de Flash Pret</span><span>›</span></Link>
           <Link to="/mentions-legales" className={row}><span className="font-semibold text-slate-900">Politique de confidentialité</span><span>›</span></Link>
         </div>
