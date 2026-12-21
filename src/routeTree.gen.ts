@@ -10,8 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfianceRouteImport } from './routes/confiance'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as ConfirmerEmailRouteImport } from './routes/confirmer-email'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as DemandeRouteImport } from './routes/demande'
@@ -38,6 +40,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AProposRoute = AProposRouteImport.update({
+  id: '/a-propos',
+  path: '/a-propos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConditionsRoute = ConditionsRouteImport.update({
   id: '/conditions',
   path: '/conditions',
@@ -46,6 +53,11 @@ const ConditionsRoute = ConditionsRouteImport.update({
 const ConfianceRoute = ConfianceRouteImport.update({
   id: '/confiance',
   path: '/confiance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmerEmailRoute = ConfirmerEmailRouteImport.update({
@@ -151,8 +163,10 @@ const ApiFlasshpayWebhookRoute = ApiFlasshpayWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
@@ -176,8 +190,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
@@ -202,8 +218,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
@@ -229,8 +247,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/a-propos'
     | '/conditions'
     | '/confiance'
+    | '/confidentialite'
     | '/confirmer-email'
     | '/connexion'
     | '/demande'
@@ -254,8 +274,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/a-propos'
     | '/conditions'
     | '/confiance'
+    | '/confidentialite'
     | '/confirmer-email'
     | '/connexion'
     | '/demande'
@@ -279,8 +301,10 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/a-propos'
     | '/conditions'
     | '/confiance'
+    | '/confidentialite'
     | '/confirmer-email'
     | '/connexion'
     | '/demande'
@@ -305,8 +329,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AProposRoute: typeof AProposRoute
   ConditionsRoute: typeof ConditionsRoute
   ConfianceRoute: typeof ConfianceRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   ConfirmerEmailRoute: typeof ConfirmerEmailRoute
   ConnexionRoute: typeof ConnexionRoute
   DemandeRoute: typeof DemandeRoute
@@ -338,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/a-propos': {
+      id: '/a-propos'
+      path: '/a-propos'
+      fullPath: '/a-propos'
+      preLoaderRoute: typeof AProposRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/conditions': {
       id: '/conditions'
       path: '/conditions'
@@ -350,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/confiance'
       fullPath: '/confiance'
       preLoaderRoute: typeof ConfianceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirmer-email': {
@@ -497,8 +537,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AProposRoute: AProposRoute,
   ConditionsRoute: ConditionsRoute,
   ConfianceRoute: ConfianceRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   ConfirmerEmailRoute: ConfirmerEmailRoute,
   ConnexionRoute: ConnexionRoute,
   DemandeRoute: DemandeRoute,

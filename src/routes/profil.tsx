@@ -131,8 +131,8 @@ function ProfilPage() {
         <p className={sec}>Aide &amp; Informations</p>
         <div className={list}>
           <Link to="/support" className={row}><span><span className="block font-semibold text-slate-900">Centre d'aide &amp; WhatsApp</span><span className="text-xs text-slate-500">Écrire au support</span></span><span>›</span></Link>
-          <Link to="/conditions" className={row}><span className="font-semibold text-slate-900">À propos de Flash Pret</span><span>›</span></Link>
-          <Link to="/mentions-legales" className={row}><span className="font-semibold text-slate-900">Politique de confidentialité</span><span>›</span></Link>
+          <Link to="/a-propos" className={row}><span className="font-semibold text-slate-900">À propos de Flash Pret</span><span>›</span></Link>
+          <Link to="/confidentialite" className={row}><span className="font-semibold text-slate-900">Politique de confidentialité</span><span>›</span></Link>
         </div>
 
         <button type="button" onClick={deconnexion} className="mt-4 h-12 w-full rounded-full border border-red-200 bg-white/80 text-sm font-bold text-red-600">Se déconnecter</button>
