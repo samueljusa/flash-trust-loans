@@ -25,6 +25,7 @@ function ProfilPage() {
   const [sujet, setSujet] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [canal, setCanal] = useState<"site" | "whatsapp" | null>(null);
 
   if (loading) return <AppShell><p className="p-6 text-sm text-slate-500">Chargement…</p></AppShell>;
   if (!user || !profile) {
@@ -89,13 +90,24 @@ function ProfilPage() {
           <Link to="/faq" className={lien}>Questions fréquentes<span>›</span></Link>
         </div>
 
-        <form onSubmit={envoyerSupport} className={`${carte} space-y-3`}>
+        <div className={`${carte} space-y-3`}>
           <p className="font-extrabold text-slate-900">Support</p>
-          <input value={sujet} onChange={(e) => setSujet(e.target.value)} required maxLength={120} placeholder="Sujet" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" />
-          <textarea value={message} onChange={(e) => setMessage(e.target.value)} required maxLength={2000} rows={3} placeholder="Votre message" className="w-full rounded-xl border bg-white px-3 py-2 text-sm" />
-          <button type="submit" disabled={busy} className="h-11 w-full rounded-full bg-[#1f5eff] text-sm font-bold text-white disabled:opacity-60">Envoyer au support</button>
-          <a href={WHATSAPP} target="_blank" rel="noreferrer" className="block text-center text-sm font-semibold text-emerald-700">Écrire sur WhatsApp</a>
-        </form>
+          <p className="text-sm text-slate-600">Comment voulez-vous nous écrire ?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setCanal("site")} className={`h-11 rounded-full text-sm font-bold ${canal === "site" ? "bg-[#1f5eff] text-white" : "border bg-white text-slate-800"}`}>Depuis le site</button>
+            <button type="button" onClick={() => setCanal("whatsapp")} className={`h-11 rounded-full text-sm font-bold ${canal === "whatsapp" ? "bg-emerald-600 text-white" : "border bg-white text-slate-800"}`}>Par WhatsApp</button>
+          </div>
+          {canal === "site" && (
+            <form onSubmit={envoyerSupport} className="space-y-3">
+              <input value={sujet} onChange={(e) => setSujet(e.target.value)} required maxLength={120} placeholder="Sujet" className="h-11 w-full rounded-xl border bg-white px-3 text-sm" />
+              <textarea value={message} onChange={(e) => setMessage(e.target.value)} required maxLength={2000} rows={3} placeholder="Votre message" className="w-full rounded-xl border bg-white px-3 py-2 text-sm" />
+              <button type="submit" disabled={busy} className="h-11 w-full rounded-full bg-[#1f5eff] text-sm font-bold text-white disabled:opacity-60">Envoyer au support</button>
+            </form>
+          )}
+          {canal === "whatsapp" && (
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex h-11 w-full items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">Ouvrir WhatsApp</a>
+          )}
+        </div>
 
         {isAdmin && (
           <div className={carte}>
