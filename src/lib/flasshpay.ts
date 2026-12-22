@@ -77,8 +77,8 @@ export async function listRdcPaymentMethods(): Promise<FlasshPayMethod[]> {
  * Le client valide directement sur son téléphone (Orange Money / Airtel Money).
  */
 export async function createDirectCollection(input: DirectCollectionInput) {
-  if (!(input.amount >= 500)) {
-    const err: FlasshPayError = new Error("Le montant minimum en RDC est de 500 FC.");
+  if (!(input.amount >= 800)) {
+    const err: FlasshPayError = new Error("Le montant minimum en RDC est de 800 FC.");
     err.status = 400;
     throw err;
   }

@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { HoldButton } from "@/components/ui/hold-button";
 import { useAuth } from "@/lib/auth";
 import { cdf, MIN_REPAYMENT_CDF } from "@/lib/loan";
-import { remaining, useMyLoans } from "@/lib/useLoans";
+import { feeDue, remaining, useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 import { getDb, errMsg } from "@/lib/db";
 import { reseauDepuisNumero, NOM_RESEAU } from "@/lib/mobile-money";
@@ -135,6 +135,13 @@ function RepayPage() {
             </div>
           </div>
           <div>
+            {active && (
+              <div className="mb-4 space-y-1.5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-700">
+                <div className="flex justify-between"><span>Capital, intérêts et pénalités</span><b>{cdf(due - feeDue(active))}</b></div>
+                <div className="flex justify-between"><span>Frais de dossier</span><b>{cdf(feeDue(active))}</b></div>
+                <div className="flex justify-between border-t pt-2 text-base"><span className="font-bold">Total à rembourser</span><b className="text-[#1f5eff]">{cdf(due)}</b></div>
+              </div>
+            )}
             <p className="mb-2 text-xs font-extrabold text-slate-900">2. Montant à payer</p>
             <div className="flex items-center rounded-2xl border border-slate-200 bg-white px-4">
               <input
@@ -162,7 +169,7 @@ function RepayPage() {
             {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)}`}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
-            Minimum 500 FC
+            Minimum 800 FC
           </p>
         </form>
       </div>

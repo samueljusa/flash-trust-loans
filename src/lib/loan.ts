@@ -2,7 +2,7 @@
 export const USD_TO_CDF = 2850;
 
 /** Minimum imposé par flasshpay en République démocratique du Congo (CDF). */
-export const MIN_REPAYMENT_CDF = 500;
+export const MIN_REPAYMENT_CDF = 800;
 
 /** Pénalité de retard journalière : 5 % par jour de retard. */
 export const LATE_FEE_DAILY_PCT = 5;
