@@ -70,9 +70,11 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
             return Response.json({ error: "Prêt introuvable ou non remboursable." }, { status: 404 });
           }
 
+          // Solde = capital + intérêts + pénalités + frais de dossier (tant qu'ils ne sont pas payés).
+          const fraisDossier = loan.fee_paid ? 0 : Number(loan.fee_cdf ?? 0);
           const remaining = Math.max(
             0,
-            Number(loan.total_due) + Number(loan.late_fee_amount ?? 0) - Number(loan.amount_paid ?? 0),
+            Number(loan.total_due) + Number(loan.late_fee_amount ?? 0) + fraisDossier - Number(loan.amount_paid ?? 0),
           );
           if (amount > remaining + 1) {
             return Response.json({ error: "Le montant dépasse le solde restant." }, { status: 400 });

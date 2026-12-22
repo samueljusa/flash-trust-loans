@@ -9,7 +9,13 @@ export type Loan = {
 };
 export type Repayment = { id: string; loan_id: string; user_id: string; amount: number; reference: string; status: string; created_at: string };
 
-export const remaining = (l: Loan) => Math.max(0, Number(l.total_due) + Number(l.late_fee_amount) - Number(l.amount_paid));
+/** Frais de dossier encore dus (tant qu'ils ne sont pas payés). */
+export const feeDue = (l: Loan) => {
+  const x = l as unknown as { fee_paid?: boolean | null; fee_cdf?: number | string | null };
+  return x.fee_paid ? 0 : Number(x.fee_cdf ?? 0);
+};
+export const remaining = (l: Loan) =>
+  Math.max(0, Number(l.total_due) + Number(l.late_fee_amount) + feeDue(l) - Number(l.amount_paid));
 
 export function useMyLoans(userId?: string) {
   const [loans, setLoans] = useState<Loan[]>([]);
