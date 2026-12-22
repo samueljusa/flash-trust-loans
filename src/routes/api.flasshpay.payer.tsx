@@ -99,7 +99,15 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
             const hay = `${r["code"] ?? ""} ${r["name"] ?? ""} ${r["label"] ?? ""}`.toLowerCase();
             return hay.includes(provider);
           });
-          const code = correspondances.map((m) => lire(m as unknown as Record<string, unknown>)).find((c) => !!c) ?? null;
+          // En RDC, on privilégie la variante « Congo » (Airtel Congo, Orange Congo).
+          const nomDe = (m: unknown) => {
+            const r = m as Record<string, unknown>;
+            return `${r["name"] ?? ""} ${r["label"] ?? ""}`.toLowerCase();
+          };
+          const ordonnees = [...correspondances].sort(
+            (a, b) => Number(nomDe(b).includes("congo")) - Number(nomDe(a).includes("congo")),
+          );
+          const code = ordonnees.map((m) => lire(m as unknown as Record<string, unknown>)).find((c) => !!c) ?? null;
           if (!code) {
             const diag = correspondances.length
               ? `Opérateur ${provider} trouvé mais sans code exploitable (champs : ${Object.keys(correspondances[0] as object).join(", ")}).`
