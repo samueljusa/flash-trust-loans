@@ -26,12 +26,13 @@ function RepayPage() {
   const numeroPaiement = choisi ?? numerosEnregistres[0] ?? null;
   const phone = numeroPaiement ? numeroPaiement.replace(/\D/g, "").slice(-9) : "";
   const [nouveau, setNouveau] = useState("");
-  const network = (numeroPaiement ? reseauDepuisNumero(numeroPaiement) : null) ?? "orange";
+  // Pas de réseau par défaut : si le numéro n'est pas reconnu, on ne paie pas (évite d'envoyer chez le mauvais opérateur).
+  const network = numeroPaiement ? reseauDepuisNumero(numeroPaiement) : null;
   const [amount, setAmount] = useState<string>(due > 0 ? String(Math.round(due)) : "");
   const [busy, setBusy] = useState(false);
 
   const numericAmount = Math.round(Number(amount || due) || 0);
-  const netLabel = NOM_RESEAU[network as Exclude<typeof network, null>] ?? "Mobile Money";
+  const netLabel = network ? NOM_RESEAU[network] : "réseau inconnu";
 
   const sauverNumeros = async (liste: string[]) => {
     try {
@@ -57,6 +58,8 @@ function RepayPage() {
     if (!active) { toast.error("Aucun prêt actif à rembourser."); return; }
     if (numericAmount < MIN_REPAYMENT_CDF) { toast.error(`Minimum ${cdf(MIN_REPAYMENT_CDF)}.`); return; }
     if (!numeroPaiement) { toast.error("Ajoutez d'abord un numéro Mobile Money."); return; }
+    if (!network) { toast.error("Réseau non reconnu pour ce numéro. Vérifiez le numéro avant de payer."); return; }
+    if (network !== "orange" && network !== "airtel") { toast.error(`${NOM_RESEAU[network]} est bientôt disponible. Utilisez Orange Money ou Airtel Money.`); return; }
     const digits = phone;
     if (digits.length < 9) { toast.error("Numéro Mobile Money invalide."); return; }
 
@@ -151,11 +154,11 @@ function RepayPage() {
           </div>
 
           <HoldButton
-            disabled={busy || !active || !numeroPaiement}
+            disabled={busy || !active || !numeroPaiement || !network}
             duree={750}
             className="h-12 w-full rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg"
           >
-            {busy ? "Envoi…" : numeroPaiement ? `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})` : "Ajoutez un numéro Mobile Money"}
+            {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})`}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
             Minimum 800 FC · Frais flasshpay pris en charge (0 FC client)
