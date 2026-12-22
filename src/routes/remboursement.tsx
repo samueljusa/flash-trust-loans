@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
-import { HoldButton } from "@/components/ui/hold-button";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { cdf, MIN_REPAYMENT_CDF } from "@/lib/loan";
 import { feeDue, remaining, useMyLoans } from "@/lib/useLoans";
@@ -161,13 +161,13 @@ function RepayPage() {
             </div>
           </div>
 
-          <HoldButton
+          <Button
+            type="submit"
             disabled={busy || !active || !numeroPaiement || !network}
-            duree={750}
             className="h-12 w-full rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg"
           >
             {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)}`}
-          </HoldButton>
+          </Button>
           <p className="text-center text-[11px] text-slate-500">
             Minimum 800 FC
           </p>

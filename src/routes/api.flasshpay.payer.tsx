@@ -138,12 +138,20 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
             description: `Remboursement prêt ${loan.id.slice(0, 8)}`,
           });
 
-          await db.from("repayments").insert({
+          const { error: repErr } = await db.from("repayments").insert({
             loan_id: loan.id,
             user_id: user.id,
             amount,
             reference: txRef,
             status: "en_attente",
+          });
+          if (repErr) {
+            console.error("enregistrement remboursement échoué", repErr);
+            return Response.json({ error: "Paiement lancé mais non enregistré : contactez le support avec la référence " + txRef + "." }, { status: 500 });
+          }
+          await db.from("notifications").insert({
+            user_id: user.id,
+            message: `Paiement de ${amount} FC lancé sur votre Mobile Money. Référence ${txRef}. Il sera confirmé après vérification.`,
           });
 
           return Response.json({
