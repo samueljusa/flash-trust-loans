@@ -8,7 +8,7 @@ import { cdf, MIN_REPAYMENT_CDF } from "@/lib/loan";
 import { remaining, useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 import { getDb, errMsg } from "@/lib/db";
-import { reseauDepuisNumero, NOM_RESEAU } from "@/lib/mobile-money";
+import { reseauDepuisNumero, NOM_RESEAU, fraisEstimes } from "@/lib/mobile-money";
 
 export const Route = createFileRoute("/remboursement")({
   head: () => seo("Payer — Flash Pret", "Remboursez directement par Mobile Money en RDC."),
@@ -146,6 +146,12 @@ function RepayPage() {
               />
               <span className="rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-extrabold text-[#1f5eff]">FC</span>
             </div>
+            <div className="mt-3 space-y-1 rounded-2xl bg-slate-50 p-3 text-xs text-slate-700">
+              <div className="flex justify-between"><span>Montant envoyé à l'opérateur</span><b>{cdf(numericAmount)}</b></div>
+              <div className="flex justify-between"><span>Frais opérateur estimés ({network ? NOM_RESEAU[network] : "—"})</span><b>{cdf(fraisEstimes(numericAmount, network))}</b></div>
+              <div className="flex justify-between border-t pt-1 text-sm"><span>Total à confirmer sur votre téléphone</span><b>{cdf(numericAmount + fraisEstimes(numericAmount, network))}</b></div>
+              <p className="pt-1 text-[11px] text-slate-500">Les frais sont indicatifs : vérifiez le total affiché par l'opérateur avant de confirmer.</p>
+            </div>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               <button type="button" onClick={() => setAmount("5000")} className="h-9 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">5 000 FC</button>
               <button type="button" onClick={() => setAmount("10000")} className="h-9 rounded-full border border-[#1f5eff]/40 bg-blue-50 text-xs font-bold text-[#1f5eff]">10 000 FC</button>
@@ -161,7 +167,7 @@ function RepayPage() {
             {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})`}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
-            Minimum 800 FC · Vérifiez le montant affiché par votre opérateur avant de confirmer
+            Minimum 800 FC
           </p>
         </form>
       </div>
