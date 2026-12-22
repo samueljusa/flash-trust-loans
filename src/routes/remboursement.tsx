@@ -11,7 +11,7 @@ import { getDb, errMsg } from "@/lib/db";
 import { reseauDepuisNumero, NOM_RESEAU } from "@/lib/mobile-money";
 
 export const Route = createFileRoute("/remboursement")({
-  head: () => seo("Payer — Flash Pret", "Remboursez directement par Mobile Money en RDC (0 FC de frais ajoutés)."),
+  head: () => seo("Payer — Flash Pret", "Remboursez directement par Mobile Money en RDC."),
   component: RepayPage,
 });
 
@@ -105,7 +105,7 @@ function RepayPage() {
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">Reste à rembourser</p>
           <p className="mt-1 text-4xl font-extrabold tracking-tight">{cdf(due)}</p>
-          <p className="mt-1.5 text-xs font-medium text-white/85">Paiement direct Mobile Money · 0 FC de frais ajoutés</p>
+          <p className="mt-1.5 text-xs font-medium text-white/85">Paiement direct Mobile Money</p>
         </div>
 
         {/* Formulaire EXACT de 73334.webp + 73336.webp */}
@@ -161,7 +161,7 @@ function RepayPage() {
             {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})`}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
-            Minimum 800 FC · Frais flasshpay pris en charge (0 FC client)
+            Minimum 800 FC · Vérifiez le montant affiché par votre opérateur avant de confirmer
           </p>
         </form>
       </div>
