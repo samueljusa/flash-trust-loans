@@ -58,9 +58,13 @@ function RepayPage() {
 
     setBusy(true);
     try {
+      const db = await getDb();
+      const { data: sess } = await db.auth.getSession();
+      const jeton = sess.session?.access_token;
+      if (!jeton) { toast.error("Reconnectez-vous pour payer."); return; }
       const res = await fetch("/api/flasshpay/payer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` },
         body: JSON.stringify({
           loanId: active.id,
           amount: numericAmount,
