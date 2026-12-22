@@ -146,7 +146,7 @@ function RepayPage() {
               />
               <span className="rounded-full bg-[#1f5eff]/10 px-3 py-1 text-xs font-extrabold text-[#1f5eff]">FC</span>
             </div>
-            <p className="mt-2 text-xs text-slate-600">Vous payez exactement le montant affiché, sans frais ajoutés.</p>
+            <p className="mt-2 text-xs text-slate-600">Paiement sur {numeroPaiement ?? "—"} ({netLabel}). Vous payez exactement le montant affiché.</p>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               <button type="button" onClick={() => setAmount("5000")} className="h-9 rounded-full border border-slate-200 bg-white text-xs font-bold text-slate-700">5 000 FC</button>
               <button type="button" onClick={() => setAmount("10000")} className="h-9 rounded-full border border-[#1f5eff]/40 bg-blue-50 text-xs font-bold text-[#1f5eff]">10 000 FC</button>
@@ -159,10 +159,10 @@ function RepayPage() {
             duree={750}
             className="h-12 w-full rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg"
           >
-            {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})`}
+            {busy ? "Envoi…" : !numeroPaiement ? "Ajoutez un numéro Mobile Money" : !network ? "Numéro non reconnu" : `Payer ${cdf(numericAmount)}`}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
-            Minimum 800 FC
+            Minimum 500 FC
           </p>
         </form>
       </div>
