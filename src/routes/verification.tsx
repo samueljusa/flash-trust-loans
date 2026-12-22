@@ -39,7 +39,33 @@ function Verification() {
   const [selfie, setSelfie] = useState<File | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [mmExtra, setMmExtra] = useState<string[]>([]);
+
   const [facebook, setFacebook] = useState("");
+
+  // Reprise : on garde l'étape et les champs texte (les fichiers doivent être rechoisis après un rechargement).
+  const cle = user ? `fp-verif-${user.id}` : null;
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    if (!cle) return;
+    try {
+      const raw = localStorage.getItem(cle);
+      if (raw) {
+        const d = JSON.parse(raw);
+        setStep(typeof d.step === "number" ? d.step : 0);
+        setIdType(d.idType === "passeport" ? "passeport" : "carte");
+        setIdNumber(d.idNumber ?? "");
+        setMm(d.mm ?? "");
+        setMmExtra(Array.isArray(d.mmExtra) ? d.mmExtra : []);
+        setContacts(Array.isArray(d.contacts) ? d.contacts : []);
+        setFacebook(d.facebook ?? "");
+      }
+    } catch { /* stockage indisponible : on repart de zéro */ }
+    setPret(true);
+  }, [cle]);
+  useEffect(() => {
+    if (!cle || !pret) return;
+    try { localStorage.setItem(cle, JSON.stringify({ step, idType, idNumber, mm, mmExtra, contacts, facebook })); } catch { /* ignore */ }
+  }, [cle, pret, step, idType, idNumber, mm, mmExtra, contacts, facebook]);
   const [busy, setBusy] = useState(false);
   if (!user || !profile) return null;
 
@@ -112,6 +138,7 @@ function Verification() {
         if (cErr) throw cErr;
       }
       toast.success(t("Dossier envoyé !", "Dosiye etindami !"));
+      if (cle) localStorage.removeItem(cle);
       refresh();
     } catch (err) { toast.error(errMsg(err)); } finally { setBusy(false); }
   };

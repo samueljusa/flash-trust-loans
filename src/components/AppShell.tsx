@@ -16,7 +16,7 @@ export const ADMIN_EMAIL = "sksponsorr@gmail.com";
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <Link to="/" aria-label="Flash Pret" className={`flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-slate-900 ${className}`}>
-      <img src="/logo.jpg" alt="Flash Pret" className="h-8 w-8 rounded-xl object-cover shadow-sm" />
+      <img src="/logo.png" alt="Flash Pret" className="h-8 w-8 rounded-xl object-cover shadow-sm" />
       <span>Flash Pret</span>
     </Link>
   );

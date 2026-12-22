@@ -48,7 +48,7 @@ function SignIn() {
 
         <form onSubmit={submit} className="space-y-4 rounded-[28px] border border-white/85 bg-white/80 p-6 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.25)] backdrop-blur-2xl sm:p-7">
           <div className="flex items-center gap-3">
-            <img src="/logo.jpg" alt="Flash Pret" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
+            <img src="/logo.png" alt="Flash Pret" className="h-10 w-10 rounded-xl object-cover shadow-sm" />
             <div>
               <h1 className="text-xl font-extrabold tracking-tight text-slate-900">Connexion</h1>
               <p className="text-xs text-slate-500">Accédez à votre espace Flash Pret</p>

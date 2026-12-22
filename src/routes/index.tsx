@@ -44,7 +44,7 @@ function Home() {
       <header className="sticky top-0 z-40 border-b border-slate-900/5 bg-[#f4f7ff]/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-slate-900">
-            <img src="/logo.jpg" alt="Flash Pret" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
+            <img src="/logo.png" alt="Flash Pret" className="h-9 w-9 rounded-xl object-cover shadow-sm" />
             <span>Flash Pret</span>
           </Link>
           <div className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BellRing, Share, PlusSquare, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,22 @@ export function PushGate({ userId, onEnabled }: { userId: string; onEnabled: () 
   };
 
   const [plateforme, setPlateforme] = useState<"android" | "ios">(ios ? "ios" : "android");
+  const dejaActivees = typeof Notification !== "undefined" && Notification.permission === "granted";
+
+  useEffect(() => {
+    if (dejaActivees) onEnabled();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (dejaActivees) {
+    return (
+      <div className="mx-auto max-w-xl rounded-3xl border bg-card p-6 text-center sm:p-8">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+        <p className="mt-3 font-semibold text-slate-900">Notifications déjà activées sur cet appareil</p>
+        <p className="mt-1 text-sm text-muted-foreground">Vous pouvez continuer.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-xl rounded-3xl border bg-card p-6 sm:p-8">
