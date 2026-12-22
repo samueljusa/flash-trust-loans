@@ -21,9 +21,12 @@ function RepayPage() {
 
   const due = active ? remaining(active) : 0;
   const numerosEnregistres: string[] = ((profile as unknown as { mm_numbers?: string[] | null })?.mm_numbers ?? []).filter(Boolean);
-  const [phone, setPhone] = useState(numerosEnregistres[0]?.replace(/^\+243/, "") ?? profile?.mobile_money_number?.replace(/^\+243/, "") ?? "");
+  // Un seul numéro de paiement : celui choisi dans la liste enregistrée (aucune saisie libre).
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const numeroPaiement = choisi ?? numerosEnregistres[0] ?? null;
+  const phone = numeroPaiement ? numeroPaiement.replace(/\D/g, "").slice(-9) : "";
   const [nouveau, setNouveau] = useState("");
-  const network = reseauDepuisNumero(phone) ?? "orange";
+  const network = (numeroPaiement ? reseauDepuisNumero(numeroPaiement) : null) ?? "orange";
   const [amount, setAmount] = useState<string>(due > 0 ? String(Math.round(due)) : "");
   const [busy, setBusy] = useState(false);
 
@@ -53,8 +56,9 @@ function RepayPage() {
   const pay = async () => {
     if (!active) { toast.error("Aucun prêt actif à rembourser."); return; }
     if (numericAmount < MIN_REPAYMENT_CDF) { toast.error(`Minimum ${cdf(MIN_REPAYMENT_CDF)}.`); return; }
-    const digits = phone.replace(/\D/g, "");
-    if (digits.length < 9) { toast.error("Entrez un numéro Mobile Money RDC valide."); return; }
+    if (!numeroPaiement) { toast.error("Ajoutez d'abord un numéro Mobile Money."); return; }
+    const digits = phone;
+    if (digits.length < 9) { toast.error("Numéro Mobile Money invalide."); return; }
 
     setBusy(true);
     try {
@@ -108,10 +112,10 @@ function RepayPage() {
             <div className="space-y-2">
               {numerosEnregistres.map((n) => {
                 const r = reseauDepuisNumero(n);
-                const choisi = phone.replace(/\D/g, "").slice(-9) === n.replace(/\D/g, "").slice(-9);
+                const estChoisi = numeroPaiement === n;
                 return (
-                  <div key={n} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition ${choisi ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"}`}>
-                    <button type="button" onClick={() => setPhone(n.replace(/^\+243/, ""))} className="flex flex-1 items-center gap-3 text-left">
+                  <div key={n} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition ${estChoisi ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"}`}>
+                    <button type="button" onClick={() => setChoisi(n)} className="flex flex-1 items-center gap-3 text-left">
                       <span className="text-sm font-bold text-slate-900">{n}</span>
                       <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{r ? NOM_RESEAU[r] : "Réseau non reconnu"}</span>
                     </button>
@@ -128,21 +132,7 @@ function RepayPage() {
             </div>
           </div>
           <div>
-            <p className="mb-2 text-xs font-extrabold text-slate-900">2. Numéro Mobile Money (RDC)</p>
-            <div className="flex overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <span className="flex items-center gap-1.5 bg-slate-50 px-3.5 text-sm font-bold text-slate-700">🇨🇩 +243</span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="820000000"
-                className="h-12 flex-1 px-3 text-sm font-semibold outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-2 text-xs font-extrabold text-slate-900">3. Montant à payer</p>
+            <p className="mb-2 text-xs font-extrabold text-slate-900">2. Montant à payer</p>
             <div className="flex items-center rounded-2xl border border-slate-200 bg-white px-4">
               <input
                 type="number"
@@ -161,11 +151,11 @@ function RepayPage() {
           </div>
 
           <HoldButton
-            disabled={busy || !active}
+            disabled={busy || !active || !numeroPaiement}
             duree={750}
             className="h-12 w-full rounded-full bg-gradient-to-r from-[#2970ff] to-[#1f5eff] text-sm font-extrabold text-white shadow-lg"
           >
-            {busy ? "Envoi…" : `Maintenir : ${cdf(numericAmount)} · ${netLabel}`}
+            {busy ? "Envoi…" : numeroPaiement ? `Payer ${cdf(numericAmount)} sur ${numeroPaiement} (${netLabel})` : "Ajoutez un numéro Mobile Money"}
           </HoldButton>
           <p className="text-center text-[11px] text-slate-500">
             Minimum 800 FC · Frais flasshpay pris en charge (0 FC client)
