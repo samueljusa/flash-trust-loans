@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { cdf, MIN_REPAYMENT_CDF } from "@/lib/loan";
 import { remaining, useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
+import { getDb, errMsg } from "@/lib/db";
+import { reseauDepuisNumero, NOM_RESEAU } from "@/lib/mobile-money";
 
 export const Route = createFileRoute("/remboursement")({
   head: () => seo("Payer — Flash Pret", "Remboursez directement par Mobile Money en RDC (0 FC de frais ajoutés)."),
@@ -14,17 +16,39 @@ export const Route = createFileRoute("/remboursement")({
 });
 
 function RepayPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, refresh } = useAuth();
   const { active, reload } = useMyLoans(user?.id);
 
   const due = active ? remaining(active) : 0;
-  const [network, setNetwork] = useState<"orange" | "airtel">("orange");
-  const [phone, setPhone] = useState(profile?.mobile_money_number?.replace(/^\+243/, "") ?? "");
+  const numerosEnregistres: string[] = ((profile as unknown as { mm_numbers?: string[] | null })?.mm_numbers ?? []).filter(Boolean);
+  const [phone, setPhone] = useState(numerosEnregistres[0]?.replace(/^\+243/, "") ?? profile?.mobile_money_number?.replace(/^\+243/, "") ?? "");
+  const [nouveau, setNouveau] = useState("");
+  const network = reseauDepuisNumero(phone) ?? "orange";
   const [amount, setAmount] = useState<string>(due > 0 ? String(Math.round(due)) : "");
   const [busy, setBusy] = useState(false);
 
   const numericAmount = Math.round(Number(amount || due) || 0);
-  const netLabel = network === "orange" ? "Orange Money" : "Airtel Money";
+  const netLabel = NOM_RESEAU[network as Exclude<typeof network, null>] ?? "Mobile Money";
+
+  const sauverNumeros = async (liste: string[]) => {
+    try {
+      const db = await getDb();
+      const { error } = await db.rpc("set_profile_mm_numbers", { p_numbers: liste });
+      if (error) throw error;
+      await refresh();
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  const ajouterNumero = async () => {
+    const d = nouveau.replace(/\D/g, "");
+    if (d.length < 9) { toast.error("Numéro Mobile Money invalide."); return; }
+    const formate = "+243" + d.slice(-9);
+    if (numerosEnregistres.includes(formate)) { toast.error("Ce numéro est déjà enregistré."); return; }
+    await sauverNumeros([...numerosEnregistres, formate]);
+    setNouveau("");
+  };
+  const retirerNumero = async (n: string) => {
+    await sauverNumeros(numerosEnregistres.filter((x) => x !== n));
+  };
 
   const pay = async () => {
     if (!active) { toast.error("Aucun prêt actif à rembourser."); return; }
@@ -38,10 +62,10 @@ function RepayPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          loan_id: active.id,
+          loanId: active.id,
           amount: numericAmount,
-          phone: "+243" + digits.slice(-9),
-          network,
+          mobile: "+243" + digits.slice(-9),
+          provider: network,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -76,44 +100,29 @@ function RepayPage() {
         {/* Formulaire EXACT de 73334.webp + 73336.webp */}
         <form onSubmit={(e) => { e.preventDefault(); void pay(); }} className="space-y-5 rounded-[28px] border border-white/85 bg-white/90 p-5 shadow-sm backdrop-blur-xl">
           <div>
-            <p className="mb-2.5 text-xs font-extrabold text-slate-900">1. Choisissez votre réseau</p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setNetwork("orange")}
-                className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition ${
-                  network === "orange" ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"
-                }`}
-              >
-                <img src="/orange-money.webp" alt="Orange Money" className="h-11 w-11 rounded-xl object-cover" />
-                <span className="text-xs font-extrabold text-slate-900">Orange Money</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setNetwork("airtel")}
-                className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 transition ${
-                  network === "airtel" ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"
-                }`}
-              >
-                <img src="/airtel-money.png" alt="Airtel Money" className="h-11 w-11 rounded-xl object-contain" />
-                <span className="text-xs font-extrabold text-slate-900">Airtel Money</span>
-              </button>
-
-              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4 opacity-60">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-sm font-extrabold text-rose-500">M</span>
-                <span className="text-xs font-bold text-slate-500">Vodacom</span>
-                <span className="text-[10px] font-bold text-amber-600">Bientôt</span>
-              </div>
-
-              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4 opacity-60">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-sm font-extrabold text-purple-500">A</span>
-                <span className="text-xs font-bold text-slate-500">Africell</span>
-                <span className="text-[10px] font-bold text-amber-600">Bientôt</span>
-              </div>
+            <p className="mb-2.5 text-xs font-extrabold text-slate-900">1. Vos numéros Mobile Money</p>
+            <div className="space-y-2">
+              {numerosEnregistres.map((n) => {
+                const r = reseauDepuisNumero(n);
+                const choisi = phone.replace(/\D/g, "").slice(-9) === n.replace(/\D/g, "").slice(-9);
+                return (
+                  <div key={n} className={`flex items-center gap-3 rounded-2xl border-2 p-3 transition ${choisi ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100 bg-white"}`}>
+                    <button type="button" onClick={() => setPhone(n.replace(/^\+243/, ""))} className="flex flex-1 items-center gap-3 text-left">
+                      <span className="text-sm font-bold text-slate-900">{n}</span>
+                      <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{r ? NOM_RESEAU[r] : "Réseau non reconnu"}</span>
+                    </button>
+                    <button type="button" onClick={() => retirerNumero(n)} className="text-xs font-semibold text-red-600">Retirer</button>
+                  </div>
+                );
+              })}
+              {numerosEnregistres.length < 3 && (
+                <div className="flex gap-2">
+                  <input value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="+243 …" inputMode="tel" className="h-11 flex-1 rounded-2xl border bg-white px-4 text-sm" />
+                  <button type="button" onClick={ajouterNumero} className="h-11 rounded-full bg-slate-900 px-4 text-xs font-bold text-white">Ajouter</button>
+                </div>
+              )}
             </div>
           </div>
-
           <div>
             <p className="mb-2 text-xs font-extrabold text-slate-900">2. Numéro Mobile Money (RDC)</p>
             <div className="flex overflow-hidden rounded-2xl border border-slate-200 bg-white">

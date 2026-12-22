@@ -18,11 +18,13 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
             return Response.json({ error: "Configuration serveur incomplète." }, { status: 500 });
           }
 
-          const body = (await request.json()) as {
-            loanId?: string;
-            amount?: number;
-            provider?: "orange" | "airtel" | "vodacom";
-            mobile?: string;
+          const raw = (await request.json()) as Record<string, unknown>;
+          // Accepte les deux formes d'appel (page remboursement : loan_id / phone / network).
+          const body = {
+            loanId: (raw["loanId"] ?? raw["loan_id"]) as string | undefined,
+            amount: raw["amount"] as number | undefined,
+            provider: (raw["provider"] ?? raw["network"]) as "orange" | "airtel" | "vodacom" | undefined,
+            mobile: (raw["mobile"] ?? raw["phone"]) as string | undefined,
           };
 
           if (body.provider === "vodacom") {
