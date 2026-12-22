@@ -229,9 +229,9 @@ function Verification() {
                 <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Mobile Money", "Mobile Money")}</dt><dd className="font-semibold">{mm || "—"}</dd></div>
                 <div className="flex justify-between gap-3 p-4"><dt className="text-slate-500">{t("Contacts de référence", "Bapeti ya référence")}</dt><dd className="font-semibold">{contacts.filter((c) => c.name.trim()).length} / {CONTACTS_REQUIRED}</dd></div>
               </dl>
-              <div className="flex items-center justify-between gap-3 border-t pt-5">
+              <div className="grid grid-cols-[auto_1fr] items-center gap-3 border-t pt-5">
                 <Button variant="ghost" onClick={() => setStep(0)}><ArrowLeft />{t("Retour", "Sima")}</Button>
-                <Button onClick={submit} disabled={busy} className="h-12 rounded-full"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
+                <Button onClick={submit} disabled={busy} className="h-12 w-full min-w-0 whitespace-normal rounded-full px-4"><ShieldCheck />{busy ? t("Envoi…", "Ezali kotinda…") : t("Envoyer pour vérification", "Tinda mpo na kotalela")}</Button>
               </div>
             </div>
           )}
