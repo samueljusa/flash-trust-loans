@@ -26,7 +26,7 @@ export function durationDaysForLevel(level: number): number | null {
 
 /** Plafonds progressifs en francs congolais (FC), jusqu'à 1 000 000 FC. */
 export const LEVELS = [14_000, 35_000, 75_000, 150_000, 400_000, 1_000_000] as const;
-export const ONBOARDING_AMOUNTS_CDF = [8_500, 11_500, 14_000] as const;
+export const ONBOARDING_AMOUNTS_CDF = [5_000, 7_000, 8_000, 9_000, 10_000, 11_000] as const;
 
 /**
  * Taux internes en arrière-plan (NE JAMAIS afficher le % côté client).
@@ -63,14 +63,14 @@ export function initialLimitForProfile(profile?: {
   if (profile.phone) score += 1;
   if (profile.mm_number) score += 1;
   if (profile.verification_status === "verifie") score += 2;
-  if (score >= 4) return ONBOARDING_AMOUNTS_CDF[2];
-  if (score >= 2) return ONBOARDING_AMOUNTS_CDF[1];
+  if (score >= 4) return ONBOARDING_AMOUNTS_CDF[5];
+  if (score >= 2) return ONBOARDING_AMOUNTS_CDF[3];
   return ONBOARDING_AMOUNTS_CDF[0];
 }
 
 export function allowedAmounts(level: number): number[] {
   const max = maxAmountForLevel(level);
-  const pool = [...ONBOARDING_AMOUNTS_CDF.slice(0, 2), ...LEVELS];
+  const pool = [...ONBOARDING_AMOUNTS_CDF, ...LEVELS];
   return pool.filter((a) => a <= max);
 }
 
