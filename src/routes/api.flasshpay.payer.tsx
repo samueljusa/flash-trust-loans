@@ -99,14 +99,21 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
             const hay = `${r["code"] ?? ""} ${r["name"] ?? ""} ${r["label"] ?? ""}`.toLowerCase();
             return hay.includes(provider);
           });
-          // En RDC, on privilégie la variante « Congo » (Airtel Congo, Orange Congo).
+          // Préférences RDC (catalogue) : Airtel Congo avant Airtel Money ; Orange Money avant Orange Congo.
+          const PREFERENCES: Record<string, string[]> = {
+            airtel: ["airtel congo", "airtel money"],
+            orange: ["orange money", "orange congo"],
+          };
           const nomDe = (m: unknown) => {
             const r = m as Record<string, unknown>;
             return `${r["name"] ?? ""} ${r["label"] ?? ""}`.toLowerCase();
           };
-          const ordonnees = [...correspondances].sort(
-            (a, b) => Number(nomDe(b).includes("congo")) - Number(nomDe(a).includes("congo")),
-          );
+          const rang = (m: unknown) => {
+            const liste = PREFERENCES[provider] ?? [];
+            const idx = liste.findIndex((p) => nomDe(m).includes(p));
+            return idx === -1 ? liste.length : idx;
+          };
+          const ordonnees = [...correspondances].sort((a, b) => rang(a) - rang(b));
           const code = ordonnees.map((m) => lire(m as unknown as Record<string, unknown>)).find((c) => !!c) ?? null;
           if (!code) {
             const diag = correspondances.length
