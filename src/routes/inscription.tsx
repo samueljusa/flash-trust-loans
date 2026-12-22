@@ -69,13 +69,13 @@ function SignUp() {
         email: form.email.trim(),
         password: form.password,
         options: {
-          emailRedirectTo: window.location.origin + "/tableau-de-bord",
+          emailRedirectTo: window.location.origin + "/confirmer-email",
           data: { first_name: form.first_name.trim(), last_name: form.last_name.trim(), phone: phoneInfo.normalized },
         },
       });
       if (error) throw error;
-      toast.success("Compte créé ! Connectez-vous ou vérifiez votre e-mail.");
-      navigate({ to: "/tableau-de-bord" });
+      toast.success("Compte créé ! Saisissez le code reçu par e-mail ou par notification.");
+      navigate({ to: "/confirmer-email" });
     } catch (err) {
       toast.error(errMsg(err));
     } finally {

@@ -23,7 +23,8 @@ function SignIn() {
       const db = await getDb();
       const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
-      navigate({ to: "/tableau-de-bord" });
+      // La page confirmer-email renvoie vers le tableau de bord si l'e-mail est déjà vérifié.
+      navigate({ to: "/confirmer-email" });
     } catch (err) {
       toast.error(errMsg(err));
     } finally {
