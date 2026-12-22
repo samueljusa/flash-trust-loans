@@ -113,3 +113,37 @@ export function nextTrustLevel(level: number, repaidOnTime: boolean, daysLate = 
 export const cdf = (n: number) => `${Math.round(Number(n)).toLocaleString("fr-FR")} FC`;
 export const usd = (n: number) => cdf(n);
 export const approxUsd = (amountCdf: number) => usd(amountCdf / USD_TO_CDF);
+
+/**
+ * Montants proposés par niveau. Une seule personne reçoit UN seul montant : celui de sa liste
+ * qui correspond à son score (plus le score est haut, plus le montant est élevé).
+ * À valider par l'administrateur. Doit rester identique à offered_amount() dans la base (SQL).
+ */
+export const OFFER_POOLS: Record<number, readonly number[]> = {
+  1: [5_000, 7_000, 8_000, 9_000, 10_000, 11_000, 14_000],
+  2: [17_500, 20_000, 25_000, 30_000, 35_000],
+  3: [40_000, 50_000, 60_000, 75_000],
+  4: [80_000, 100_000, 125_000, 150_000],
+  5: [200_000, 250_000, 300_000, 400_000],
+  6: [500_000, 750_000, 1_000_000],
+};
+
+/** Score 0 à 5 : e-mail (+1), téléphone (+1), Mobile Money (+1), identité vérifiée (+2). */
+export function scoreProfil(p?: {
+  email?: string | null;
+  phone?: string | null;
+  mobile_money_number?: string | null;
+  verification_status?: string | null;
+} | null): number {
+  if (!p) return 0;
+  return (p.email ? 1 : 0) + (p.phone ? 1 : 0) + (p.mobile_money_number ? 1 : 0) + (p.verification_status === "verifie" ? 2 : 0);
+}
+
+export function offeredAmount(level: number, score: number): number {
+  const pool = OFFER_POOLS[clampLevel(level)] ?? [];
+  const n = pool.length;
+  if (n === 0) return 0;
+  const sc = Math.min(Math.max(score, 0), 5);
+  const idx = Math.min(n - 1, Math.floor((sc * (n - 1)) / 5));
+  return pool[idx] ?? 0;
+}

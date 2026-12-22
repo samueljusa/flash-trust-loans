@@ -6,7 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useAuth } from "@/lib/auth";
 import { errMsg, getDb } from "@/lib/db";
-import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, maxAmountForLevel } from "@/lib/loan";
+import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, offeredAmount, scoreProfil } from "@/lib/loan";
 import { useMyLoans } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 
@@ -20,7 +20,7 @@ function LoanRequest() {
   const { active, reload } = useMyLoans(user?.id);
 
   const level = Math.min(Math.max(profile?.trust_level ?? 1, 1), 6);
-  const amount = maxAmountForLevel(level);
+  const amount = offeredAmount(level, scoreProfil(profile));
   const duration = durationDaysForLevel(level) ?? 5;
   const interest = Math.round((amount * (LEVEL_RATES_PCT[level] ?? 12)) / 100);
   const totalRepay = amount + interest;

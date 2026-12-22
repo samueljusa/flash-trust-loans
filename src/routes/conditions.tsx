@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, PageTitle } from "@/components/AppShell";
 import { useT } from "@/lib/i18n";
-import { LEVELS, computeLoan, usd, cdf } from "@/lib/loan";
+import { computeLoan, usd, cdf, offeredAmount, scoreProfil } from "@/lib/loan";
+import { useAuth } from "@/lib/auth";
 import { useSettings } from "@/lib/useSettings";
 import { seo } from "@/lib/seo";
 
@@ -14,7 +15,9 @@ export const Route = createFileRoute("/conditions")({
 function Conditions() {
   const t = useT();
   const s = useSettings();
-  const [amount, setAmount] = useState(50);
+  const { profile } = useAuth();
+  const offre = profile ? offeredAmount(profile.trust_level ?? 1, scoreProfil(profile)) : null;
+  const amount = offre ?? 0;
   const c = computeLoan(amount, s.interest_rate, s.fee_cdf);
   return (
     <AppShell>
@@ -22,17 +25,20 @@ function Conditions() {
         <PageTitle title={t("Conditions et calcul du prêt", "Mibeko mpe kotanga nyongo")} />
         <div className="rounded-3xl border bg-card p-6">
           <h2 className="font-semibold">{t("Calculateur", "Calculateur")}</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {LEVELS.map((a) => (
-              <button key={a} onClick={() => setAmount(a)} className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${a === amount ? "bg-primary text-primary-foreground" : ""}`}>{cdf(a)}</button>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            {usd(c.amount)} + {usd(c.interest)} ({s.interest_rate} %) = <b className="text-foreground">{usd(c.total)}</b> + {cdf(c.feeCdf)} {t("de frais", "ya frais")}
-          </p>
+          {offre ? (
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">{t("Montant qui vous est proposé", "Mbongo oyo esengami")}</p>
+              <span className="mt-2 inline-flex rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground">{cdf(offre)}</span>
+              <p className="mt-4 text-sm text-muted-foreground">
+                {usd(c.amount)} + {usd(c.interest)} ({s.interest_rate} %) = <b className="text-foreground">{usd(c.total)}</b> + {cdf(c.feeCdf)} {t("de frais", "ya frais")}
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">{t("Connectez-vous pour voir le montant qui vous est proposé.", "Kofungola mpo na komona mbongo oyo esengami.")}</p>
+          )}
         </div>
         <div className="mt-6 space-y-4 text-sm leading-relaxed">
-          <Item title={t("Intérêts", "Matomba")}>{t(`${s.interest_rate} % du capital emprunté, calculés une seule fois et affichés en dollars avant confirmation.`, `${s.interest_rate} % ya mbongo odefi, etangami mbala moko mpe emonisami liboso ya kondima.`)}</Item>
+          <Item title={t("Intérêts", "Matomba")}>{t(`${s.interest_rate} % du capital emprunté, calculés une seule fois et affichés en FC avant confirmation.`, `${s.interest_rate} % ya mbongo odefi, etangami mbala moko mpe emonisami liboso ya kondima.`)}</Item>
           <Item title={t("Frais de dossier", "Mbongo ya dossier")}>{t(`${cdf(s.fee_cdf)} par prêt.`, `${cdf(s.fee_cdf)} na nyongo moko.`)}</Item>
           <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours de base, plus 1 jour par niveau de confiance, à partir de la réception de l'argent.`, `Mikolo ${s.duration_days} ya base, + 1 na niveau, banda ozwi mbongo.`)}</Item>
           <Item title={t("Remboursement", "Kozongisa")}>{t("Par Mobile Money, en plusieurs fois ou en totalité, avant la date limite. Indiquez la référence de chaque paiement.", "Na Mobile Money, moke moke to mbala moko, liboso ya mokolo ya suka. Koma référence ya paiement moko na moko.")}</Item>
