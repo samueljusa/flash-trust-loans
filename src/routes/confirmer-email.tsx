@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/db";
 import { useAuth } from "@/lib/auth";
 
@@ -9,6 +9,12 @@ export const Route = createFileRoute("/confirmer-email")({
 
 // Saisie du code envoyé par e-mail. Après validation, l'utilisateur continue vers la vérification d'identité.
 function ConfirmerEmail() {
+  const envoye = useRef(false);
+  useEffect(() => {
+    if (envoye.current) return;
+    envoye.current = true;
+    appeler({ action: "envoyer" }).then((r) => setInfo(r.ok ? "Code envoyé par e-mail et par notification." : "Envoi impossible, appuyez sur « Renvoyer le code »."));
+  }, []);
   const { user, profile, refresh } = useAuth();
   const navigate = useNavigate();
   const [code, setCode] = useState("");

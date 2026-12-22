@@ -60,7 +60,7 @@ function Admin() {
       const [p, l, r, e] = await Promise.all([
         db.from("profiles").select("*").order("created_at", { ascending: false }),
         db.from("loans").select("*").order("requested_at", { ascending: false }),
-        db.from("repayments").select("*").order("created_at", { ascending: false }),
+        db.from("repayments").select("*"),
         db.from("security_events").select("*").order("created_at", { ascending: false }).limit(50),
       ]);
       const ps = (p.data as P[]) ?? [];

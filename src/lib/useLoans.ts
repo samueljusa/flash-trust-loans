@@ -26,7 +26,7 @@ export function useMyLoans(userId?: string) {
     const db = await getDb();
     const [l, r] = await Promise.all([
       db.from("loans").select("*").eq("user_id", userId).order("requested_at", { ascending: false }),
-      db.from("repayments").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      db.from("repayments").select("*").eq("user_id", userId),
     ]);
     setLoans((l.data as Loan[]) ?? []);
     setRepayments((r.data as Repayment[]) ?? []);
