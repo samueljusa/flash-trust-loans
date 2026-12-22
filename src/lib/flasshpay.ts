@@ -93,6 +93,9 @@ export async function createDirectCollection(input: DirectCollectionInput) {
       mobile: input.mobile,
       ...(input.description ? { description: input.description } : {}),
       ...(input.email ? { email: input.email } : {}),
+      // Frais Flash Pay et opérateur à la charge du marchand : le client paie exactement le montant demandé.
+      // (docs.flasshpay.my/integration/frais : pass_digital_charge=false déduit les frais du montant reçu.)
+      pass_digital_charge: false,
     }),
   });
   return (res["data"] ?? res) as {
