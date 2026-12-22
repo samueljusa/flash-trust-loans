@@ -98,7 +98,13 @@ function Admin() {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton}` },
           body: JSON.stringify({ fn, args }),
-        }).catch(() => {});
+        })
+          .then(async (r) => {
+            const d = await r.json().catch(() => null);
+            if (!r.ok) toast.warning(`E-mail non envoyé (serveur ${r.status}) : ${d?.error ?? "erreur"}`);
+            else if (d && d.envoye === false) toast.warning("E-mail non envoyé au client : adresse absente ou Brevo non configuré.");
+          })
+          .catch(() => toast.warning("E-mail non envoyé : serveur e-mail injoignable."));
       }
       toast.success(typeof data === "number" ? `${okMsg} (${data})` : okMsg);
       await load();
