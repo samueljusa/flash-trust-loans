@@ -88,16 +88,25 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
 
           // On lit toujours le code officiel depuis GET /api/v1/payment-methods?country_code=CD
           const methods = await listRdcPaymentMethods();
-          const matched = methods.find((m) => {
-            const hay = `${m.code ?? ""} ${m.name ?? ""} ${m.label ?? ""}`.toLowerCase();
+          // Recherche par nom (Airtel Congo / Airtel Money, Orange Money / Orange Congo...), puis code tolérant.
+          const lire = (m: Record<string, unknown>) => {
+            const cands = [m["code"], m["payment_method"], m["value"], m["id"], m["slug"]];
+            const v = cands.find((x) => typeof x === "string" && x.trim());
+            return typeof v === "string" ? v.trim() : null;
+          };
+          const correspondances = methods.filter((m) => {
+            const r = m as unknown as Record<string, unknown>;
+            const hay = `${r["code"] ?? ""} ${r["name"] ?? ""} ${r["label"] ?? ""}`.toLowerCase();
             return hay.includes(provider);
           });
-          if (!matched?.code) {
-            return Response.json(
-              { error: `Opérateur ${provider} indisponible actuellement sur flasshpay.` },
-              { status: 503 },
-            );
+          const code = correspondances.map((m) => lire(m as unknown as Record<string, unknown>)).find((c) => !!c) ?? null;
+          if (!code) {
+            const diag = correspondances.length
+              ? `Opérateur ${provider} trouvé mais sans code exploitable (champs : ${Object.keys(correspondances[0] as object).join(", ")}).`
+              : `Opérateur ${provider} indisponible actuellement sur flasshpay.`;
+            return Response.json({ error: diag }, { status: 503 });
           }
+          const matched = { code };
 
           // Référence unique par tentative (ne jamais réutiliser pour éviter 409)
           const txRef = `FP-REP-${loan.id.slice(0, 8)}-${Date.now()}`;
