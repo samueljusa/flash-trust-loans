@@ -14,6 +14,7 @@ import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfianceRouteImport } from './routes/confiance'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as ConfirmerEmailRouteImport } from './routes/confirmer-email'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as DemandeRouteImport } from './routes/demande'
 import { Route as FaqRouteImport } from './routes/faq'
@@ -28,6 +29,7 @@ import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as RecuIdRouteImport } from './routes/recu.$id'
 import { Route as ApiCronRappelsRouteImport } from './routes/api.cron.rappels'
+import { Route as ApiEmailCodeRouteImport } from './routes/api.email.code'
 import { Route as ApiEmailEvenementRouteImport } from './routes/api.email.evenement'
 import { Route as ApiFlasshpayPayerRouteImport } from './routes/api.flasshpay.payer'
 import { Route as ApiFlasshpayStatutRouteImport } from './routes/api.flasshpay.statut'
@@ -56,6 +58,11 @@ const ConfianceRoute = ConfianceRouteImport.update({
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmerEmailRoute = ConfirmerEmailRouteImport.update({
+  id: '/confirmer-email',
+  path: '/confirmer-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnexionRoute = ConnexionRouteImport.update({
@@ -128,6 +135,11 @@ const ApiCronRappelsRoute = ApiCronRappelsRouteImport.update({
   path: '/api/cron/rappels',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEmailCodeRoute = ApiEmailCodeRouteImport.update({
+  id: '/api/email/code',
+  path: '/api/email/code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEmailEvenementRoute = ApiEmailEvenementRouteImport.update({
   id: '/api/email/evenement',
   path: '/api/email/evenement',
@@ -155,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
   '/faq': typeof FaqRoute
@@ -169,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
@@ -180,6 +194,7 @@ export interface FileRoutesByTo {
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
   '/faq': typeof FaqRoute
@@ -194,6 +209,7 @@ export interface FileRoutesByTo {
   '/recu/$id': typeof RecuIdRoute
   '/admin': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
@@ -206,6 +222,7 @@ export interface FileRoutesById {
   '/conditions': typeof ConditionsRoute
   '/confiance': typeof ConfianceRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/confirmer-email': typeof ConfirmerEmailRoute
   '/connexion': typeof ConnexionRoute
   '/demande': typeof DemandeRoute
   '/faq': typeof FaqRoute
@@ -220,6 +237,7 @@ export interface FileRoutesById {
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
   '/api/cron/rappels': typeof ApiCronRappelsRoute
+  '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
@@ -233,6 +251,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confiance'
     | '/confidentialite'
+    | '/confirmer-email'
     | '/connexion'
     | '/demande'
     | '/faq'
@@ -247,6 +266,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin/'
     | '/api/cron/rappels'
+    | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
@@ -258,6 +278,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confiance'
     | '/confidentialite'
+    | '/confirmer-email'
     | '/connexion'
     | '/demande'
     | '/faq'
@@ -272,6 +293,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin'
     | '/api/cron/rappels'
+    | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
@@ -283,6 +305,7 @@ export interface FileRouteTypes {
     | '/conditions'
     | '/confiance'
     | '/confidentialite'
+    | '/confirmer-email'
     | '/connexion'
     | '/demande'
     | '/faq'
@@ -297,6 +320,7 @@ export interface FileRouteTypes {
     | '/recu/$id'
     | '/admin/'
     | '/api/cron/rappels'
+    | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
@@ -309,6 +333,7 @@ export interface RootRouteChildren {
   ConditionsRoute: typeof ConditionsRoute
   ConfianceRoute: typeof ConfianceRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  ConfirmerEmailRoute: typeof ConfirmerEmailRoute
   ConnexionRoute: typeof ConnexionRoute
   DemandeRoute: typeof DemandeRoute
   FaqRoute: typeof FaqRoute
@@ -323,6 +348,7 @@ export interface RootRouteChildren {
   RecuIdRoute: typeof RecuIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCronRappelsRoute: typeof ApiCronRappelsRoute
+  ApiEmailCodeRoute: typeof ApiEmailCodeRoute
   ApiEmailEvenementRoute: typeof ApiEmailEvenementRoute
   ApiFlasshpayPayerRoute: typeof ApiFlasshpayPayerRoute
   ApiFlasshpayStatutRoute: typeof ApiFlasshpayStatutRoute
@@ -364,6 +390,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialite'
       fullPath: '/confidentialite'
       preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirmer-email': {
+      id: '/confirmer-email'
+      path: '/confirmer-email'
+      fullPath: '/confirmer-email'
+      preLoaderRoute: typeof ConfirmerEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connexion': {
@@ -464,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronRappelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/email/code': {
+      id: '/api/email/code'
+      path: '/api/email/code'
+      fullPath: '/api/email/code'
+      preLoaderRoute: typeof ApiEmailCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/email/evenement': {
       id: '/api/email/evenement'
       path: '/api/email/evenement'
@@ -501,6 +541,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConditionsRoute: ConditionsRoute,
   ConfianceRoute: ConfianceRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  ConfirmerEmailRoute: ConfirmerEmailRoute,
   ConnexionRoute: ConnexionRoute,
   DemandeRoute: DemandeRoute,
   FaqRoute: FaqRoute,
@@ -515,6 +556,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecuIdRoute: RecuIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiCronRappelsRoute: ApiCronRappelsRoute,
+  ApiEmailCodeRoute: ApiEmailCodeRoute,
   ApiEmailEvenementRoute: ApiEmailEvenementRoute,
   ApiFlasshpayPayerRoute: ApiFlasshpayPayerRoute,
   ApiFlasshpayStatutRoute: ApiFlasshpayStatutRoute,
