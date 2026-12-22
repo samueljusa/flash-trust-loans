@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { createHash, randomInt } from "crypto";
 import { envoyerEmail } from "@/lib/brevo";
+import { pousserNotification } from "@/lib/push-server";
 
 // Code à 6 chiffres pour confirmer l'adresse e-mail. Valable 10 minutes, 5 essais.
 const empreinte = (code: string, userId: string) => createHash("sha256").update(`${userId}:${code}`).digest("hex");
@@ -27,12 +28,18 @@ export const Route = createFileRoute("/api/email/code")({
               user_id: userId, code_hash: empreinte(code, userId),
               expire_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), essais: 0,
             });
+            // Même code par push (si l'e-mail n'arrive pas, le push sert de secours).
+            const pushOk = await pousserNotification(
+              db, userId, "Code de confirmation Flash Pret",
+              `Votre code est ${code} (valable 10 minutes).`, "/profil",
+            ).then(() => true).catch(() => false);
             const adresse = u.user.email;
+            let emailOk = false;
             if (adresse) {
-              await envoyerEmail(adresse, "Flash Pret : votre code de confirmation",
+              emailOk = await envoyerEmail(adresse, "Flash Pret : votre code de confirmation",
                 `<p>Bonjour,</p><p>Votre code de confirmation est : <strong style="font-size:20px;letter-spacing:3px">${code}</strong></p><p>Il expire dans 10 minutes.</p><p>— Flash Pret</p>`);
             }
-            return Response.json({ ok: true });
+            return Response.json({ ok: true, email: emailOk, push: pushOk });
           }
 
           if (corps.action === "verifier") {
