@@ -1,10 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import { pousserNotification } from "@/lib/push-server";
+import { envoyerSmsUnique } from "@/lib/sms-envoi";
+import { etapeRappel, joursDeRetard, texteRappel } from "@/lib/sms-textes";
+import { numeroVersement } from "@/lib/numeros";
+import { remaining, type Loan } from "@/lib/useLoans";
 
-// Tâche planifiée (Vercel Cron) : envoie une notification push aux clients
-// dont l'échéance est dans 3 jours ou dépassée, avec un solde restant.
+// Tâche planifiée (Vercel Cron, une fois par jour) : prévient les clients dont l'échéance approche ou est dépassée.
+// Notification push chaque jour à partir de 3 jours avant ; SMS seulement aux étapes de ETAPES_RAPPEL, une fois chacune.
 // Protégée par CRON_SECRET : seul Vercel (ou vous, avec ce secret) peut la lancer.
+
+type Pret = Loan & { profiles: { first_name: string | null; phone: string | null; mobile_money_number: string | null; mm_numbers: string[] | null } | null };
+const PAGE = 1000;
 
 export const Route = createFileRoute("/api/cron/rappels")({
   server: {
@@ -17,65 +24,45 @@ export const Route = createFileRoute("/api/cron/rappels")({
 
         const url = process.env['SUPABASE_URL'] ?? process.env['FLASHPRET_DB_URL'] ?? "";
         const serviceKey = process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? "";
-        const pub = (process.env['VAPID_PUBLIC_KEY'] ?? process.env['VITE_PUBLIC_VAPID_PUBLIC_KEY'] ?? process.env['VITE_VAPID_PUBLIC_KEY'] ?? "").trim();
-        const priv = process.env['VAPID_PRIVATE_KEY'] ?? "";
-        const subject = process.env['VAPID_SUBJECT'] ?? "mailto:support@flashpret.cd";
-        if (!url || !serviceKey || !pub || !priv) {
-          return new Response("Configuration incomplète", { status: 500 });
-        }
-
+        if (!url || !serviceKey) return new Response("Configuration incomplète", { status: 500 });
         const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-        webpush.setVapidDetails(subject, pub, priv);
 
-        const { data: loans, error } = await db
-          .from("loans")
-          .select("user_id, total_due, amount_paid, due_date")
-          .eq("status", "decaisse");
-        if (error) return new Response(error.message, { status: 500 });
-
-        const now = Date.now();
-        const DAY = 86400000;
-        // Un message par client, même s'il a plusieurs prêts.
-        const toRemind = new Map<string, { late: boolean; remaining: number }>();
-        for (const l of loans ?? []) {
-          const remaining = Number(l.total_due) - Number(l.amount_paid);
-          if (remaining <= 0.001 || !l.due_date) continue;
-          const daysLeft = Math.ceil((new Date(l.due_date).getTime() - now) / DAY);
-          if (daysLeft <= 3) {
-            const prev = toRemind.get(l.user_id);
-            toRemind.set(l.user_id, {
-              late: daysLeft < 0 || !!prev?.late,
-              remaining: (prev?.remaining ?? 0) + remaining,
-            });
-          }
+        const prets: Pret[] = [];
+        for (let de = 0; ; de += PAGE) {
+          const { data, error } = await db.from("loans")
+            .select("*, profiles(first_name, phone, mobile_money_number, mm_numbers)")
+            .eq("status", "decaisse").not("due_date", "is", null).order("id").range(de, de + PAGE - 1);
+          if (error) return new Response(error.message, { status: 500 });
+          prets.push(...((data ?? []) as unknown as Pret[]));
+          if ((data ?? []).length < PAGE) break;
         }
-        if (toRemind.size === 0) return Response.json({ envoyes: 0 });
 
-        const { data: subs } = await db
-          .from("push_subscriptions")
-          .select("id, user_id, endpoint, p256dh, auth")
-          .in("user_id", [...toRemind.keys()]);
+        const maintenant = new Date();
+        const aPrevenir = prets
+          .map((l) => ({ l, reste: remaining(l), retard: joursDeRetard(l.due_date!, maintenant) }))
+          .filter((x) => x.reste > 1 && x.retard >= -3);
 
-        let envoyes = 0;
-        for (const sub of subs ?? []) {
-          const info = toRemind.get(sub.user_id);
-          if (!info) continue;
-          const body = info.late
-            ? `Votre prêt est en retard. Reste à payer : ${Math.round(info.remaining).toLocaleString("fr-FR")} FC. Ouvrez l'application pour rembourser.`
-            : `Rappel : votre échéance approche. Reste à payer : ${Math.round(info.remaining).toLocaleString("fr-FR")} FC.`;
-          try {
-            await webpush.sendNotification(
-              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-              JSON.stringify({ title: "Flash Pret", body, url: "/tableau-de-bord" }),
-            );
-            envoyes++;
-          } catch (err) {
-            // Abonnement expiré ou supprimé par le navigateur : on le retire.
-            const code = (err as { statusCode?: number }).statusCode;
-            if (code === 404 || code === 410) await db.from("push_subscriptions").delete().eq("id", sub.id);
-          }
-        }
-        return Response.json({ envoyes });
+        const bilan: Record<string, number> = {};
+        let push = 0;
+        const traiter = async ({ l, reste, retard }: (typeof aPrevenir)[number]) => {
+          const montant = `${Math.round(reste).toLocaleString("fr-FR")} FC`;
+          push += await pousserNotification(db, l.user_id, "Flash Pret", retard > 0
+            ? `Votre prêt est en retard. Reste à payer : ${montant}. Ouvrez l'application pour rembourser.`
+            : `Rappel : votre échéance approche. Reste à payer : ${montant}.`).catch(() => 0);
+
+          const etape = etapeRappel(retard);
+          if (etape === null) return;
+          const r = await envoyerSmsUnique(db, {
+            // L'échéance fait partie de la clé : si elle est repoussée, les rappels repartent sur la nouvelle date.
+            cle: `rappel:${l.id}:${l.due_date!.slice(0, 10)}:${etape}`,
+            userId: l.user_id, pretId: l.id, type: retard > 0 ? "retard" : "rappel", numero: numeroVersement(l, l.profiles),
+            texte: texteRappel({ prenom: l.profiles?.first_name ?? null, reste, echeance: l.due_date!, retard }),
+          });
+          bilan[r] = (bilan[r] ?? 0) + 1;
+        };
+        for (let i = 0; i < aPrevenir.length; i += 5) await Promise.all(aPrevenir.slice(i, i + 5).map(traiter));
+
+        return Response.json({ prets: aPrevenir.length, notifications: push, sms: bilan });
       },
     },
   },

@@ -7,20 +7,31 @@ export const Route = createFileRoute("/confirmer-email")({
   component: ConfirmerEmail,
 });
 
+type Reponse = { error?: string; email?: boolean; push?: boolean; deja_envoye?: boolean; deja_verifie?: boolean };
+const message = (r: Reponse) => (r.push ? "Code envoyé par notification sur votre téléphone." : "Code envoyé par e-mail. Regardez aussi dans les spams.");
+
 // Saisie du code envoyé par e-mail. Après validation, l'utilisateur continue vers la vérification d'identité.
 function ConfirmerEmail() {
   const envoye = useRef(false);
-  useEffect(() => {
-    if (envoye.current) return;
-    envoye.current = true;
-    appeler({ action: "envoyer" }).then((r) => setInfo(r.ok ? "Code envoyé par e-mail et par notification." : "Envoi impossible, appuyez sur « Renvoyer le code »."));
-  }, []);
-  const { user, profile, refresh } = useAuth();
+  const { user, profile, loading, refresh } = useAuth();
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const verifie = (profile as { email_verifie?: boolean } | null)?.email_verifie;
+
+  useEffect(() => {
+    if (loading || !user || !profile) return;
+    // Adresse déjà confirmée : aucun code à demander.
+    if (verifie !== false) { if (!envoye.current) navigate({ to: "/tableau-de-bord" }); return; }
+    if (envoye.current) return;
+    envoye.current = true;
+    appeler({ action: "envoyer" })
+      .then((r) => setInfo(!r.ok ? "Envoi impossible, appuyez sur « Renvoyer le code »." : r.json.deja_envoye ? "Un code vous a déjà été envoyé. Il est valable 10 minutes." : message(r.json)))
+      .catch(() => setInfo("Envoi impossible, appuyez sur « Renvoyer le code »."));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, user, profile, verifie]);
 
   const appeler = async (corps: Record<string, unknown>) => {
     const db = await getDb();
@@ -31,14 +42,12 @@ function ConfirmerEmail() {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${jeton ?? ""}` },
       body: JSON.stringify(corps),
     });
-    return { ok: r.ok, json: (await r.json()) as { error?: string } };
+    return { ok: r.ok, json: (await r.json()) as Reponse };
   };
 
+  if (loading) return <main className="p-6">Chargement…</main>;
   if (!user) return <main className="p-6">Connectez-vous pour continuer.</main>;
-  if ((profile as any)?.email_verifie === true) {
-    navigate({ to: "/verification" });
-    return null;
-  }
+  if (profile && verifie !== false) return null;
 
   return (
     <main className="mx-auto max-w-md space-y-6 p-6">
@@ -76,8 +85,8 @@ function ConfirmerEmail() {
         className="text-sm underline"
         onClick={async () => {
           setErreur(null);
-          const r = await appeler({ action: "envoyer" });
-          setInfo(r.ok ? "Un nouveau code a été envoyé." : "Envoi impossible, réessayez.");
+          const r = await appeler({ action: "envoyer", renvoyer: true });
+          setInfo(!r.ok ? "Envoi impossible, réessayez." : r.json.deja_envoye ? "Un code vient de partir. Attendez une minute avant d'en demander un autre." : message(r.json));
         }}
       >
         Renvoyer le code

@@ -3,6 +3,8 @@ import { MessageCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getDb, errMsg } from "@/lib/db";
 import { usd } from "@/lib/loan";
+import { remaining as resteDu, type Loan } from "@/lib/useLoans";
+import { numeroVersement } from "@/lib/numeros";
 import { SUPPORT_PHONE } from "@/lib/support";
 import { toast } from "sonner";
 
@@ -11,20 +13,15 @@ type Row = {
   amount_paid: number;
   total_due: number;
   due_date: string | null;
+  late_fee_amount: number;
+  fee_cdf: number;
+  fee_paid: boolean;
+  payout_number?: string | null;
   is_late: boolean;
-  profiles: { first_name: string; last_name: string; mobile_money_number: string | null } | null;
+  profiles: { first_name: string; last_name: string; mobile_money_number: string | null; phone: string | null } | null;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
-
-/** Chiffres WhatsApp uniquement, avec l'indicatif 243 (RDC). */
-function waNumber(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.startsWith("0")) d = "243" + d.slice(1);
-  return d.length >= 10 ? d : null;
-}
 
 function buildMessage(name: string, due: Date | null, remaining: number, late: boolean) {
   const dateTxt = due ? due.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "";
@@ -44,7 +41,7 @@ export function RappelsWhatsApp() {
       const db = await getDb();
       const { data, error } = await db
         .from("loans")
-        .select("id, amount_paid, total_due, due_date, is_late, profiles(first_name, last_name, mobile_money_number)")
+        .select("*, profiles(first_name, last_name, mobile_money_number, phone)")
         .eq("status", "decaisse");
       if (error) throw error;
       setRows((data ?? []) as unknown as Row[]);
@@ -60,7 +57,7 @@ export function RappelsWhatsApp() {
     .map((r) => {
       const due = r.due_date ? new Date(r.due_date) : null;
       const daysLeft = due ? Math.ceil((due.getTime() - now) / DAY) : null;
-      const remaining = Math.max(0, Number(r.total_due) - Number(r.amount_paid));
+      const remaining = resteDu(r as unknown as Loan);
       return { r, due, daysLeft, remaining };
     })
     .filter((x) => x.remaining > 0.001 && (x.r.is_late || (x.daysLeft !== null && x.daysLeft <= 3)))
@@ -77,7 +74,7 @@ export function RappelsWhatsApp() {
 
       {list.map(({ r, due, daysLeft, remaining }) => {
         const name = r.profiles ? `${r.profiles.first_name} ${r.profiles.last_name}`.trim() || "client" : "client";
-        const num = waNumber(r.profiles?.mobile_money_number);
+        const num = numeroVersement(r, r.profiles);
         const msg = buildMessage(name.split(" ")[0] || name, due, remaining, r.is_late || (daysLeft ?? 0) < 0);
         const late = r.is_late || (daysLeft ?? 0) < 0;
         return (

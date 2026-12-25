@@ -198,7 +198,7 @@ function Verification() {
               <FileField label={t("Photo de la pièce d'identité", "Foto ya document")} file={doc} onFile={(f) => acceptFile(f, setDoc)} />
               <FileField label={t("Selfie avec votre pièce", "Selfie elongi na document")} file={selfie} onFile={(f) => acceptFile(f, setSelfie)} />
               <div className="space-y-2">
-                <Label htmlFor="mm">{t("Numéros Mobile Money pour recevoir l'argent", "Banomba Mobile Money")}</Label>
+                <Label htmlFor="mm">{t("Numéro Mobile Money principal (pour recevoir l'argent)", "Numéro Mobile Money ya liboso")}</Label>
                 <Input id="mm" value={mm} onChange={(e) => setMm(e.target.value)} placeholder="+243 …" inputMode="tel" className="h-12 rounded-2xl border-white/80 bg-white/80 backdrop-blur-xl" />
                 {mmExtra.map((n, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -207,7 +207,7 @@ function Verification() {
                   </div>
                 ))}
                 {mmExtra.length < 2 && (
-                  <button type="button" onClick={() => setMmExtra([...mmExtra, ""])} className="text-sm font-semibold text-[#1f5eff]">+ {t("Ajouter un numéro (facultatif)", "Bakisa numéro (esengeli te)")}</button>
+                  <button type="button" onClick={() => setMmExtra([...mmExtra, ""])} className="text-sm font-semibold text-[#1f5eff]">+ {t("Ajouter un autre numéro Mobile Money (facultatif)", "Bakisa numéro (esengeli te)")}</button>
                 )}
               </div>
               <div className="space-y-1.5">

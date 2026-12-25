@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { RefreshCw, Search, Phone, Smartphone, CalendarClock, Clock, ArrowLeft } from "lucide-react";
+import { RefreshCw, Search, Copy, CalendarClock, Clock, ArrowLeft } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionDialog, type ActionRequest } from "@/components/admin/ActionDialog";
 import { RappelsWhatsApp } from "@/components/admin/RappelsWhatsApp";
+import { SmsEnvoyes } from "@/components/admin/SmsEnvoyes";
+import { afficherRdc, normaliserRdc, numerosDuClient, numeroVersement, operateurRdc } from "@/lib/numeros";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { usd, cdf } from "@/lib/loan";
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/admin/")({
   component: () => <AppShell admin><Admin /></AppShell>,
 });
 
-type P = Profile & { id_type: string | null; id_number: string | null; id_doc_path: string | null; selfie_path: string | null; created_at: string };
+type P = Profile & { id_type: string | null; id_number: string | null; id_doc_path: string | null; selfie_path: string | null; created_at: string; mm_numbers?: string[] | null };
 type Ev = { id: string; user_id: string | null; kind: string; detail: string | null; created_at: string };
 
 export const LOAN_STATUSES = [
@@ -35,6 +37,13 @@ export const LOAN_STATUSES = [
   ["rembourse", "Remboursé"],
   ["refuse", "Refusé"],
 ] as const;
+
+const SMS_RATE: Record<string, string> = {
+  non_configure: "le service SMS n'est pas encore configuré",
+  sans_numero: "aucun numéro valide pour ce client",
+  refuse: "refusé par le service SMS, voir l'onglet Support",
+  inconnu: "le service SMS n'a pas répondu, ne le renvoyez pas tout de suite",
+};
 
 function Admin() {
   const [profiles, setProfiles] = useState<P[]>([]);
@@ -91,6 +100,7 @@ function Admin() {
       if (error) throw error;
       // E-mail au client (KYC, approbation, argent envoyé) : envoyé par le serveur, sans bloquer l'action.
       const evenements = ["admin_review_identity", "admin_decide_loan", "admin_disburse"];
+      if (fn === "admin_set_loan_status" && args["p_status"] === "decaisse") evenements.push(fn);
       const { data: sess } = await db.auth.getSession();
       const jeton = sess.session?.access_token;
       if (jeton && evenements.includes(fn)) {
@@ -103,6 +113,10 @@ function Admin() {
             const d = await r.json().catch(() => null);
             if (!r.ok) toast.warning(`E-mail non envoyé (serveur ${r.status}) : ${d?.error ?? "erreur"}`);
             else if (d && d.envoye === false) toast.warning("E-mail non envoyé au client : adresse absente ou Brevo non configuré.");
+            if (r.ok && d?.sms) {
+              if (d.sms === "envoye") toast.success("SMS envoyé au client.");
+              else if (d.sms !== "deja") toast.warning(`SMS non confirmé : ${SMS_RATE[d.sms] ?? "erreur du service SMS, voir l'onglet Support"}.`);
+            }
           })
           .catch(() => toast.warning("E-mail non envoyé : serveur e-mail injoignable."));
       }
@@ -223,14 +237,15 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="support" className="mt-0 space-y-6"><SupportMessages /><RappelsWhatsApp /></TabsContent>
+        <TabsContent value="support" className="mt-0 space-y-6"><SupportMessages /><SmsEnvoyes noms={people} /><RappelsWhatsApp /></TabsContent>
 
         <TabsContent value="kyc" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
             {pendingIds.map((p) => (
               <Card key={p.id}>
                 <p className="font-semibold">{p.first_name} {p.last_name} <span className="ml-1 rounded-full bg-secondary px-2 py-0.5 text-xs">Risque {scoreRisque(p, events)}/100</span> {p.flagged && <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Alerte</span>}</p>
-                <p className="text-xs text-muted-foreground">{p.email} · {p.phone} · MM {p.mobile_money_number}</p>
+                <p className="text-xs text-muted-foreground">{p.email}</p>
+                <Numeros p={p} />
                 <p className="mt-1 text-xs">{p.id_type === "passeport" ? "Passeport" : "Carte d'identité"} n° {p.id_number}</p>
                 <div className="mt-3 rounded-xl bg-secondary/60 p-3">
                   <p className="mb-2 text-xs font-semibold">Contacts de référence ({(contacts[p.id] ?? []).length}/3)</p>
@@ -328,7 +343,8 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanProps) {
   const p = people[l.user_id];
   const name = p ? `${p.first_name} ${p.last_name}` : "—";
-  const mm = p?.mobile_money_number ?? p?.phone ?? "—";
+  const versement = numeroVersement(l, p);
+  const mm = versement ? `${afficherRdc(versement)}${operateurRdc(versement) ? ` (${operateurRdc(versement)})` : ""}` : "numéro manquant";
   const [next, setNext] = useState<string>(l.status);
   useEffect(() => setNext(l.status), [l.status]);
 
@@ -339,7 +355,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
     run: (v) => rpc("admin_decide_loan", { p_loan: l.id, p_ok: false, p_note: v }, "Prêt refusé"),
   });
   const disburse = () => setReq({
-    title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Confirmer l'envoi (Argent envoyé)é",
+    title: "Confirmer l'envoi", description: `Envoyez ${usd(l.amount)} par Mobile Money au ${mm}, puis saisissez la référence de la transaction.`, confirm: "Confirmer l'envoi",
     field: { label: "Référence Mobile Money", placeholder: "Ex. : MP240611.1234.A12345", required: true, minLength: 3 },
     run: (v) => rpc("admin_disburse", { p_loan: l.id, p_reference: v.slice(0, 60) }, "Envoi enregistré"),
   });
@@ -366,8 +382,6 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
             {p?.flagged && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">Compte signalé</span>}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1"><Smartphone className="h-3 w-3" />MM {mm}</span>
-            {p?.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{p.phone}</span>}
             <span>Niveau {p?.trust_level ?? "—"}</span>
             <span className="flex items-center gap-1"><CalendarClock className="h-3 w-3" />Demandé le {fmtDate(l.requested_at)}</span>
           </p>
@@ -377,6 +391,8 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
           <p className="text-xs text-muted-foreground">Total {usd(l.total_due)} + {cdf(l.fee_cdf)}{l.fee_paid ? " ✓" : ""}</p>
         </div>
       </div>
+
+      <Versement loan={l} p={p} />
 
       {["decaisse", "rembourse"].includes(l.status) && (
         <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-secondary p-3 text-xs sm:grid-cols-4">
@@ -401,6 +417,55 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
   );
 }
 
+/** Le seul numéro sur lequel envoyer l'argent, bien séparé des autres numéros du client. */
+function Versement({ loan: l, p }: { loan: Loan; p: P | undefined }) {
+  const n = numeroVersement(l, p);
+  const autres = numerosDuClient(p).filter((x) => x !== n);
+  const nouveau = !!l.payout_number && !!n && !numerosDuClient(p).includes(n);
+  const aEnvoyer = ["en_attente", "approuve"].includes(l.status);
+  const copier = async () => {
+    if (!n) return;
+    try { await navigator.clipboard.writeText("0" + n.slice(3)); toast.success("Numéro copié."); } catch { toast.error("Copie impossible sur cet appareil."); }
+  };
+  return (
+    <div className={`mt-4 rounded-2xl border p-4 ${aEnvoyer ? "border-emerald-500/30 bg-emerald-500/10" : "bg-secondary/60"}`}>
+      <p className="text-xs font-bold text-emerald-800">{aEnvoyer ? "Versement : envoyer l'argent sur ce numéro" : l.status === "refuse" ? "Numéro indiqué pour le versement" : "Argent envoyé sur ce numéro"}</p>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="tabular text-xl font-bold">{n ? afficherRdc(n) : "Aucun numéro valide"}</p>
+        {n && <span className="rounded-full bg-card px-2.5 py-1 text-xs font-semibold">{operateurRdc(n) ?? "Opérateur inconnu"}</span>}
+        {n && <Button size="sm" variant="outline" onClick={copier}><Copy />Copier</Button>}
+      </div>
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        {l.payout_number ? "Choisi par le client dans cette demande." : "Ancienne demande : numéro Mobile Money principal du dossier."}
+        {nouveau && <b className="text-destructive"> Ce numéro n'était pas dans son dossier : appelez le client avant d'envoyer.</b>}
+      </p>
+      {autres.length > 0 && (
+        <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
+          Autres numéros du client, pas pour ce versement : {autres.map((x) => `${afficherRdc(x)} (${roleNumero(x, p)})`).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function roleNumero(n: string, p: P | undefined): string {
+  if (n === normaliserRdc(p?.mobile_money_number)) return "Mobile Money principal";
+  if (n === normaliserRdc(p?.phone)) return "téléphone du compte";
+  return "autre Mobile Money";
+}
+
+function Numeros({ p }: { p: P }) {
+  const liste = numerosDuClient(p);
+  if (liste.length === 0) return <p className="mt-1 text-xs text-destructive">Aucun numéro valide : {p.mobile_money_number ?? p.phone ?? "vide"}</p>;
+  return (
+    <ul className="mt-2 space-y-1 text-xs">
+      {liste.map((n) => (
+        <li key={n} className="flex flex-wrap gap-x-2"><span className="tabular font-semibold">{afficherRdc(n)}</span><span className="text-muted-foreground">{operateurRdc(n) ?? "Opérateur inconnu"} · {roleNumero(n, p)}</span></li>
+      ))}
+    </ul>
+  );
+}
+
 function Info({ k, v }: { k: string; v: string }) {
   return <div><p className="text-muted-foreground">{k}</p><p className="tabular font-semibold">{v}</p></div>;
 }
@@ -412,7 +477,7 @@ function AllLoans({ loans, ...props }: { loans: Loan[] } & LoanProps) {
     if (filter === "retard" ? !(l.status === "decaisse" && l.is_late) : filter !== "tous" && l.status !== filter) return false;
     if (!q.trim()) return true;
     const p = props.people[l.user_id];
-    return `${p?.first_name} ${p?.last_name} ${p?.phone} ${p?.mobile_money_number}`.toLowerCase().includes(q.toLowerCase());
+    return `${p?.first_name} ${p?.last_name} ${p?.phone} ${p?.mobile_money_number} ${l.payout_number ?? ""}`.toLowerCase().includes(q.toLowerCase());
   });
   const filters: [string, string][] = [["tous", "Tous"], ...LOAN_STATUSES.map(([v, k]) => [v, k] as [string, string]), ["retard", "En retard"]];
   return (
@@ -450,11 +515,11 @@ function Clients({ profiles, loans, rpc, safe, events }: { profiles: P[]; loans:
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" className="rounded-full pl-9" />
       </div>
-      <Table head={["Client", "Téléphone", "Niveau", "Identité", "Risque", "Prêts", "Inscrit", ""]}>
+      <Table head={["Client", "Numéros", "Niveau", "Identité", "Risque", "Prêts", "Inscrit", ""]}>
         {shown.map((p) => (
           <tr key={p.id} className="border-t">
             <td className="p-3"><p className="font-semibold">{p.first_name} {p.last_name}</p><p className="text-xs text-muted-foreground">{p.email}</p></td>
-            <td className="p-3">{p.phone ?? "—"}</td><td className="p-3">{p.trust_level} / 6</td><td className="p-3 font-semibold">{scoreRisque(p, events)} / 100</td>
+            <td className="min-w-56 p-3"><Numeros p={p} /></td><td className="p-3">{p.trust_level} / 6</td><td className="p-3 font-semibold">{scoreRisque(p, events)} / 100</td>
             <td className="p-3"><StatusBadge status={p.verification_status} /></td>
             <td className="p-3">{loans.filter((l) => l.user_id === p.id).length}</td>
             <td className="p-3">{fmtDate(p.created_at)}</td>

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { cdf } from "@/lib/loan";
 import { fmtDate, useMyLoans, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
+import { afficherRdc } from "@/lib/numeros";
 
 export const Route = createFileRoute("/historique")({
   head: () => seo("Historique & Reçus — Flash Pret", "Consultez toutes vos demandes et reçus en FC."),
@@ -77,7 +78,7 @@ function HistoryPage() {
               <div className="flex justify-between"><span className="text-slate-500">Libellé</span><b className="text-slate-900">{meta(selected.status).title}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Date</span><b className="text-slate-900">{fmtDate(selected.requested_at)}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Client</span><b className="text-slate-900">{profile?.first_name || "Client"}</b></div>
-              <div className="flex justify-between"><span className="text-slate-500">Numéro RDC</span><b className="text-slate-900">{profile?.mobile_money_number || profile?.phone || "Non renseigné"}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Numéro de versement</span><b className="text-slate-900">{afficherRdc(selected.payout_number || profile?.mobile_money_number || profile?.phone)}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Frais client</span><b className="text-emerald-600">0 FC</b></div>
               <div className="flex justify-between text-sm"><span className="font-bold text-slate-900">Montant</span><b className="font-extrabold text-slate-900">{cdf(selected.amount)}</b></div>
             </div>

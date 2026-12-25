@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { errMsg, getDb } from "@/lib/db";
 import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, offeredAmount, scoreProfil } from "@/lib/loan";
 import { useMyLoans } from "@/lib/useLoans";
+import { afficherRdc, normaliserRdc, numerosDuClient, operateurRdc } from "@/lib/numeros";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/demande")({
@@ -29,6 +30,9 @@ function LoanRequest() {
   const [signed, setSigned] = useState<Blob | null>(null);
   const [okText, setOkText] = useState("");
   const [busy, setBusy] = useState(false);
+  // Numéro qui recevra l'argent : « autre » ouvre la saisie d'un numéro différent.
+  const [choix, setChoix] = useState<string | null>(null);
+  const [autre, setAutre] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   if (authLoading || !profile) {
@@ -38,6 +42,10 @@ function LoanRequest() {
       </AppShell>
     );
   }
+
+  const mesNumeros = numerosDuClient(profile);
+  const choisi = choix ?? mesNumeros[0] ?? "autre";
+  const numero = choisi === "autre" ? normaliserRdc(autre) : choisi;
 
   // Blocage strict tant que le KYC n'est pas validé
   if (profile.verification_status !== "verifie") {
@@ -79,6 +87,7 @@ function LoanRequest() {
             <div className="flex justify-between"><span className="text-slate-500">Capital demandé</span><b className="text-slate-900">{cdf(active?.amount ?? amount)}</b></div>
             <div className="flex justify-between"><span className="text-slate-500">Total à rembourser</span><b className="text-slate-900">{cdf(active?.total_due ?? totalRepay)}</b></div>
             <div className="flex justify-between"><span className="text-slate-500">Durée</span><b className="text-slate-900">{active?.duration_days ?? duration} jours</b></div>
+            {(active?.payout_number || numero) && <div className="flex justify-between"><span className="text-slate-500">Argent envoyé sur</span><b className="text-slate-900">{afficherRdc(active?.payout_number ?? numero)}</b></div>}
           </div>
 
           <div className="mt-5 space-y-3 text-left text-xs">
@@ -124,13 +133,14 @@ function LoanRequest() {
   }
 
   const submit = async () => {
+    if (!numero) { toast.error("Indiquez un numéro Mobile Money valide pour recevoir l'argent."); return; }
     if (!accepted) { toast.error("Acceptez le contrat de prêt."); return; }
     if (!signed) { toast.error("Signez dans la case prévue."); return; }
     if (okText.trim().toUpperCase() !== "OK") { toast.error("Tapez OK pour confirmer."); return; }
     setBusy(true);
     try {
       const db = await getDb();
-      const { error } = await db.rpc("request_loan", { p_amount: amount });
+      const { error } = await db.rpc("demander_pret", { p_amount: amount, p_numero: numero });
       if (error) throw error;
       await reload();
       setSubmitted(true);
@@ -181,6 +191,27 @@ function LoanRequest() {
             <div className="flex justify-between"><span>Pénalité de retard</span><b className="text-red-600">{LATE_FEE_DAILY_PCT},00 % par jour</b></div>
           </div>
         </div>
+
+        <fieldset className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <legend className="sr-only">Numéro qui recevra l&apos;argent</legend>
+          <p className="text-sm font-extrabold text-slate-900">Sur quel numéro envoyer l&apos;argent ?</p>
+          <p className="mt-0.5 text-xs text-slate-500">Choisissez un compte Mobile Money à votre nom. Vos SMS arriveront aussi sur ce numéro.</p>
+          <div className="mt-3 space-y-2">
+            {[...mesNumeros, "autre"].map((n) => (
+              <label key={n} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2 text-sm transition ${choisi === n ? "border-[#1f5eff] bg-blue-50/40" : "border-slate-100"}`}>
+                <input type="radio" name="numero-versement" checked={choisi === n} onChange={() => setChoix(n)} className="h-4 w-4 accent-[#1f5eff]" />
+                <span className="font-bold text-slate-900">{n === "autre" ? "Un autre numéro" : afficherRdc(n)}</span>
+                {n !== "autre" && operateurRdc(n) && <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">{operateurRdc(n)}</span>}
+              </label>
+            ))}
+          </div>
+          {choisi === "autre" && (
+            <div className="mt-2">
+              <input value={autre} onChange={(e) => setAutre(e.target.value)} placeholder="+243 84 000 0000" inputMode="tel" aria-label="Autre numéro Mobile Money" className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm font-bold outline-none focus:border-[#1f5eff]" />
+              {autre.trim() && <p className={`mt-1 text-xs ${numero ? "text-slate-500" : "text-red-600"}`}>{numero ? `${afficherRdc(numero)}${operateurRdc(numero) ? ` · ${operateurRdc(numero)}` : ""}` : "Numéro incomplet : 9 chiffres après +243."}</p>}
+            </div>
+          )}
+        </fieldset>
 
         <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4 accent-[#1f5eff]" />

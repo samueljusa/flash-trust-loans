@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { cdf, durationDaysForLevel, LEVEL_RATES_PCT, LEVELS } from "@/lib/loan";
 import { fmtDate, remaining, useMyLoans, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
+import { afficherRdc } from "@/lib/numeros";
 
 export const Route = createFileRoute("/tableau-de-bord")({
   head: () => seo("Espace client — Flash Pret", "Suivez vos plafonds, votre échéance et vos opérations en FC."),
@@ -218,7 +219,7 @@ function Dashboard() {
               <div className="flex justify-between"><span className="text-slate-500">Libellé</span><b className="text-slate-900">{loanBadge(selectedLoan.status).rowTitle}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Date</span><b className="text-slate-900">{fmtDate(selectedLoan.requested_at)}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Client</span><b className="text-slate-900">{firstName}</b></div>
-              <div className="flex justify-between"><span className="text-slate-500">Numéro RDC</span><b className="text-slate-900">{profile.mobile_money_number || profile.phone || "Non renseigné"}</b></div>
+              <div className="flex justify-between"><span className="text-slate-500">Numéro de versement</span><b className="text-slate-900">{afficherRdc(selectedLoan.payout_number || profile.mobile_money_number || profile.phone)}</b></div>
               <div className="flex justify-between"><span className="text-slate-500">Frais client</span><b className="text-emerald-600">0 FC</b></div>
               <div className="flex justify-between text-sm"><span className="font-bold text-slate-900">Montant</span><b className="font-extrabold text-slate-900">{cdf(selectedLoan.amount)}</b></div>
             </div>

@@ -21,6 +21,10 @@ Dans **Vercel → Settings → Environment Variables**, ajoute les clés listée
 - `APP_URL` (ton domaine Vercel en `https://...`)
 - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`
 - `CRON_SECRET`
+- `BREVO_API_KEY`, `EMAIL_FROM` (e-mails)
+- `SMS_API_URL`, `SMS_CLIENT_ID`, `SMS_API_KEY`, `SMS_SENDER` (SMS wsms.tech : versement, rappels, retards)
+
+Exécute aussi `database/migration_sms_et_numeros.sql` dans Supabase avant cette mise à jour.
 
 ## 4. Fichiers clés inclus
 - `src/lib/loan.ts` — Plafonds CDF (`14 000 FC → 1 000 000 FC`), Niveau 1 = **5 jours** (+6 000 FC → 20 000 FC total), pénalité **5 %/j**, reset Niv. 1 après **2 j**.

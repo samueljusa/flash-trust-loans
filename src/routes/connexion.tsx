@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, LogIn } from "lucide-react";
 import { getDb, errMsg } from "@/lib/db";
+import { useAuth } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/connexion")({
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/connexion")({
 
 function SignIn() {
   const navigate = useNavigate();
+  const { refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,10 +23,12 @@ function SignIn() {
     setBusy(true);
     try {
       const db = await getDb();
-      const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+      const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw error;
-      // La page confirmer-email renvoie vers le tableau de bord si l'e-mail est déjà vérifié.
-      navigate({ to: "/confirmer-email" });
+      // Le code n'est demandé qu'aux comptes dont l'e-mail n'a jamais été confirmé.
+      const { data: p } = await db.from("profiles").select("email_verifie").eq("id", data.user.id).maybeSingle();
+      await refresh();
+      navigate({ to: p?.email_verifie === false ? "/confirmer-email" : "/tableau-de-bord" });
     } catch (err) {
       toast.error(errMsg(err));
     } finally {
