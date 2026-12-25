@@ -6,8 +6,9 @@ import { AppShell } from "@/components/AppShell";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useAuth } from "@/lib/auth";
 import { errMsg, getDb } from "@/lib/db";
-import { cdf, durationDaysForLevel, LATE_FEE_DAILY_PCT, LEVEL_RATES_PCT, offeredAmount, scoreProfil } from "@/lib/loan";
-import { useMyLoans } from "@/lib/useLoans";
+import { cdf, offeredAmount, scoreProfil } from "@/lib/loan";
+import { remaining, useMyLoans } from "@/lib/useLoans";
+import { useReglesPret } from "@/lib/useSettings";
 import { afficherRdc, normaliserRdc, numerosDuClient, operateurRdc } from "@/lib/numeros";
 import { seo } from "@/lib/seo";
 
@@ -22,9 +23,13 @@ function LoanRequest() {
 
   const level = Math.min(Math.max(profile?.trust_level ?? 1, 1), 6);
   const amount = offeredAmount(level, scoreProfil(profile));
-  const duration = durationDaysForLevel(level) ?? 5;
-  const interest = Math.round((amount * (LEVEL_RATES_PCT[level] ?? 12)) / 100);
-  const totalRepay = amount + interest;
+  // Mêmes chiffres que request_loan dans la base : le client voit exactement ce qu'il devra.
+  const regles = useReglesPret();
+  const duration = regles?.duration_days ?? 0;
+  const interest = (amount * (regles?.interest_rate ?? 0)) / 100;
+  const frais = regles?.fee_cdf ?? 0;
+  const totalRepay = amount + interest + frais;
+  const penaliteJour = (amount * (regles?.late_fee_rate ?? 0)) / 100;
 
   const [accepted, setAccepted] = useState(false);
   const [signed, setSigned] = useState<Blob | null>(null);
@@ -35,7 +40,7 @@ function LoanRequest() {
   const [autre, setAutre] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  if (authLoading || !profile) {
+  if (authLoading || !profile || regles === undefined) {
     return (
       <AppShell>
         <div className="rounded-3xl border border-white/85 bg-white/80 p-8 text-center text-sm text-slate-500">Chargement…</div>
@@ -85,7 +90,7 @@ function LoanRequest() {
 
           <div className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-xs">
             <div className="flex justify-between"><span className="text-slate-500">Capital demandé</span><b className="text-slate-900">{cdf(active?.amount ?? amount)}</b></div>
-            <div className="flex justify-between"><span className="text-slate-500">Total à rembourser</span><b className="text-slate-900">{cdf(active?.total_due ?? totalRepay)}</b></div>
+            <div className="flex justify-between"><span className="text-slate-500">Total à rembourser</span><b className="text-slate-900">{cdf(active ? remaining(active) : totalRepay)}</b></div>
             <div className="flex justify-between"><span className="text-slate-500">Durée</span><b className="text-slate-900">{active?.duration_days ?? duration} jours</b></div>
             {(active?.payout_number || numero) && <div className="flex justify-between"><span className="text-slate-500">Argent envoyé sur</span><b className="text-slate-900">{afficherRdc(active?.payout_number ?? numero)}</b></div>}
           </div>
@@ -132,6 +137,17 @@ function LoanRequest() {
     );
   }
 
+  if (!regles) {
+    return (
+      <AppShell>
+        <div className="rounded-3xl border border-white/85 bg-white/80 p-8 text-center text-sm text-slate-600">
+          Les conditions du prêt n&apos;ont pas pu être chargées.
+          <button type="button" onClick={() => window.location.reload()} className="mt-4 block w-full font-semibold text-[#1f5eff]">Réessayer</button>
+        </div>
+      </AppShell>
+    );
+  }
+
   const submit = async () => {
     if (!numero) { toast.error("Indiquez un numéro Mobile Money valide pour recevoir l'argent."); return; }
     if (!accepted) { toast.error("Acceptez le contrat de prêt."); return; }
@@ -170,13 +186,9 @@ function LoanRequest() {
         </div>
 
         <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-sm font-extrabold">
+          <div className="flex items-center justify-between text-sm font-extrabold">
             <span className="text-emerald-700">Montant à recevoir</span>
             <span className="text-emerald-700">{cdf(amount)}</span>
-          </div>
-          <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">
-            <div className="flex justify-between"><span>Montant du prêt</span><b className="text-slate-900">{cdf(amount)}</b></div>
-            <div className="flex justify-between"><span>Frais de document</span><b className="text-slate-900">{cdf(interest)}</b></div>
           </div>
         </div>
 
@@ -187,9 +199,14 @@ function LoanRequest() {
           </div>
           <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">
             <div className="flex justify-between"><span>Capital</span><b className="text-slate-900">{cdf(amount)}</b></div>
-            <div className="flex justify-between"><span>Intérêt / Frais de document</span><b className="text-slate-900">{cdf(interest)}</b></div>
-            <div className="flex justify-between"><span>Pénalité de retard</span><b className="text-red-600">{LATE_FEE_DAILY_PCT},00 % par jour</b></div>
+            <div className="flex justify-between"><span>Intérêts</span><b className="text-slate-900">{cdf(interest)}</b></div>
+            <div className="flex justify-between"><span>Frais de dossier</span><b className="text-slate-900">{cdf(frais)}</b></div>
           </div>
+          {penaliteJour > 0 && (
+            <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+              En cas de retard, <b className="text-red-600">{cdf(penaliteJour)} s&apos;ajoutent chaque jour</b> ({String(regles.late_fee_rate).replace(".", ",")} % du montant prêté).
+            </p>
+          )}
         </div>
 
         <fieldset className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">

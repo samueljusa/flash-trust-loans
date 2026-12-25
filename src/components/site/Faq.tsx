@@ -5,7 +5,7 @@ import type { Settings } from "@/lib/useSettings";
 
 export function useFaqItems(s: Settings) {
   const t = useT();
-  const ex = computeLoan(50, s.interest_rate, s.fee_cdf);
+  const ex = computeLoan(14_000, s.interest_rate, s.fee_cdf);
   return [
     [t("Qui peut emprunter chez Flash Pret ?", "Nani akoki kodefa na Flash Pret ?"),
      t("Toute personne majeure vivant en RDC, avec un numéro Mobile Money à son nom, une carte d'identité ou un passeport valide et un selfie récent.",
@@ -20,14 +20,14 @@ export function useFaqItems(s: Settings) {
      t("Une fois votre demande acceptée, l'argent est envoyé directement sur votre numéro Mobile Money. Vous recevez une notification dans votre espace.",
        "Soki losenga endimami, mbongo ekotindama na Mobile Money na yo. Okozwa sango na esika na yo.")],
     [t("Combien de temps ai-je pour rembourser ?", "Nazali na tango boni mpo na kozongisa ?"),
-     t(`${s.duration_days} jours de base, plus 1 jour par niveau, à partir de la réception de l'argent. Vous pouvez rembourser en une fois ou en plusieurs petits paiements.`,
+     t(`${s.duration_days} jours à partir de l'envoi de l'argent. Vous pouvez rembourser en une fois ou en plusieurs petits paiements.`,
        `Mikolo ${s.duration_days} banda ozwi mbongo. Okoki kozongisa mbala moko to moke moke.`)],
     [t("Comment rembourser ?", "Kozongisa ndenge nini ?"),
      t("Envoyez votre paiement par Mobile Money, puis indiquez son montant et sa référence dans la page « Rembourser ». Notre équipe le confirme dès réception.",
        "Tinda mbongo na Mobile Money, sima koma montant mpe référence na lokasa « Kozongisa ». Équipe na biso ekondima yango.")],
     [t("Que se passe-t-il si je rembourse en retard ?", "Soki nazongisi na retard ?"),
-     t("Votre niveau de confiance baisse d'un cran, ce qui réduit votre prochain plafond. Une pénalité peut s'appliquer selon les conditions en vigueur.",
-       "Niveau na yo ekokita moko. Pénalité ekoki kozala engebene mibeko.")],
+     t(`Votre niveau de confiance baisse, ce qui réduit votre prochain plafond.${s.late_fee_rate > 0 ? ` Une pénalité de ${s.late_fee_rate} % du montant emprunté s'ajoute aussi pour chaque jour de retard.` : ""}`,
+       `Niveau na yo ekokita.${s.late_fee_rate > 0 ? ` Pénalité ya ${s.late_fee_rate} % mokolo na mokolo.` : ""}`)],
     [t("Puis-je avoir plusieurs prêts en même temps ?", "Nakoki kozala na banyongo ebele ?"),
      t("Non. Un seul prêt à la fois, et un seul compte par personne, pour protéger tout le monde.", "Te. Nyongo moko na mbala moko, compte moko na moto.")],
     [t("Mes documents sont-ils protégés ?", "Mikanda na ngai ebatelami ?"),

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Lock, ShieldAlert, ShieldCheck, X, Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
-import { cdf, durationDaysForLevel, LEVEL_RATES_PCT, LEVELS } from "@/lib/loan";
+import { cdf } from "@/lib/loan";
 import { fmtDate, remaining, useMyLoans, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 import { afficherRdc } from "@/lib/numeros";
@@ -80,7 +80,7 @@ function Dashboard() {
   const pendingKyc = profile.verification_status === "en_attente";
   const rejectedKyc = profile.verification_status === "rejete";
   const firstName = profile.first_name || "Client";
-  const dueDisplay = active ? (active.status === "decaisse" ? remaining(active) : active.total_due) : 0;
+  const dueDisplay = active ? remaining(active) : 0;
 
   return (
     <AppShell>
@@ -191,7 +191,7 @@ function Dashboard() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-extrabold text-slate-900">{cdf(l.status === "decaisse" ? l.total_due : l.amount)}</p>
+                      <p className="text-sm font-extrabold text-slate-900">{cdf(l.status === "decaisse" ? remaining(l) : l.amount)}</p>
                       <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${b.cls}`}>
                         {b.title}
                       </span>

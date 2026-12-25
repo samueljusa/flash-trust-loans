@@ -13,7 +13,8 @@ function fetchSettings(): Promise<Settings | null> {
         interest_rate: Number(data.interest_rate), fee_cdf: Number(data.fee_cdf),
         duration_days: Number(data.duration_days), late_fee_rate: Number(data.late_fee_rate),
       } : null)
-      .catch(() => null);
+      .catch(() => null)
+      .then((v) => { if (!v) cache = null; return v; });
   }
   return cache;
 }
@@ -21,10 +22,15 @@ function fetchSettings(): Promise<Settings | null> {
 export function invalidateSettings() { cache = null; }
 
 export function useSettings() {
-  const [s, setS] = useState<Settings>(DEFAULT_SETTINGS);
+  return useReglesPret() ?? DEFAULT_SETTINGS;
+}
+
+/** Règles réelles de la base : undefined pendant le chargement, null si elles sont illisibles. À utiliser avant tout engagement du client. */
+export function useReglesPret(): Settings | null | undefined {
+  const [s, setS] = useState<Settings | null>();
   useEffect(() => {
     let alive = true;
-    fetchSettings().then((v) => { if (alive && v) setS(v); });
+    fetchSettings().then((v) => { if (alive) setS(v); });
     return () => { alive = false; };
   }, []);
   return s;

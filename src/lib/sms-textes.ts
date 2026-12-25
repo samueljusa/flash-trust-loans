@@ -16,7 +16,7 @@ export function joursDeRetard(echeance: string, maintenant = new Date()): number
   return jourKinshasa(maintenant) - jourKinshasa(new Date(echeance));
 }
 
-/** Étape en cours : la dernière atteinte. Si la tâche rate un jour, le SMS part le lendemain. */
+/** Étape en cours : la dernière atteinte. Si aucun passage n'a lieu un jour, le SMS part le lendemain. */
 export function etapeRappel(retard: number): number | null {
   if (retard > RETARD_MAX_JOURS) return null;
   return [...ETAPES_RAPPEL].reverse().find((e) => e <= retard) ?? null;

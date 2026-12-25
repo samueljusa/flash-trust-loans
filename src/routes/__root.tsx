@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "../lib/auth";
+import { lancerRappels } from "../lib/rappels";
 import "../lib/pwa-install";
 import { I18nProvider } from "../lib/i18n";
 import { Toaster } from "../components/ui/sonner";
@@ -121,6 +122,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    const id = setTimeout(lancerRappels, 2000);
+    return () => clearTimeout(id);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

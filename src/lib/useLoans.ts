@@ -24,6 +24,7 @@ export function useMyLoans(userId?: string) {
   const load = useCallback(async () => {
     if (!userId) return;
     const db = await getDb();
+    await db.rpc("mes_penalites"); // pénalités à jour avant d'afficher ce qui est dû (sans effet s'il n'y a pas de retard)
     const [l, r] = await Promise.all([
       db.from("loans").select("*").eq("user_id", userId).order("requested_at", { ascending: false }),
       db.from("repayments").select("*").eq("user_id", userId),

@@ -41,6 +41,7 @@ function Receipt() {
     (async () => {
       try {
         const db = await getDb();
+        await db.rpc("mes_penalites");
         const { data: l, error: e1 } = await db.from("loans").select("*").eq("id", id).maybeSingle();
         if (e1) throw e1;
         if (!l) { setError(t("Reçu introuvable.", "Recu ezali te.")); return; }
@@ -56,8 +57,9 @@ function Receipt() {
   if (!loan) return <div className="mx-auto max-w-2xl space-y-4"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-96 w-full rounded-3xl" /></div>;
 
   const num = `FP-${loan.id.slice(0, 8).toUpperCase()}`;
-  const paid = reps.reduce((sum, r) => sum + Number(r.amount), 0);
-  const remaining = Math.max(0, Number(loan.total_due) - paid);
+  const totalDu = Number(loan.total_due) + Number(loan.fee_cdf) + Number(loan.late_fee_amount);
+  // Frais encaissés à part par l'administrateur : ils ne font plus partie du reste à payer.
+  const remaining = Math.max(0, totalDu - (loan.fee_paid ? Number(loan.fee_cdf) : 0) - Number(loan.amount_paid));
   const settled = loan.status === "rembourse" || remaining <= 0.001;
 
   return (
@@ -101,7 +103,7 @@ function Receipt() {
             </ul>
           )}
           <div className="mt-4 grid grid-cols-2 gap-4 border-t pt-4 text-sm">
-            <div><p className="text-muted-foreground">{t("Total dû", "Nyonso ya kofuta")}</p><p className="tabular font-semibold">{usd(loan.total_due)}</p></div>
+            <div><p className="text-muted-foreground">{t("Total dû, frais compris", "Nyonso ya kofuta")}</p><p className="tabular font-semibold">{usd(totalDu)}</p></div>
             <div><p className="text-muted-foreground">{t("Reste à payer", "Eloko ekoya")}</p><p className="tabular font-semibold">{settled ? t("Soldé", "Esilí") : usd(remaining)}</p></div>
           </div>
           {loan.is_late && Number(loan.late_fee_amount) > 0 && (

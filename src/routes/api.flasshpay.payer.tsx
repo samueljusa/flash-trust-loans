@@ -59,6 +59,7 @@ export const Route = createFileRoute("/api/flasshpay/payer")({
           }
           const user = userRes.user;
 
+          await db.rpc("maj_penalites", { p_user: user.id });
           const { data: loan, error: loanErr } = await db
             .from("loans")
             .select("*")

@@ -40,10 +40,10 @@ function Conditions() {
         <div className="mt-6 space-y-4 text-sm leading-relaxed">
           <Item title={t("Intérêts", "Matomba")}>{t(`${s.interest_rate} % du capital emprunté, calculés une seule fois et affichés en FC avant confirmation.`, `${s.interest_rate} % ya mbongo odefi, etangami mbala moko mpe emonisami liboso ya kondima.`)}</Item>
           <Item title={t("Frais de dossier", "Mbongo ya dossier")}>{t(`${cdf(s.fee_cdf)} par prêt.`, `${cdf(s.fee_cdf)} na nyongo moko.`)}</Item>
-          <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours de base, plus 1 jour par niveau de confiance, à partir de la réception de l'argent.`, `Mikolo ${s.duration_days} ya base, + 1 na niveau, banda ozwi mbongo.`)}</Item>
+          <Item title={t("Durée", "Tango")}>{t(`${s.duration_days} jours à partir de l'envoi de l'argent.`, `Mikolo ${s.duration_days} banda ozwi mbongo.`)}</Item>
           <Item title={t("Remboursement", "Kozongisa")}>{t("Par Mobile Money, en plusieurs fois ou en totalité, avant la date limite. Indiquez la référence de chaque paiement.", "Na Mobile Money, moke moke to mbala moko, liboso ya mokolo ya suka. Koma référence ya paiement moko na moko.")}</Item>
           <Item title={t("Retards", "Retard")}>{s.late_fee_rate > 0
-            ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'applique en cas de retard.`, `Pénalité ya ${s.late_fee_rate} % soki retard.`)
+            ? t(`Une pénalité de ${s.late_fee_rate} % du capital s'ajoute pour chaque jour de retard, à partir du lendemain de l'échéance.`, `Pénalité ya ${s.late_fee_rate} % mokolo na mokolo soki retard.`)
             : t("Un retard fait baisser votre niveau de confiance.", "Retard ekokitisa niveau na yo ya elikya.")}</Item>
           <Item title={t("Niveaux", "Ba niveaux")}>{t("Niveau 1 : 14 000 FC · 2 : 35 000 FC · 3 : 75 000 FC · 4 : 150 000 FC · 5 : 400 000 FC · 6 : 1 000 000 FC. Un remboursement à temps fait monter d'un niveau.", "Niveau 1 : 14 000 FC · 2 : 35 000 FC · 3 : 75 000 FC · 4 : 150 000 FC · 5 : 400 000 FC · 6 : 1 000 000 FC. Kozongisa na tango ekomatisa yo.")}</Item>
           <Item title={t("Éligibilité", "Kondimama")}>{t("Identité vérifiée obligatoire, un seul prêt à la fois, un seul compte par personne.", "Bomoto etalelami, nyongo moko na mbala moko, compte moko na moto.")}</Item>

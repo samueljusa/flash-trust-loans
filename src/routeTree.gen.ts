@@ -27,8 +27,8 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
 import { Route as VerificationRouteImport } from './routes/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ApiRappelsRouteImport } from './routes/api.rappels'
 import { Route as RecuIdRouteImport } from './routes/recu.$id'
-import { Route as ApiCronRappelsRouteImport } from './routes/api.cron.rappels'
 import { Route as ApiEmailCodeRouteImport } from './routes/api.email.code'
 import { Route as ApiEmailEvenementRouteImport } from './routes/api.email.evenement'
 import { Route as ApiFlasshpayPayerRouteImport } from './routes/api.flasshpay.payer'
@@ -125,14 +125,14 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRappelsRoute = ApiRappelsRouteImport.update({
+  id: '/api/rappels',
+  path: '/api/rappels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecuIdRoute = RecuIdRouteImport.update({
   id: '/recu/$id',
   path: '/recu/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiCronRappelsRoute = ApiCronRappelsRouteImport.update({
-  id: '/api/cron/rappels',
-  path: '/api/cron/rappels',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEmailCodeRoute = ApiEmailCodeRouteImport.update({
@@ -179,9 +179,9 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/api/rappels': typeof ApiRappelsRoute
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
-  '/api/cron/rappels': typeof ApiCronRappelsRoute
   '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
@@ -206,9 +206,9 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/api/rappels': typeof ApiRappelsRoute
   '/recu/$id': typeof RecuIdRoute
   '/admin': typeof AdminIndexRoute
-  '/api/cron/rappels': typeof ApiCronRappelsRoute
   '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
@@ -234,9 +234,9 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
   '/verification': typeof VerificationRoute
+  '/api/rappels': typeof ApiRappelsRoute
   '/recu/$id': typeof RecuIdRoute
   '/admin/': typeof AdminIndexRoute
-  '/api/cron/rappels': typeof ApiCronRappelsRoute
   '/api/email/code': typeof ApiEmailCodeRoute
   '/api/email/evenement': typeof ApiEmailEvenementRoute
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
@@ -263,9 +263,9 @@ export interface FileRouteTypes {
     | '/support'
     | '/tableau-de-bord'
     | '/verification'
+    | '/api/rappels'
     | '/recu/$id'
     | '/admin/'
-    | '/api/cron/rappels'
     | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
@@ -290,9 +290,9 @@ export interface FileRouteTypes {
     | '/support'
     | '/tableau-de-bord'
     | '/verification'
+    | '/api/rappels'
     | '/recu/$id'
     | '/admin'
-    | '/api/cron/rappels'
     | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
@@ -317,9 +317,9 @@ export interface FileRouteTypes {
     | '/support'
     | '/tableau-de-bord'
     | '/verification'
+    | '/api/rappels'
     | '/recu/$id'
     | '/admin/'
-    | '/api/cron/rappels'
     | '/api/email/code'
     | '/api/email/evenement'
     | '/api/flasshpay/payer'
@@ -345,9 +345,9 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TableauDeBordRoute: typeof TableauDeBordRoute
   VerificationRoute: typeof VerificationRoute
+  ApiRappelsRoute: typeof ApiRappelsRoute
   RecuIdRoute: typeof RecuIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
-  ApiCronRappelsRoute: typeof ApiCronRappelsRoute
   ApiEmailCodeRoute: typeof ApiEmailCodeRoute
   ApiEmailEvenementRoute: typeof ApiEmailEvenementRoute
   ApiFlasshpayPayerRoute: typeof ApiFlasshpayPayerRoute
@@ -483,18 +483,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/rappels': {
+      id: '/api/rappels'
+      path: '/api/rappels'
+      fullPath: '/api/rappels'
+      preLoaderRoute: typeof ApiRappelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recu/$id': {
       id: '/recu/$id'
       path: '/recu/$id'
       fullPath: '/recu/$id'
       preLoaderRoute: typeof RecuIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/cron/rappels': {
-      id: '/api/cron/rappels'
-      path: '/api/cron/rappels'
-      fullPath: '/api/cron/rappels'
-      preLoaderRoute: typeof ApiCronRappelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/email/code': {
@@ -553,9 +553,9 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TableauDeBordRoute: TableauDeBordRoute,
   VerificationRoute: VerificationRoute,
+  ApiRappelsRoute: ApiRappelsRoute,
   RecuIdRoute: RecuIdRoute,
   AdminIndexRoute: AdminIndexRoute,
-  ApiCronRappelsRoute: ApiCronRappelsRoute,
   ApiEmailCodeRoute: ApiEmailCodeRoute,
   ApiEmailEvenementRoute: ApiEmailEvenementRoute,
   ApiFlasshpayPayerRoute: ApiFlasshpayPayerRoute,

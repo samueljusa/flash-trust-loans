@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { RefreshCw, Search, Copy, CalendarClock, Clock, ArrowLeft } from "lucide-react";
+import { RefreshCw, Search, Copy, CalendarClock, ArrowLeft } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +66,7 @@ function Admin() {
     setRefreshing(true);
     try {
       const db = await getDb();
+      await db.rpc("admin_apply_late_fees"); // retards et pénalités à jour, sans rien cliquer
       const [p, l, r, e] = await Promise.all([
         db.from("profiles").select("*").order("created_at", { ascending: false }),
         db.from("loans").select("*").order("requested_at", { ascending: false }),
@@ -396,7 +397,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
 
       {["decaisse", "rembourse"].includes(l.status) && (
         <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-secondary p-3 text-xs sm:grid-cols-4">
-          <Info k="Payé" v={usd(l.amount_paid)} /><Info k="Reste" v={usd(remaining(l))} />
+          <Info k="Payé" v={usd(l.amount_paid)} />{Number(l.late_fee_amount) > 0 && <Info k="Pénalités" v={usd(l.late_fee_amount)} />}<Info k="Reste" v={usd(remaining(l))} />
           <Info k="Échéance" v={fmtDate(l.due_date)} /><Info k="Réf. envoi" v={l.payout_reference ?? "—"} />
         </div>
       )}
@@ -490,7 +491,6 @@ function AllLoans({ loans, ...props }: { loans: Loan[] } & LoanProps) {
         {filters.map(([v, k]) => (
           <button key={v} onClick={() => setFilter(v)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === v ? "bg-ink text-ink-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"}`}>{k}</button>
         ))}
-        <Button size="sm" variant="outline" className="ml-auto" onClick={() => props.safe(props.rpc("admin_apply_late_fees", {}, "Retards détectés"))}><Clock />Détecter les retards</Button>
       </div>
       <div className="space-y-3">
         {shown.length === 0 && <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">Aucun prêt.</p>}
@@ -535,11 +535,11 @@ function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Pro
   const s = useSettings();
   const [v, setV] = useState({ rate: "", fee: "", days: "", late: "" });
   useEffect(() => setV({ rate: String(s.interest_rate), fee: String(s.fee_cdf), days: String(s.duration_days), late: String(s.late_fee_rate) }), [s]);
-  const fields: [keyof typeof v, string][] = [["rate", "Taux d'intérêt (%)"], ["fee", "Frais de dossier (FC)"], ["days", "Durée du prêt (jours)"], ["late", "Pénalité de retard (%)"]];
+  const fields: [keyof typeof v, string][] = [["rate", "Taux d'intérêt (%)"], ["fee", "Frais de dossier (FC)"], ["days", "Durée du prêt (jours)"], ["late", "Pénalité par jour de retard (% du capital)"]];
   return (
     <div className="max-w-2xl rounded-2xl border bg-card p-6">
       <h3 className="text-lg font-semibold">Paramètres des prêts</h3>
-      <p className="mb-5 text-sm text-muted-foreground">Les changements s'appliquent aux nouvelles demandes uniquement.</p>
+      <p className="mb-5 text-sm text-muted-foreground">Taux, frais et durée : nouvelles demandes uniquement. Pénalité : tous les prêts en retard, à partir du prochain jour compté.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(([k, label]) => (
           <div key={k} className="space-y-1.5"><Label>{label}</Label><Input inputMode="decimal" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>
