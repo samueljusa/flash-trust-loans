@@ -33,7 +33,9 @@ const prenom = (p: string | null | undefined) => (p ?? "").trim().split(/\s+/)[0
 const AIDE = `Aide : ${SUPPORT_PHONE.replace(/\s/g, "")}`;
 
 export function texteVersement(x: { prenom?: string | null; montant: number; reference?: string | null; reste: number; echeance: string | null; numero?: string | null }): string {
-  const ref = x.reference?.trim() ? ` (réf. ${x.reference.trim().slice(0, 24)})` : "";
+  // « Ref: » déjà tapé par l'administrateur : on ne l'écrit pas deux fois.
+  const propre = (x.reference ?? "").trim().replace(/^r[ée]f(érence)?\s*[.:]\s*/i, "");
+  const ref = propre ? ` (réf. ${propre.slice(0, 24)})` : "";
   const fin = x.echeance ? ` A rembourser : ${fc(x.reste)} avant le ${date(x.echeance)}.` : ` A rembourser : ${fc(x.reste)}.`;
   return smsSimple(`flasshpay : bonjour ${prenom(x.prenom)}, ${fc(x.montant)} envoyés ${x.numero ? `au 0${x.numero.slice(3)}` : "sur votre Mobile Money"}${ref}.${fin} ${AIDE}`);
 }

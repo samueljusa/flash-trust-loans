@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { appelSms } from "@/components/admin/EcrireSms";
@@ -18,7 +18,7 @@ const STATUT: Record<string, [string, string]> = {
 const LIVRAISON: Record<string, [string, string]> = {
   arrive: ["Arrivé", "bg-emerald-500/15 text-emerald-700"],
   echec: ["Pas arrivé", "bg-red-500/15 text-red-700"],
-  en_route: ["En route", "bg-amber-500/15 text-amber-700"],
+  en_route: ["En attente du téléphone", "bg-amber-500/15 text-amber-700"],
 };
 
 /** Journal des SMS, automatiques ou écrits à la main (lecture seule). */
@@ -27,6 +27,7 @@ export function SmsEnvoyes({ noms, version = 0 }: { version?: number; noms: Reco
   const [erreur, setErreur] = useState(false);
   const [montrer, setMontrer] = useState(10);
   const [enCours, setEnCours] = useState<string | null>(null);
+  const verifies = useRef(new Set<string>());
   const verifier = async (id: string) => {
     setEnCours(id);
     try {
@@ -41,6 +42,17 @@ export function SmsEnvoyes({ noms, version = 0 }: { version?: number; noms: Reco
       .then(({ data, error }) => { setErreur(!!error); setListe((data as Sms[]) ?? []); })
       .catch(() => { setErreur(true); setListe([]); });
   }, [version]);
+  // Les SMS encore en route sont revérifiés tout seuls à l'ouverture de l'onglet (les 8 plus récents, sans message d'erreur).
+  useEffect(() => {
+    const attente = (liste ?? []).slice(0, montrer).filter((s) => s.statut === "envoye" && s.detail?.startsWith("id:") && !/\|(arrive|echec)\|/.test(s.detail) && !verifies.current.has(s.id)).slice(0, 8);
+    attente.forEach((s) => verifies.current.add(s.id));
+    void (async () => {
+      for (const s of attente) {
+        const r = await appelSms(undefined, s.id).catch(() => null);
+        if (r?.ok && r.json.detail) setListe((l) => (l ?? []).map((x) => (x.id === s.id ? { ...x, detail: r.json.detail! } : x)));
+      }
+    })();
+  }, [liste, montrer]);
   return (
     <div className="rounded-3xl bg-card p-5 shadow-soft">
       <p className="font-semibold">SMS envoyés</p>
