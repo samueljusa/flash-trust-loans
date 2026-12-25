@@ -35,11 +35,11 @@ const AIDE = `Aide : ${SUPPORT_PHONE.replace(/\s/g, "")}`;
 export function texteVersement(x: { prenom?: string | null; montant: number; reference?: string | null; reste: number; echeance: string | null; numero?: string | null }): string {
   const ref = x.reference?.trim() ? ` (réf. ${x.reference.trim().slice(0, 24)})` : "";
   const fin = x.echeance ? ` A rembourser : ${fc(x.reste)} avant le ${date(x.echeance)}.` : ` A rembourser : ${fc(x.reste)}.`;
-  return smsSimple(`Flash Pret : bonjour ${prenom(x.prenom)}, ${fc(x.montant)} envoyés ${x.numero ? `au 0${x.numero.slice(3)}` : "sur votre Mobile Money"}${ref}.${fin} ${AIDE}`);
+  return smsSimple(`flasshpay : bonjour ${prenom(x.prenom)}, ${fc(x.montant)} envoyés ${x.numero ? `au 0${x.numero.slice(3)}` : "sur votre Mobile Money"}${ref}.${fin} ${AIDE}`);
 }
 
 export function texteRappel(x: { prenom?: string | null; reste: number; echeance: string; retard: number }): string {
-  const debut = `Flash Pret : bonjour ${prenom(x.prenom)}, `;
+  const debut = `flasshpay : bonjour ${prenom(x.prenom)}, `;
   const reste = `Reste à payer : ${fc(x.reste)}.`;
   if (x.retard < 0) return smsSimple(`${debut}votre échéance est ${x.retard === -1 ? "demain" : `dans ${-x.retard} jours`} (${date(x.echeance)}). ${reste} Payez dans l'application, menu Payer.`);
   if (x.retard === 0) return smsSimple(`${debut}votre prêt est à rembourser aujourd'hui. ${reste} Payez dans l'application, menu Payer.`);
@@ -47,10 +47,10 @@ export function texteRappel(x: { prenom?: string | null; reste: number; echeance
 }
 
 export function texteAccepte(x: { prenom?: string | null; montant: number }): string {
-  return smsSimple(`Flash Pret : bonjour ${prenom(x.prenom)}, votre demande de ${fc(x.montant)} est acceptée. L'argent sera envoyé sur votre Mobile Money. ${AIDE}`);
+  return smsSimple(`flasshpay : bonjour ${prenom(x.prenom)}, votre demande de ${fc(x.montant)} est acceptée. L'argent sera envoyé sur votre Mobile Money. ${AIDE}`);
 }
 
-export const texteLibre = (p?: string | null): string => smsSimple(`Flash Pret : bonjour ${prenom(p)}, `);
+export const texteLibre = (p?: string | null): string => smsSimple(`flasshpay : bonjour ${prenom(p)}, `);
 
 /** Longueur maximale d'un SMS écrit à la main : deux SMS facturés. */
 export const SMS_MAX = 306;
