@@ -7,6 +7,8 @@ import { cdf } from "@/lib/loan";
 import { fmtDate, remaining, useMyLoans, type Loan } from "@/lib/useLoans";
 import { seo } from "@/lib/seo";
 import { afficherRdc } from "@/lib/numeros";
+import { joursDeRetard } from "@/lib/sms-textes";
+import { useSettings } from "@/lib/useSettings";
 
 export const Route = createFileRoute("/tableau-de-bord")({
   head: () => seo("Espace client — Flash Pret", "Suivez vos plafonds, votre échéance et vos opérations en FC."),
@@ -19,7 +21,7 @@ function useLiveCountdown(dueDate: string | null) {
     if (!dueDate) { setText("—"); return; }
     const tick = () => {
       const diff = new Date(dueDate).getTime() - Date.now();
-      if (diff <= 0) { setText("Échéance dépassée"); return; }
+      if (diff <= 0) { const j = joursDeRetard(dueDate); setText(j > 0 ? `${j} jour${j > 1 ? "s" : ""}` : "aujourd'hui"); return; }
       const d = Math.floor(diff / 86_400_000);
       const h = String(Math.floor((diff % 86_400_000) / 3_600_000)).padStart(2, "0");
       const m = String(Math.floor((diff % 3_600_000) / 60_000)).padStart(2, "0");
@@ -46,6 +48,7 @@ function Dashboard() {
   const navigate = useNavigate();
   const { loans, active } = useMyLoans(user?.id);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
+  const reglages = useSettings();
   const countdown = useLiveCountdown(active?.status === "decaisse" ? active.due_date : null);
 
   useEffect(() => {
@@ -80,6 +83,8 @@ function Dashboard() {
   const pendingKyc = profile.verification_status === "en_attente";
   const rejectedKyc = profile.verification_status === "rejete";
   const firstName = profile.first_name || "Client";
+  const retard = active?.status === "decaisse" && active.due_date ? joursDeRetard(active.due_date) : 0;
+  const penaliteJour = active ? (Number(active.amount) * Number(active.late_fee_rate ?? reglages.late_fee_rate)) / 100 : 0;
   const dueDisplay = active ? remaining(active) : 0;
 
   return (
@@ -122,10 +127,16 @@ function Dashboard() {
           </p>
 
           {active?.status === "decaisse" && (
-            <div className="mt-3.5 flex items-center justify-between rounded-2xl bg-white/15 px-4 py-2.5 text-xs font-bold backdrop-blur-md">
-              <span className="text-white/90">Échéance dans</span>
+            <div className={`mt-3.5 flex items-center justify-between rounded-2xl px-4 py-2.5 text-xs font-bold backdrop-blur-md ${retard > 0 ? "bg-red-600" : "bg-white/15"}`}>
+              <span className="text-white/90">{retard > 0 ? "En retard de" : countdown === "aujourd'hui" ? "À rembourser" : "Échéance dans"}</span>
               <span className="tabular-nums">{countdown}</span>
             </div>
+          )}
+          {retard > 0 && (
+            <p className="mt-2 text-xs font-medium text-white">
+              {Number(active?.late_fee_amount) > 0 && <>Pénalités déjà ajoutées : <b>{cdf(Number(active?.late_fee_amount))}</b>. </>}
+              {penaliteJour > 0 && <>{cdf(penaliteJour)} s&apos;ajoutent chaque jour.</>}
+            </p>
           )}
 
           <div className="mt-4 grid grid-cols-2 gap-2.5">

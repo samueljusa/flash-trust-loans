@@ -1,8 +1,11 @@
--- Flash Pret : pénalité de retard ajoutée chaque jour, et rappels déclenchés par les visites du site (sans tâche planifiée).
+-- Flash Pret : pénalité de retard ajoutée chaque jour, rappels déclenchés par les visites du site (sans tâche planifiée),
+-- contrat signé enregistré avec le prêt, et numéro de versement corrigible par l'administrateur.
 -- Relançable sans risque. À exécuter dans Supabase > SQL Editor AVANT de mettre le site à jour.
 
 -- 1. Dernier jour déjà compté dans la pénalité.
 alter table public.loans add column if not exists penalite_jour date;
+-- Pénalité (%/jour) acceptée dans le contrat. Vide sur les anciens prêts : on prend alors le réglage actuel.
+alter table public.loans add column if not exists late_fee_rate numeric;
 -- Prêts déjà en retard aujourd'hui : on compte à partir de demain, sans rattraper les jours passés.
 update public.loans set penalite_jour = (now() at time zone 'Africa/Kinshasa')::date
 where status = 'decaisse' and penalite_jour is null
@@ -28,7 +31,7 @@ begin
     for update of l
   ), maj as (
     update public.loans l
-      set late_fee_amount = l.late_fee_amount + round(l.amount * coalesce(v_taux, 0) / 100 * c.jours),
+      set late_fee_amount = l.late_fee_amount + round(l.amount * coalesce(l.late_fee_rate, v_taux, 0) / 100 * c.jours),
           is_late = true, penalite_jour = v_jour
     from cible c where l.id = c.id
     returning l.user_id, c.deja
@@ -82,5 +85,46 @@ begin
 end $$;
 revoke execute on function public.reserver_rappels() from public, anon, authenticated;
 grant execute on function public.reserver_rappels() to service_role;
+
+-- 3. Contrat accepté et signature, enregistrés avec la demande.
+alter table public.loans add column if not exists contrat_version text;
+alter table public.loans add column if not exists contrat_accepte_le timestamptz;
+alter table public.loans add column if not exists signature_path text;
+
+-- Numéro RDC sous la forme +243XXXXXXXXX, ou erreur.
+create or replace function public.numero_rdc(p text) returns text language plpgsql immutable as $$
+declare v text := regexp_replace(regexp_replace(regexp_replace(regexp_replace(coalesce(p, ''), '\D', '', 'g'), '^00', ''), '^243', ''), '^0', '');
+begin
+  if v !~ '^[89][0-9]{8}$' then raise exception 'Numéro Mobile Money invalide'; end if;
+  return '+243' || v;
+end $$;
+
+drop function if exists public.demander_pret(numeric, text);
+create or replace function public.demander_pret(p_amount numeric, p_numero text, p_contrat text default null, p_signature text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_num text := public.numero_rdc(p_numero);
+begin
+  if auth.uid() is null then raise exception 'Non connecté'; end if;
+  if p_signature is not null and p_signature not like auth.uid()::text || '/signature-%' then raise exception 'Signature invalide'; end if;
+  v_id := public.request_loan(p_amount); -- toutes les règles du prêt restent dans request_loan
+  update public.loans set payout_number = v_num, contrat_version = left(p_contrat, 40), signature_path = p_signature,
+    contrat_accepte_le = case when p_contrat is not null then now() end,
+    late_fee_rate = (select s.late_fee_rate from public.settings s where s.id = 1)
+  where id = v_id and user_id = auth.uid();
+  return v_id;
+end $$;
+revoke execute on function public.demander_pret(numeric, text, text, text) from public, anon;
+grant execute on function public.demander_pret(numeric, text, text, text) to authenticated;
+
+-- 4. L'administrateur enregistre le bon numéro, tant que l'argent n'est pas envoyé.
+create or replace function public.admin_set_payout_number(p_loan uuid, p_numero text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_admin();
+  update public.loans set payout_number = public.numero_rdc(p_numero) where id = p_loan and status in ('en_attente', 'approuve');
+  if not found then raise exception 'L''argent est déjà envoyé ou la demande est fermée'; end if;
+end $$;
+revoke execute on function public.admin_set_payout_number(uuid, text) from public, anon;
+grant execute on function public.admin_set_payout_number(uuid, text) to authenticated;
 
 notify pgrst, 'reload schema';

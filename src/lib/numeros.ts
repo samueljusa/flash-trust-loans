@@ -29,6 +29,12 @@ export function numerosDuClient(p: ProfilNumeros): string[] {
   return [...new Set(tous)];
 }
 
+/** Numéros saisis par le client que le site ne reconnaît pas comme numéros RDC : à montrer tels quels, jamais à cacher. */
+export function numerosNonReconnus(p: ProfilNumeros): string[] {
+  const tous = [p?.mobile_money_number, ...(p?.mm_numbers ?? []), p?.phone].map((n) => (n ?? "").trim()).filter((n) => n && !normaliserRdc(n));
+  return [...new Set(tous)];
+}
+
 /** Numéro qui reçoit l'argent du prêt : celui choisi dans la demande, sinon (anciennes demandes) le numéro principal du dossier. */
 export function numeroVersement(pret: { payout_number?: string | null } | null | undefined, p: ProfilNumeros): string | null {
   return normaliserRdc(pret?.payout_number) ?? numerosDuClient(p)[0] ?? null;

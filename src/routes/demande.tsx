@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Check, Hourglass, Lock, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { SignaturePad } from "@/components/SignaturePad";
+import { ContratPret } from "@/components/ContratPret";
+import { CONTRACT_VERSION } from "@/lib/contract";
 import { useAuth } from "@/lib/auth";
 import { errMsg, getDb } from "@/lib/db";
 import { cdf, offeredAmount, scoreProfil } from "@/lib/loan";
@@ -156,7 +158,10 @@ function LoanRequest() {
     setBusy(true);
     try {
       const db = await getDb();
-      const { error } = await db.rpc("demander_pret", { p_amount: amount, p_numero: numero });
+      const signature = `${profile.id}/signature-${Date.now()}`;
+      const envoi = await db.storage.from("identite").upload(signature, signed, { contentType: "image/png" });
+      if (envoi.error) throw envoi.error;
+      const { error } = await db.rpc("demander_pret", { p_amount: amount, p_numero: numero, p_contrat: CONTRACT_VERSION, p_signature: signature });
       if (error) throw error;
       await reload();
       setSubmitted(true);
@@ -230,9 +235,21 @@ function LoanRequest() {
           )}
         </fieldset>
 
+        <details className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <summary className="flex min-h-6 cursor-pointer items-center justify-between text-sm font-extrabold text-slate-900">
+            Lire le contrat de prêt <span className="text-xs font-bold text-[#1f5eff] group-open:hidden">Ouvrir</span><span className="hidden text-xs font-bold text-[#1f5eff] group-open:inline">Fermer</span>
+          </summary>
+          <div className="mt-3 border-t border-slate-100 pt-3">
+            <ContratPret version={CONTRACT_VERSION} termes={{
+              emprunteur: `${profile.first_name} ${profile.last_name}`.trim() || "le titulaire du compte", montant: amount, interets: interest, frais,
+              dureeJours: duration, penalitePct: regles.late_fee_rate, numero: numero ? afficherRdc(numero) : "indiqué dans la demande",
+            }} />
+          </div>
+        </details>
+
         <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4 accent-[#1f5eff]" />
-          J&apos;accepte le contrat de prêt.
+          J&apos;ai lu et j&apos;accepte le contrat de prêt.
         </label>
 
         <div>

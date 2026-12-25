@@ -5,6 +5,7 @@ export type Loan = {
   id: string; user_id: string; amount: number; interest_rate: number; interest_amount: number; fee_cdf: number; fee_paid: boolean;
   total_due: number; amount_paid: number; late_fee_amount: number; is_late: boolean; duration_days: number;
   status: string; decision_note: string | null; payout_reference: string | null; payout_number?: string | null;
+  late_fee_rate?: number | null; contrat_version?: string | null; contrat_accepte_le?: string | null; signature_path?: string | null;
   requested_at: string; disbursed_at: string | null; due_date: string | null; repaid_at: string | null;
 };
 export type Repayment = { id: string; loan_id: string; user_id: string; amount: number; reference: string; status: string; created_at: string };

@@ -25,7 +25,7 @@ Dans **Vercel → Settings → Environment Variables**, ajoute les clés listée
 
 Les rappels partent grâce aux visites du site : aucune tâche planifiée à configurer.
 
-Exécute aussi `database/migration_sms_et_numeros.sql` puis `database/migration_penalites_sans_cron.sql` dans Supabase avant cette mise à jour.
+Exécute aussi `database/migration_sms_et_numeros.sql` puis `database/migration_penalites_contrat.sql` dans Supabase avant cette mise à jour.
 
 ## 4. Fichiers clés inclus
 - `src/lib/loan.ts` — Plafonds CDF (`14 000 FC → 1 000 000 FC`), Niveau 1 = **5 jours** (+6 000 FC → 20 000 FC total), pénalité **5 %/j**, reset Niv. 1 après **2 j**.

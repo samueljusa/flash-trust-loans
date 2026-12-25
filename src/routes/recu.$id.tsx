@@ -10,6 +10,9 @@ import { useAuth } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
 import { usd, cdf } from "@/lib/loan";
 import { seo } from "@/lib/seo";
+import { ContratPret } from "@/components/ContratPret";
+import { CONTRACT_VERSION } from "@/lib/contract";
+import { afficherRdc } from "@/lib/numeros";
 
 export const Route = createFileRoute("/recu/$id")({
   head: () => seo("Reçu de prêt — Flash Pret", "Reçu officiel de votre prêt Flash Pret."),
@@ -21,6 +24,7 @@ type Loan = {
   total_due: number; amount_paid: number; late_fee_amount: number; is_late: boolean;
   duration_days: number; status: string; requested_at: string; disbursed_at: string | null;
   due_date: string | null; repaid_at: string | null; payout_reference: string | null;
+  payout_number?: string | null; late_fee_rate?: number | null; contrat_version?: string | null; contrat_accepte_le?: string | null;
 };
 type Repayment = { id: string; amount: number; reference: string; confirmed_at: string | null };
 
@@ -31,7 +35,7 @@ function Receipt() {
   const t = useT();
   const lang = "fr" as const;
   const { id } = Route.useParams();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [loan, setLoan] = useState<Loan | null>(null);
   const [reps, setReps] = useState<Repayment[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +114,19 @@ function Receipt() {
             <p className="mt-3 text-xs text-destructive">{t(`Retard : pénalité de ${usd(loan.late_fee_amount)} appliquée.`, `Retard : penalite ${usd(loan.late_fee_amount)}.`)}</p>
           )}
         </section>
+
+        {loan.contrat_version === CONTRACT_VERSION && (
+          <details className="mt-6 rounded-2xl border p-5 print:hidden">
+            <summary className="cursor-pointer text-sm font-semibold">Contrat accepté le {fmtDate(loan.contrat_accepte_le, lang)}</summary>
+            <div className="mt-4 border-t pt-4">
+              <ContratPret version={loan.contrat_version} termes={{
+                emprunteur: `${profile?.first_name ?? ""} ${profile?.last_name ?? ""}`.trim() || "le titulaire du compte", montant: Number(loan.amount), interets: Number(loan.interest_amount),
+                frais: Number(loan.fee_cdf), dureeJours: loan.duration_days, penalitePct: Number(loan.late_fee_rate ?? 0), numero: afficherRdc(loan.payout_number),
+                echeance: loan.due_date ? fmtDate(loan.due_date, lang) : null,
+              }} />
+            </div>
+          </details>
+        )}
 
         <footer className="mt-8 border-t pt-4 text-center text-xs text-muted-foreground">
           {t("Ce reçu est généré électroniquement par Flash Pret. Il fait foi jusqu'à preuve contraire.", "Recu oyo ezali elektronik. Esengeli kozala na bokasi.")}

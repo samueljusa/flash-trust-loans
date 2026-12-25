@@ -1,26 +1,49 @@
-// Généré à partir de contract_source.py. Ne pas modifier à la main.
-export const CONTRACT_VERSION = "2026-07-v1";
-export const CONTRACT_TITLE = "CONTRAT DE MICROCRÉDIT";
-export const CONTRACT_PREAMBLE = "Le présent contrat est conclu par voie électronique entre Flash Pret, dont les références légales figurent en tête des conditions générales de la plateforme, et la personne physique qui s'inscrit, vérifie son identité et sollicite un prêt via la plateforme (ci-après « l'Emprunteur »). En cochant la case d'acceptation, en traçant sa signature et en saisissant le mot « OK », l'Emprunteur reconnaît avoir lu l'intégralité du présent contrat, en avoir compris la portée, et y adhérer sans réserve.";
-export const CONTRACT_CLAUSES: { title: string; body: string[] }[] = [
-  { title: "Article 1 — Objet", body: ["Le présent contrat a pour objet l'octroi par Flash Pret à l'Emprunteur d'un prêt de faible montant, dont le capital, le taux d'intérêt, les frais de dossier et la durée sont déterminés par les articles suivants."] },
-  { title: "Article 2 — Parties", body: ["Le prêteur est Flash Pret, [RAISON SOCIALE À COMPLÉTER], immatriculé sous le numéro [RCCM À COMPLÉTER], dont le siège est situé à [ADRESSE À COMPLÉTER], Kinshasa, République démocratique du Congo, agissant aux présentes par l'intermédiaire de son bureau administrateur.", "L'Emprunteur est la personne dont les informations d'identité ont été vérifiées par Flash Pret et dont le compte est actif."] },
-  { title: "Article 3 — Montant et versement", body: ["Le montant du prêt est choisi par l'Emprunteur parmi les montants autorisés par son niveau de confiance, soit entre 5 USD et 200 USD. Le montant affiché lors de la demande est le montant exact du prêt.", "Le prêt est versé en dollars américains par transfert Mobile Money sur le numéro renseigné par l'Emprunteur. Le versement est réputé effectué à la date à laquelle Flash Pret enregistre la référence de la transaction. L'Emprunteur est responsable de l'exactitude du numéro communiqué ; Flash Pret ne peut être tenu responsable d'un versement effectué sur un numéro erroné fourni par l'Emprunteur."] },
-  { title: "Article 4 — Intérêts", body: ["Le prêt porte intérêt au taux fixe de [TAUX] % du capital emprunté, tel qu'affiché avant confirmation de la demande. Les intérêts sont calculés une seule fois sur le capital, ne sont pas capitalisés et ne sont pas recalculés en fonction de la durée réelle du prêt, sous réserve de l'article 8."] },
-  { title: "Article 5 — Frais de dossier", body: ["Des frais de dossier forfaitaires, exprimés en francs congolais et indiqués avant confirmation, sont dus pour chaque prêt. Ils ne sont pas remboursables, même en cas de remboursement anticipé."] },
-  { title: "Article 6 — Durée", body: ["La durée de base du prêt est de quatre (4) jours à compter de la date de versement. À cette durée s'ajoute un (1) jour supplémentaire par niveau de confiance atteint par l'Emprunteur : cinq (5) jours au niveau 1, six (6) jours au niveau 2, et ainsi de suite jusqu'au niveau 6.", "La date d'échéance est calculée à partir de la date de versement et est indiquée dans l'espace personnel de l'Emprunteur."] },
-  { title: "Article 7 — Remboursement", body: ["L'Emprunteur rembourse le montant total dû, correspondant au capital et aux intérêts, avant la date d'échéance, par Mobile Money, en un ou plusieurs paiements. Chaque paiement doit être déclaré dans l'espace personnel avec sa référence de transaction. Le prêt n'est soldé qu'après confirmation de la réception des fonds par Flash Pret.", "Le remboursement anticipé est autorisé sans pénalité. Les frais de dossier restent dus."] },
-  { title: "Article 8 — Retard de paiement", body: ["Tout montant non remboursé à la date d'échéance constitue un retard. Pour chaque prêt en retard, les intérêts et les frais de dossier sont doublés : un montant d'intérêts supplémentaire égal aux intérêts initiaux, et des frais supplémentaires égaux aux frais de dossier initiaux, deviennent exigibles.", "Le retard entraîne également une baisse du niveau de confiance de l'Emprunteur, conformément à l'article 10."] },
-  { title: "Article 9 — Défaut et recouvrement", body: ["À défaut de remboursement intégral à l'échéance, Flash Pret peut, sans préjudice de tout autre droit : suspendre l'accès de l'Emprunteur à la plateforme ; rappeler à l'Emprunteur, et le cas échéant à ses contacts de référence, l'existence d'une échéance impayée, sans divulguer d'autres informations personnelles ; et engager toute procédure de recouvrement amiable ou judiciaire devant les juridictions compétentes de la République démocratique du Congo.", "Les frais engagés pour le recouvrement, lorsqu'ils sont justifiés, restent à la charge de l'Emprunteur dans les limites autorisées par la loi."] },
-  { title: "Article 10 — Niveaux de confiance", body: ["Le niveau de confiance de l'Emprunteur détermine le montant maximum qu'il peut emprunter, de 5 USD au niveau 1 à 200 USD au niveau 6. Chaque prêt intégralement remboursé à temps permet de passer au niveau supérieur. Un retard fait descendre d'un niveau."] },
-  { title: "Article 11 — Contacts de référence", body: ["L'Emprunteur communique trois (3) contacts de référence. Il autorise expressément Flash Pret à contacter ces personnes afin de vérifier son identité ou de rappeler une échéance impayée. Flash Pret s'engage à ne révéler à ces personnes que le strict nécessaire, et l'Emprunteur déclare avoir obtenu leur accord préalable."] },
-  { title: "Article 12 — Données personnelles", body: ["Flash Pret collecte et traite les données nécessaires à l'octroi et au suivi du prêt : identité, pièce d'identité, selfie, numéro Mobile Money, contacts de référence et, le cas échéant, le lien du profil Facebook. Ces données servent à la vérification d'identité, à la prévention de la fraude, à la gestion du prêt et au respect des obligations légales.", "Les documents d'identité sont conservés de manière confidentielle. L'Emprunteur dispose d'un droit d'accès, de rectification et de suppression de ses données, dans les limites des obligations légales de conservation, en contactant le support."] },
-  { title: "Article 13 — Exactitude des informations", body: ["L'Emprunteur déclare que toutes les informations et tous les documents fournis sont exacts et authentiques. Toute fausse déclaration ou tout document falsifié entraîne la résiliation immédiate du prêt, l'exigibilité de la totalité des sommes dues, et la suspension définitive du compte."] },
-  { title: "Article 14 — Signature électronique et preuve", body: ["L'acceptation du présent contrat résulte de le fait de cocher la case d'acceptation, de la signature tracée à la main sur l'écran, et de la saisie du mot « OK ». Ces éléments constituent la signature électronique de l'Emprunteur au sens de la loi applicable.", "Les enregistrements électroniques conservés par Flash Pret, notamment les données de la demande, les références de transaction et la date d'acceptation, font foi entre les parties jusqu'à preuve contraire."] },
-  { title: "Article 15 — Limitation de responsabilité", body: ["Flash Pret n'est pas responsable des interruptions de service de l'opérateur Mobile Money, ni des délais de traitement de cet opérateur. Sa responsabilité est limitée au montant du prêt concerné, sauf faute lourde ou dolosive."] },
-  { title: "Article 16 — Modifications", body: ["Flash Pret peut modifier les taux, frais et durées applicables aux nouvelles demandes. Les conditions applicables à un prêt sont celles acceptées à la date de sa demande. Toute modification est portée à la connaissance de l'Emprunteur dans son espace personnel."] },
-  { title: "Article 17 — Résiliation et suspension", body: ["L'une ou l'autre des parties peut mettre fin à la relation de services, sans préjudice des sommes déjà dues. La résiliation par l'Emprunteur ne le libère pas de son obligation de rembourser un prêt en cours."] },
-  { title: "Article 18 — Droit applicable et juridiction", body: ["Le présent contrat est soumis au droit de la République démocratique du Congo. Tout litige relatif à son interprétation ou à son exécution relève de la compétence exclusive des juridictions de Kinshasa, sous réserve des règles d'ordre public applicables."] },
-  { title: "Article 19 — Dispositions finales", body: ["Si une clause du présent contrat est déclarée nulle ou inapplicable, les autres clauses demeurent en vigueur. Le présent contrat constitue l'accord complet entre les parties pour le prêt concerné."] },
-];
-export const CONTRACT_CLOSING = "Par la signature électronique ci-dessous, l'Emprunteur reconnaît avoir pris connaissance de l'ensemble des clauses, notamment des taux, des frais, de la durée, des pénalités de retard et des modalités de recouvrement, et les accepte expressément.";
+import { LEGAL } from "./legal";
+import { cdf } from "./loan";
+import { SUPPORT_PHONE } from "./support";
+
+/** À changer à chaque modification du texte : la version acceptée est enregistrée avec le prêt. */
+export const CONTRACT_VERSION = "2026-12-v2";
+export const CONTRACT_TITLE = "Contrat de prêt Flash Pret";
+
+export type TermesPret = {
+  emprunteur: string;
+  montant: number;
+  interets: number;
+  frais: number;
+  dureeJours: number;
+  /** % du capital par jour de retard */
+  penalitePct: number;
+  numero: string;
+  echeance?: string | null;
+};
+
+const pct = (n: number) => String(n).replace(".", ",");
+
+/** Texte du contrat avec les chiffres exacts du prêt. */
+export function clausesContrat(x: TermesPret): { titre: string; texte: string[] }[] {
+  const societe = [
+    LEGAL.raisonSociale && `${LEGAL.raisonSociale}${LEGAL.formeJuridique ? ` (${LEGAL.formeJuridique})` : ""}`,
+    LEGAL.rccm && `RCCM ${LEGAL.rccm}`, LEGAL.idNat && `Id. Nat. ${LEGAL.idNat}`, LEGAL.agrement && `agrément ${LEGAL.agrement}`, LEGAL.siege && `siège : ${LEGAL.siege}`,
+  ].filter(Boolean).join(", ");
+  const total = x.montant + x.interets + x.frais;
+  const parJour = (x.montant * x.penalitePct) / 100;
+  return [
+    { titre: "1. Les parties", texte: [`Le prêteur est Flash Pret${societe ? `, ${societe}` : ""}.`, `L'emprunteur est ${x.emprunteur}, dont l'identité a été vérifiée par Flash Pret.`] },
+    { titre: "2. Le prêt", texte: [`Flash Pret prête ${cdf(x.montant)} à l'emprunteur. L'argent est envoyé par Mobile Money sur le numéro ${x.numero}, choisi par l'emprunteur. L'emprunteur vérifie que ce numéro est exact et à son nom.`, "Flash Pret peut accepter ou refuser la demande. Le contrat prend effet le jour où l'argent est envoyé."] },
+    { titre: "3. Ce que l'emprunteur rembourse", texte: [`Capital : ${cdf(x.montant)}. Intérêts : ${cdf(x.interets)}. Frais de dossier : ${cdf(x.frais)}. Total : ${cdf(total)}.`, "Les intérêts et les frais sont calculés une seule fois. Ils restent dus en cas de remboursement anticipé."] },
+    { titre: "4. La durée", texte: [`Le total est à rembourser dans les ${x.dureeJours} jours qui suivent l'envoi de l'argent.${x.echeance ? ` Date limite : ${x.echeance}.` : " La date limite est affichée dans l'espace de l'emprunteur."}`] },
+    { titre: "5. Le remboursement", texte: ["L'emprunteur paie par Mobile Money depuis l'application, en une ou plusieurs fois. Le prêt est soldé quand la totalité est reçue."] },
+    { titre: "6. Le retard", texte: [
+      ...(parJour > 0 ? [`À partir du lendemain de la date limite, une pénalité de ${cdf(parJour)} (${pct(x.penalitePct)} % du capital) s'ajoute pour chaque jour de retard, jusqu'au remboursement complet.`] : ["Aucune pénalité d'argent n'est ajoutée en cas de retard."]),
+      "Un retard fait aussi baisser le niveau de confiance. Au-delà de 2 jours, l'emprunteur peut revenir au niveau 1.",
+      "Flash Pret envoie des rappels par SMS, notification ou WhatsApp. En cas de difficulté, l'emprunteur contacte le support au plus vite. Sans solution amiable, Flash Pret peut saisir la justice.",
+    ] },
+    { titre: "7. Les contacts de référence", texte: ["Si l'emprunteur a donné des contacts de référence, ils servent seulement à le joindre. Flash Pret ne leur parle pas de la dette et ne leur demande jamais de la payer."] },
+    { titre: "8. Les données personnelles", texte: ["La pièce d'identité, le selfie, la signature et les numéros servent à vérifier l'identité, à gérer le prêt et à éviter la fraude. Ils restent privés. L'emprunteur peut demander à les voir, à les corriger ou à les supprimer, dans les limites de la loi."] },
+    { titre: "9. Les informations fournies", texte: ["L'emprunteur déclare être majeur et avoir donné des informations vraies. Un faux document entraîne la fermeture du compte et le remboursement immédiat du prêt."] },
+    { titre: "10. La signature", texte: ["La case cochée, la signature tracée sur l'écran et le mot « OK » valent accord de l'emprunteur. Flash Pret enregistre la version du contrat, la signature et la date."] },
+    { titre: "11. Les modifications", texte: ["Un changement de taux, de frais ou de durée ne concerne que les nouvelles demandes. Ce prêt garde les conditions de ce contrat."] },
+    { titre: "12. La loi applicable", texte: [`Ce contrat suit le droit de la République démocratique du Congo. Les tribunaux compétents sont ceux de Kinshasa, sauf si la loi en décide autrement. Support : ${SUPPORT_PHONE}.`] },
+  ];
+}

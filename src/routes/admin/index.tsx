@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { RefreshCw, Search, Copy, CalendarClock, ArrowLeft } from "lucide-react";
+import { RefreshCw, Search, Copy, MessageCircle, CalendarClock, ArrowLeft } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,12 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ActionDialog, type ActionRequest } from "@/components/admin/ActionDialog";
 import { RappelsWhatsApp } from "@/components/admin/RappelsWhatsApp";
 import { SmsEnvoyes } from "@/components/admin/SmsEnvoyes";
-import { afficherRdc, normaliserRdc, numerosDuClient, numeroVersement, operateurRdc } from "@/lib/numeros";
+import { afficherRdc, normaliserRdc, numerosDuClient, numerosNonReconnus, numeroVersement, operateurRdc } from "@/lib/numeros";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
 import { usd, cdf } from "@/lib/loan";
 import { useSettings, invalidateSettings } from "@/lib/useSettings";
 import { fmtDate, remaining, type Loan, type Repayment } from "@/lib/useLoans";
+import { joursDeRetard } from "@/lib/sms-textes";
+import { SUPPORT_PHONE } from "@/lib/support";
 import type { Profile } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
@@ -179,7 +181,7 @@ function Admin() {
               <p className="font-semibold">Demandes refusées (motif)</p>
               <ul className="mt-2 space-y-1 text-sm">
                 {loans.filter((l) => l.status === "refuse").map((l) => (
-                  <li key={l.id}><span className="font-medium">{usd(l.amount)}</span> · <span className="text-muted-foreground">{l.decision_note || "Aucun motif renseigné"}</span></li>
+                  <li key={l.id}><span className="font-medium">{people[l.user_id]?.first_name} {people[l.user_id]?.last_name} · {usd(l.amount)}</span> · {afficherRdc(numeroVersement(l, people[l.user_id]))} · <span className="text-muted-foreground">{l.decision_note || "Aucun motif renseigné"}</span></li>
                 ))}
               </ul>
             </div>
@@ -215,6 +217,7 @@ function Admin() {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold">{p ? `${p.first_name} ${p.last_name}` : "—"}</p>
                       <p className="text-sm text-muted-foreground">Réf. <b className="text-foreground">{r.reference}</b> · {fmtDate(r.created_at)}{l && <> · reste {usd(remaining(l))}</>}</p>
+                      <p className="text-sm text-muted-foreground">Numéro du client : <b className="tabular text-foreground">{afficherRdc(numeroVersement(l, p))}</b></p>
                     </div>
                     <p className="tabular text-2xl font-bold">{usd(r.amount)}</p>
                   </div>
@@ -345,7 +348,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
   const p = people[l.user_id];
   const name = p ? `${p.first_name} ${p.last_name}` : "—";
   const versement = numeroVersement(l, p);
-  const mm = versement ? `${afficherRdc(versement)}${operateurRdc(versement) ? ` (${operateurRdc(versement)})` : ""}` : "numéro manquant";
+  const mm = versement ? `${afficherRdc(versement)}${operateurRdc(versement) ? ` (${operateurRdc(versement)})` : ""}` : numerosNonReconnus(p)[0] ?? "numéro manquant";
   const [next, setNext] = useState<string>(l.status);
   useEffect(() => setNext(l.status), [l.status]);
 
@@ -379,7 +382,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-base font-semibold">{name}</p>
             <StatusBadge status={l.status} />
-            {l.is_late && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">En retard</span>}
+            {l.is_late && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">{l.status === "decaisse" && l.due_date ? `En retard de ${joursDeRetard(l.due_date)} j` : "En retard"}</span>}
             {p?.flagged && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">Compte signalé</span>}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
@@ -393,7 +396,8 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
         </div>
       </div>
 
-      <Versement loan={l} p={p} />
+      <Versement loan={l} p={p} setReq={setReq} rpc={rpc} />
+      <Contrat loan={l} />
 
       {["decaisse", "rembourse"].includes(l.status) && (
         <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-secondary p-3 text-xs sm:grid-cols-4">
@@ -419,9 +423,19 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
 }
 
 /** Le seul numéro sur lequel envoyer l'argent, bien séparé des autres numéros du client. */
-function Versement({ loan: l, p }: { loan: Loan; p: P | undefined }) {
+function Versement({ loan: l, p, setReq, rpc }: { loan: Loan; p: P | undefined; setReq: LoanProps["setReq"]; rpc: Rpc }) {
   const n = numeroVersement(l, p);
   const autres = numerosDuClient(p).filter((x) => x !== n);
+  const bruts = numerosNonReconnus(p);
+  const nom = p?.first_name?.trim() || "";
+  const question = `Bonjour ${nom}, ici Flash Pret. Avant d'envoyer votre prêt de ${usd(l.amount)}, confirmez le numéro Mobile Money qui doit recevoir l'argent${n ? ` : ${afficherRdc(n)} ?` : "."} Répondez avec le bon numéro et le nom du compte. Support : ${SUPPORT_PHONE}`;
+  // On écrit au téléphone du compte : c'est le client lui-même qui confirme.
+  const joindre = normaliserRdc(p?.phone) ?? n;
+  const corriger = () => setReq({
+    title: "Numéro de versement", description: "Écrivez le numéro confirmé par le client. L'argent et les SMS iront sur ce numéro.", confirm: "Enregistrer",
+    field: { label: "Numéro Mobile Money", placeholder: "+243 84 000 0000", required: true, minLength: 9 },
+    run: (v) => rpc("admin_set_payout_number", { p_loan: l.id, p_numero: v }, "Numéro enregistré"),
+  });
   const nouveau = !!l.payout_number && !!n && !numerosDuClient(p).includes(n);
   const aEnvoyer = ["en_attente", "approuve"].includes(l.status);
   const copier = async () => {
@@ -432,19 +446,47 @@ function Versement({ loan: l, p }: { loan: Loan; p: P | undefined }) {
     <div className={`mt-4 rounded-2xl border p-4 ${aEnvoyer ? "border-emerald-500/30 bg-emerald-500/10" : "bg-secondary/60"}`}>
       <p className="text-xs font-bold text-emerald-800">{aEnvoyer ? "Versement : envoyer l'argent sur ce numéro" : l.status === "refuse" ? "Numéro indiqué pour le versement" : "Argent envoyé sur ce numéro"}</p>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="tabular text-xl font-bold">{n ? afficherRdc(n) : "Aucun numéro valide"}</p>
+        <p className="tabular text-xl font-bold">{n ? afficherRdc(n) : bruts[0] ?? "Aucun numéro enregistré"}</p>
         {n && <span className="rounded-full bg-card px-2.5 py-1 text-xs font-semibold">{operateurRdc(n) ?? "Opérateur inconnu"}</span>}
+        {!n && bruts[0] && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">Pas un numéro RDC : à confirmer</span>}
         {n && <Button size="sm" variant="outline" onClick={copier}><Copy />Copier</Button>}
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        {l.payout_number ? "Choisi par le client dans cette demande." : "Ancienne demande : numéro Mobile Money principal du dossier."}
+        {l.payout_number ? "Numéro enregistré pour cette demande." : "Ancienne demande : c'est le numéro Mobile Money principal du dossier. Faites-le confirmer par le client avant l'envoi."}
         {nouveau && <b className="text-destructive"> Ce numéro n'était pas dans son dossier : appelez le client avant d'envoyer.</b>}
       </p>
+      {aEnvoyer && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {joindre && <Button asChild size="sm" variant="outline"><a href={`https://wa.me/${joindre}?text=${encodeURIComponent(question)}`} target="_blank" rel="noreferrer"><MessageCircle />Faire confirmer sur WhatsApp</a></Button>}
+          <Button size="sm" variant="outline" onClick={corriger}>Changer le numéro</Button>
+        </div>
+      )}
       {autres.length > 0 && (
         <p className="mt-2 border-t pt-2 text-xs text-muted-foreground">
           Autres numéros du client, pas pour ce versement : {autres.map((x) => `${afficherRdc(x)} (${roleNumero(x, p)})`).join(", ")}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Preuve d'accord du client : date, version du contrat et signature. */
+function Contrat({ loan: l }: { loan: Loan }) {
+  const [url, setUrl] = useState<string | null>(null);
+  if (!l.contrat_accepte_le) return null;
+  const voir = async () => {
+    const db = await getDb();
+    const { data, error } = await db.storage.from("identite").createSignedUrl(l.signature_path ?? "", 900);
+    if (error || !data) { toast.error("Signature introuvable."); return; }
+    setUrl(data.signedUrl);
+  };
+  return (
+    <div className="mt-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2">
+        <span>Contrat accepté le {fmtDate(l.contrat_accepte_le)} (version {l.contrat_version}).</span>
+        {l.signature_path && !url && <button type="button" onClick={voir} className="font-semibold text-primary">Voir la signature</button>}
+      </div>
+      {url && <img src={url} alt="Signature du client" className="mt-2 h-24 rounded-xl border bg-white object-contain" />}
     </div>
   );
 }
@@ -457,12 +499,14 @@ function roleNumero(n: string, p: P | undefined): string {
 
 function Numeros({ p }: { p: P }) {
   const liste = numerosDuClient(p);
-  if (liste.length === 0) return <p className="mt-1 text-xs text-destructive">Aucun numéro valide : {p.mobile_money_number ?? p.phone ?? "vide"}</p>;
+  const bruts = numerosNonReconnus(p);
+  if (liste.length + bruts.length === 0) return <p className="mt-1 text-xs text-destructive">Aucun numéro enregistré</p>;
   return (
     <ul className="mt-2 space-y-1 text-xs">
       {liste.map((n) => (
         <li key={n} className="flex flex-wrap gap-x-2"><span className="tabular font-semibold">{afficherRdc(n)}</span><span className="text-muted-foreground">{operateurRdc(n) ?? "Opérateur inconnu"} · {roleNumero(n, p)}</span></li>
       ))}
+      {bruts.map((n) => <li key={n} className="flex flex-wrap gap-x-2"><span className="tabular font-semibold">{n}</span><span className="text-destructive">pas un numéro RDC, à confirmer</span></li>)}
     </ul>
   );
 }
@@ -539,7 +583,7 @@ function SettingsForm({ rpc, safe }: { rpc: Rpc; safe: (p: Promise<void>) => Pro
   return (
     <div className="max-w-2xl rounded-2xl border bg-card p-6">
       <h3 className="text-lg font-semibold">Paramètres des prêts</h3>
-      <p className="mb-5 text-sm text-muted-foreground">Taux, frais et durée : nouvelles demandes uniquement. Pénalité : tous les prêts en retard, à partir du prochain jour compté.</p>
+      <p className="mb-5 text-sm text-muted-foreground">Taux, frais et durée : nouvelles demandes uniquement. Pénalité : nouvelles demandes, et anciens prêts signés avant ce contrat.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(([k, label]) => (
           <div key={k} className="space-y-1.5"><Label>{label}</Label><Input inputMode="decimal" value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>
