@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { envoyerSms, smsPret, type ResultatSms } from "./sms";
 
-export type SmsAEnvoyer = { cle: string; userId: string; pretId: string; type: "versement" | "rappel" | "retard"; numero: string | null; texte: string };
+export type SmsAEnvoyer = { cle: string; userId: string; pretId: string | null; type: "versement" | "rappel" | "retard"; numero: string | null; texte: string };
 
 /**
  * Envoie un SMS UNE SEULE FOIS par clé. La ligne est réservée dans sms_envois avant l'envoi : deux appels en même temps,

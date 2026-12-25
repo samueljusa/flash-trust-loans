@@ -45,3 +45,14 @@ export function texteRappel(x: { prenom?: string | null; reste: number; echeance
   if (x.retard === 0) return smsSimple(`${debut}votre prêt est à rembourser aujourd'hui. ${reste} Payez dans l'application, menu Payer.`);
   return smsSimple(`${debut}votre prêt a ${x.retard} jour${x.retard > 1 ? "s" : ""} de retard. ${reste} Payez dans l'application, menu Payer. ${AIDE}`);
 }
+
+export function texteAccepte(x: { prenom?: string | null; montant: number }): string {
+  return smsSimple(`Flash Pret : bonjour ${prenom(x.prenom)}, votre demande de ${fc(x.montant)} est acceptée. L'argent sera envoyé sur votre Mobile Money. ${AIDE}`);
+}
+
+export const texteLibre = (p?: string | null): string => smsSimple(`Flash Pret : bonjour ${prenom(p)}, `);
+
+/** Longueur maximale d'un SMS écrit à la main : deux SMS facturés. */
+export const SMS_MAX = 306;
+/** Nombre de SMS facturés : 160 caractères, puis 153 par partie. */
+export const nombreSms = (t: string): number => (t.length <= 160 ? 1 : Math.ceil(t.length / 153));

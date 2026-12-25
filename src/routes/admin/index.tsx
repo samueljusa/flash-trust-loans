@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from "sonner";
 import { motion } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { RefreshCw, Search, Copy, MessageCircle, CalendarClock, ArrowLeft } from "lucide-react";
+import { RefreshCw, Search, Copy, MessageCircle, MessageSquare, CalendarClock, ArrowLeft } from "lucide-react";
 import { AppShell, PageTitle, StatusBadge } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ActionDialog, type ActionRequest } from "@/components/admin/ActionDialog";
 import { RappelsWhatsApp } from "@/components/admin/RappelsWhatsApp";
 import { SmsEnvoyes } from "@/components/admin/SmsEnvoyes";
+import { EcrireSms, useSmsConfigure, type CibleSms } from "@/components/admin/EcrireSms";
 import { afficherRdc, normaliserRdc, numerosDuClient, numerosNonReconnus, numeroVersement, operateurRdc } from "@/lib/numeros";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { getDb, errMsg } from "@/lib/db";
@@ -43,7 +44,7 @@ export const LOAN_STATUSES = [
 const SMS_RATE: Record<string, string> = {
   non_configure: "le service SMS n'est pas encore configuré",
   sans_numero: "aucun numéro valide pour ce client",
-  refuse: "refusé par le service SMS, voir l'onglet Support",
+  refuse: "refusé par le service SMS, voir l'onglet SMS",
   inconnu: "le service SMS n'a pas répondu, ne le renvoyez pas tout de suite",
 };
 
@@ -55,6 +56,8 @@ function Admin() {
   const [urls, setUrls] = useState<Record<string, { doc?: string | undefined; selfie?: string | undefined }>>({});
   const [contacts, setContacts] = useState<Record<string, { full_name: string; phone: string; relation: string | null }[]>>({});
   const [req, setReq] = useState<ActionRequest | null>(null);
+  const [cibleSms, setCibleSms] = useState<CibleSms | null>(null);
+  const [smsVersion, setSmsVersion] = useState(0);
   const [onglet, setOnglet] = useState("vue");
   const listeOnglets = useRef<HTMLDivElement>(null);
   const [indic, setIndic] = useState({ left: 0, width: 0 });
@@ -118,7 +121,7 @@ function Admin() {
             else if (d && d.envoye === false) toast.warning("E-mail non envoyé au client : adresse absente ou Brevo non configuré.");
             if (r.ok && d?.sms) {
               if (d.sms === "envoye") toast.success("SMS envoyé au client.");
-              else if (d.sms !== "deja") toast.warning(`SMS non confirmé : ${SMS_RATE[d.sms] ?? "erreur du service SMS, voir l'onglet Support"}.`);
+              else if (d.sms !== "deja") toast.warning(`SMS non confirmé : ${SMS_RATE[d.sms] ?? "erreur du service SMS, voir l'onglet SMS"}.`);
             }
           })
           .catch(() => toast.warning("E-mail non envoyé : serveur e-mail injoignable."));
@@ -136,7 +139,7 @@ function Admin() {
   const pendingIds = profiles.filter((p) => p.verification_status === "en_attente");
   const lent = loans.filter((l) => ["decaisse", "rembourse"].includes(l.status));
 
-  const loanProps = { people, setReq, rpc, safe };
+  const loanProps = { people, setReq, rpc, safe, ecrireSms: setCibleSms };
 
   return (
     <div>
@@ -170,6 +173,7 @@ function Admin() {
             <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
             <Tab value="clients" label="Clients" count={events.length} />
             <Tab value="kyc" label="KYC" count={pendingIds.length} />
+            <Tab value="sms" label="SMS" />
             <Tab value="support" label="Support" />
             <Tab value="regles" label="Règles" />
         </TabsList>
@@ -241,7 +245,9 @@ function Admin() {
           </Table>
         </TabsContent>
 
-        <TabsContent value="support" className="mt-0 space-y-6"><SupportMessages /><SmsEnvoyes noms={people} /><RappelsWhatsApp /></TabsContent>
+        <TabsContent value="support" className="mt-0 space-y-6"><SupportMessages /><RappelsWhatsApp /></TabsContent>
+
+        <TabsContent value="sms" className="mt-0 space-y-6"><OngletSms profiles={profiles} loans={loans} ecrireSms={setCibleSms} /><SmsEnvoyes noms={people} version={smsVersion} /></TabsContent>
 
         <TabsContent value="kyc" className="mt-0">
           <Group title="Vérifications en attente" hint="Comparez le visage du selfie avec la photo du document." empty="Aucune vérification en attente." grid>
@@ -303,12 +309,13 @@ function Admin() {
       </Tabs>
 
       <ActionDialog req={req} onClose={() => setReq(null)} />
+      <EcrireSms cible={cibleSms} onClose={() => setCibleSms(null)} onEnvoye={() => setSmsVersion((v) => v + 1)} />
     </div>
   );
 }
 
 type Rpc = (fn: string, args: Record<string, unknown>, okMsg: string) => Promise<void>;
-type LoanProps = { people: Record<string, P>; setReq: (r: ActionRequest) => void; rpc: Rpc; safe: (p: Promise<void>) => Promise<void> };
+type LoanProps = { people: Record<string, P>; setReq: (r: ActionRequest) => void; rpc: Rpc; safe: (p: Promise<void>) => Promise<void>; ecrireSms: (c: CibleSms) => void };
 
 function Tab({ value, label, count }: { value: string; label: string; count?: number | undefined }) {
   return (
@@ -344,7 +351,7 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
   );
 }
 
-function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanProps) {
+function LoanRow({ loan: l, people, setReq, rpc, safe, ecrireSms }: { loan: Loan } & LoanProps) {
   const p = people[l.user_id];
   const name = p ? `${p.first_name} ${p.last_name}` : "—";
   const versement = numeroVersement(l, p);
@@ -410,6 +417,7 @@ function LoanRow({ loan: l, people, setReq, rpc, safe }: { loan: Loan } & LoanPr
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
         {l.status === "en_attente" && <><Button size="sm" onClick={accept}>Accepter</Button><Button size="sm" variant="outline" className="text-destructive" onClick={refuse}>Refuser</Button></>}
         {l.status === "approuve" && <Button size="sm" onClick={disburse}>Marquer comme envoyé</Button>}
+        {p && <Button size="sm" variant="outline" onClick={() => ecrireSms({ client: p, pret: l })}><MessageSquare />Envoyer un SMS</Button>}
         <div className="ml-auto flex items-center gap-2">
           <Select value={next} onValueChange={setNext}>
             <SelectTrigger className="h-8 w-[170px] rounded-full text-xs"><SelectValue /></SelectTrigger>
@@ -540,6 +548,45 @@ function AllLoans({ loans, ...props }: { loans: Loan[] } & LoanProps) {
         {shown.length === 0 && <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">Aucun prêt.</p>}
         {shown.map((l) => <LoanRow key={l.id} loan={l} {...props} />)}
       </div>
+    </div>
+  );
+}
+
+/** Choix d'un client pour lui écrire, avec l'état du service SMS. */
+function OngletSms({ profiles, loans, ecrireSms }: { profiles: P[]; loans: Loan[]; ecrireSms: (c: CibleSms) => void }) {
+  const pret = useSmsConfigure();
+  const [q, setQ] = useState("");
+  const chiffres = q.replace(/\D/g, "").replace(/^(243|0)/, "");
+  const trouves = profiles.filter((p) => {
+    if (!q.trim()) return loans.some((l) => l.user_id === p.id && l.status === "decaisse");
+    return `${p.first_name} ${p.last_name} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase()) || (chiffres.length >= 3 && numerosDuClient(p).some((n) => n.includes(chiffres)));
+  });
+  return (
+    <div className="rounded-3xl bg-card p-5 shadow-soft">
+      <p className="font-semibold">Envoyer un SMS</p>
+      {pret === false && <p className="mt-2 rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">Le service SMS n'est pas encore configuré. Ajoutez SMS_API_URL, SMS_CLIENT_ID, SMS_API_KEY et SMS_SENDER dans Vercel, puis Redeploy.</p>}
+      <div className="relative mt-3">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, e-mail ou numéro" className="rounded-full pl-9" />
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">{q.trim() ? `${trouves.length} client(s) trouvé(s)` : "Clients avec un prêt en cours"}</p>
+      {trouves.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Aucun client.</p>}
+      <ul className="mt-1 divide-y">
+        {trouves.slice(0, 20).map((p) => {
+          const l = loans.find((x) => x.user_id === p.id && ["approuve", "decaisse"].includes(x.status)) ?? null;
+          const retard = l?.status === "decaisse" && l.due_date ? joursDeRetard(l.due_date) : 0;
+          return (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{`${p.first_name} ${p.last_name}`.trim() || p.email}</p>
+                <p className="text-xs text-muted-foreground">{l ? `${usd(l.amount)} · ${retard > 0 ? `en retard de ${retard} j` : l.status === "approuve" ? "à envoyer" : "en cours"}` : "Aucun prêt en cours"}</p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => ecrireSms({ client: p, pret: l })}><MessageSquare />Écrire</Button>
+            </li>
+          );
+        })}
+      </ul>
+      {trouves.length > 20 && <p className="mt-2 text-xs text-muted-foreground">Précisez la recherche pour voir les autres.</p>}
     </div>
   );
 }

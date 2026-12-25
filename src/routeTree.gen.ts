@@ -34,6 +34,7 @@ import { Route as ApiEmailEvenementRouteImport } from './routes/api.email.evenem
 import { Route as ApiFlasshpayPayerRouteImport } from './routes/api.flasshpay.payer'
 import { Route as ApiFlasshpayStatutRouteImport } from './routes/api.flasshpay.statut'
 import { Route as ApiFlasshpayWebhookRouteImport } from './routes/api.flasshpay.webhook'
+import { Route as ApiSmsEnvoyerRouteImport } from './routes/api.sms.envoyer'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -160,6 +161,11 @@ const ApiFlasshpayWebhookRoute = ApiFlasshpayWebhookRouteImport.update({
   path: '/api/flasshpay/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSmsEnvoyerRoute = ApiSmsEnvoyerRouteImport.update({
+  id: '/api/sms/envoyer',
+  path: '/api/sms/envoyer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
+  '/api/sms/envoyer': typeof ApiSmsEnvoyerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
+  '/api/sms/envoyer': typeof ApiSmsEnvoyerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/api/flasshpay/payer': typeof ApiFlasshpayPayerRoute
   '/api/flasshpay/statut': typeof ApiFlasshpayStatutRoute
   '/api/flasshpay/webhook': typeof ApiFlasshpayWebhookRoute
+  '/api/sms/envoyer': typeof ApiSmsEnvoyerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
+    | '/api/sms/envoyer'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
+    | '/api/sms/envoyer'
   id:
     | '__root__'
     | '/'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/api/flasshpay/payer'
     | '/api/flasshpay/statut'
     | '/api/flasshpay/webhook'
+    | '/api/sms/envoyer'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   ApiFlasshpayPayerRoute: typeof ApiFlasshpayPayerRoute
   ApiFlasshpayStatutRoute: typeof ApiFlasshpayStatutRoute
   ApiFlasshpayWebhookRoute: typeof ApiFlasshpayWebhookRoute
+  ApiSmsEnvoyerRoute: typeof ApiSmsEnvoyerRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -532,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFlasshpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sms/envoyer': {
+      id: '/api/sms/envoyer'
+      path: '/api/sms/envoyer'
+      fullPath: '/api/sms/envoyer'
+      preLoaderRoute: typeof ApiSmsEnvoyerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFlasshpayPayerRoute: ApiFlasshpayPayerRoute,
   ApiFlasshpayStatutRoute: ApiFlasshpayStatutRoute,
   ApiFlasshpayWebhookRoute: ApiFlasshpayWebhookRoute,
+  ApiSmsEnvoyerRoute: ApiSmsEnvoyerRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
