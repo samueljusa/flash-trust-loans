@@ -4,26 +4,17 @@ import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { getDb, errMsg } from "@/lib/db";
 import { seo } from "@/lib/seo";
+import { afficherRdc, normaliserRdc, operateurRdc } from "@/lib/numeros";
 
 export const Route = createFileRoute("/inscription")({
   head: () => seo("Créer un compte — Flash Pret", "Inscription réservée aux résidents de la RDC (+243)."),
   component: SignUp,
 });
 
-function detectRdcOperator(raw: string): { valid: boolean; normalized: string; operator: string | null; color: string } {
-  const digits = raw.replace(/\D/g, "");
-  let local = "";
-  if (digits.startsWith("243") && digits.length >= 12) local = digits.slice(3, 12);
-  else if (digits.startsWith("0") && digits.length >= 10) local = digits.slice(1, 10);
-  else if (/^[89]/.test(digits)) local = digits.slice(0, 9);
-
-  if (local.length !== 9) return { valid: false, normalized: "", operator: null, color: "slate" };
-  const p = local.slice(0, 2);
-  if (["81", "82", "83"].includes(p)) return { valid: true, normalized: "+243" + local, operator: "Vodacom M-Pesa", color: "emerald" };
-  if (["97", "98", "99"].includes(p)) return { valid: true, normalized: "+243" + local, operator: "Airtel Money", color: "red" };
-  if (["84", "85", "89"].includes(p)) return { valid: true, normalized: "+243" + local, operator: "Orange Money", color: "orange" };
-  if (p === "90") return { valid: true, normalized: "+243" + local, operator: "Africell Money", color: "purple" };
-  return { valid: false, normalized: "", operator: null, color: "slate" };
+/** Tout numéro RDC complet est accepté : un début de numéro inconnu n'empêche jamais l'inscription. */
+function lireNumero(saisie: string): { valid: boolean; normalized: string; operator: string | null } {
+  const n = normaliserRdc(saisie);
+  return { valid: !!n, normalized: n ? `+${n}` : "", operator: operateurRdc(n) };
 }
 
 function passwordScore(pw: string): number {
@@ -41,7 +32,7 @@ function SignUp() {
   const [resident, setResident] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const phoneInfo = useMemo(() => detectRdcOperator(form.phone), [form.phone]);
+  const phoneInfo = useMemo(() => lireNumero(form.phone), [form.phone]);
   const pwScore = useMemo(() => passwordScore(form.password), [form.password]);
 
   const submit = async (e: React.FormEvent) => {
@@ -51,7 +42,7 @@ function SignUp() {
       return;
     }
     if (!phoneInfo.valid) {
-      toast.error("Numéro RDC invalide. Utilisez un préfixe Vodacom (81-83), Airtel (97-99), Orange (84-85, 89) ou Africell (90).");
+      toast.error("Numéro incomplet. Écrivez votre numéro de RDC, par exemple 080 123 4567 (10 chiffres).");
       return;
     }
     if (form.password.length < 8) {
@@ -161,8 +152,8 @@ function SignUp() {
             />
             <p className="mt-1 text-[11px] text-slate-500">
               {phoneInfo.valid
-                ? `Numéro valide : ${phoneInfo.normalized}`
-                : "Préfixes acceptés : Vodacom (81-83), Airtel (97-99), Orange (84-85, 89), Africell (90)."}
+                ? `Numéro valide : ${afficherRdc(phoneInfo.normalized)}`
+                : "Orange, Airtel, Vodacom ou Africell. Exemple : 080 123 4567."}
             </p>
           </div>
 

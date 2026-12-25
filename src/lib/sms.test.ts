@@ -9,7 +9,8 @@ describe("numéros RDC", () => {
     for (const n of ["+243 84 123 4567", "0841234567", "841234567", "00243841234567", "243841234567"]) expect(normaliserRdc(n)).toBe("243841234567");
     for (const n of ["", null, "12345", "0541234567", "+237652000000"]) expect(normaliserRdc(n)).toBeNull();
     expect(afficherRdc("0841234567")).toBe("+243 84 123 4567");
-    expect(operateurRdc("0851234567")).toBe("Orange Money");
+    for (const n of ["0801234567", "0841234567", "0851234567", "0891234567"]) expect(operateurRdc(n)).toBe("Orange Money");
+    expect(normaliserRdc("080 123 45 67")).toBe("243801234567");
   });
   it("le numéro choisi dans la demande passe avant celui du dossier", () => {
     const p = { phone: "0811111111", mobile_money_number: "0841234567" };

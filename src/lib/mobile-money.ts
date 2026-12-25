@@ -3,7 +3,7 @@
 export type Reseau = "orange" | "airtel" | "vodacom" | null;
 
 const PREFIXES: Record<string, Exclude<Reseau, null>> = {
-  "80": "orange", "84": "orange", "89": "orange",
+  "80": "orange", "84": "orange", "85": "orange", "89": "orange",
   "97": "airtel", "98": "airtel", "99": "airtel",
   "81": "vodacom", "82": "vodacom", "83": "vodacom",
 };

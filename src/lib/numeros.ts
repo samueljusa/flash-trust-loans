@@ -18,7 +18,7 @@ export function operateurRdc(brut: string | null | undefined): string | null {
   if (!n) return null;
   const r = reseauDepuisNumero(n);
   if (r) return NOM_RESEAU[r];
-  return n.startsWith("24385") ? "Orange Money" : n.startsWith("24390") ? "Africell Money" : null;
+  return n.startsWith("24390") ? "Africell Money" : null;
 }
 
 type ProfilNumeros = { phone?: string | null; mobile_money_number?: string | null; mm_numbers?: string[] | null } | null | undefined;

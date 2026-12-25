@@ -15,6 +15,7 @@ const RESULTAT: Record<string, string> = {
   non_configure: "Le service SMS n'est pas encore configuré dans Vercel.",
   refuse: "Le service SMS a refusé l'envoi. Le motif est dans la liste ci-dessous.",
   inconnu: "Pas de réponse du service SMS. Le SMS est peut-être parti : ne le renvoyez pas tout de suite.",
+  erreur: "La liste des SMS manque dans Supabase : rien n'est parti.",
   deja: "Ce SMS a déjà été envoyé.",
 };
 

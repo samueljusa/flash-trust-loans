@@ -4,20 +4,7 @@
 -- 1. Numéro qui doit recevoir l'argent, choisi par le client et figé sur la demande.
 alter table public.loans add column if not exists payout_number text;
 
-create or replace function public.demander_pret(p_amount numeric, p_numero text) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare
-  v_id uuid;
-  v_num text := regexp_replace(regexp_replace(regexp_replace(regexp_replace(coalesce(p_numero, ''), '\D', '', 'g'), '^00', ''), '^243', ''), '^0', '');
-begin
-  if auth.uid() is null then raise exception 'Non connecté'; end if;
-  if v_num !~ '^[89][0-9]{8}$' then raise exception 'Numéro Mobile Money invalide'; end if;
-  v_id := public.request_loan(p_amount); -- toutes les règles du prêt restent dans request_loan
-  update public.loans set payout_number = '+243' || v_num where id = v_id and user_id = auth.uid();
-  return v_id;
-end $$;
-revoke execute on function public.demander_pret(numeric, text) from public, anon;
-grant execute on function public.demander_pret(numeric, text) to authenticated;
+-- La fonction demander_pret est dans migration_penalites_contrat.sql (à exécuter après celui-ci).
 
 -- 2. Les numéros ajoutés pour REMBOURSER ne remplacent plus le numéro principal de versement.
 create or replace function public.set_profile_mm_numbers(p_numbers text[]) returns void

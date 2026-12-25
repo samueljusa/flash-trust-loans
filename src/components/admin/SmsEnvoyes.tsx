@@ -27,7 +27,7 @@ export function SmsEnvoyes({ noms, version = 0 }: { version?: number; noms: Reco
       <p className="font-semibold">SMS envoyés</p>
       <p className="mt-0.5 text-sm text-muted-foreground">Automatiques : argent envoyé, 2 jours avant l'échéance, le jour même, puis à 1, 2, 3, 5, 7, 14, 21 et 30 jours de retard.</p>
       {liste === null ? <p className="mt-3 text-sm text-muted-foreground">Chargement…</p>
-        : erreur ? <p className="mt-3 text-sm text-destructive">Journal indisponible : exécutez migration_sms_et_numeros.sql dans Supabase.</p>
+        : erreur ? <p className="mt-3 text-sm text-destructive">La liste des SMS n'est pas encore installée dans Supabase. Aucun SMS ne peut partir avant.</p>
         : liste.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Aucun SMS envoyé pour le moment.</p>}
       <ul className="mt-3 max-h-96 space-y-2 overflow-y-auto">
         {(liste ?? []).map((s) => {

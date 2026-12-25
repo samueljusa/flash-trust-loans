@@ -168,7 +168,7 @@ function Admin() {
 
 
       <Tabs value={onglet} onValueChange={setOnglet} className="mt-4 flex flex-col gap-5 pb-32">
-        <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-full border bg-white/80 p-1.5 backdrop-blur-xl">
+        <TabsList ref={listeOnglets} className="relative flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto rounded-full border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-white/80 p-1.5 backdrop-blur-xl">
           <span aria-hidden className="pointer-events-none absolute top-1.5 bottom-1.5 rounded-full bg-white shadow-sm transition-all duration-300 ease-out" style={{ left: indic.left, width: indic.width }} />
             <Tab value="vue" label="Vue" count={pendingLoans.length + toSend.length} />
             <Tab value="clients" label="Clients" count={events.length} />
