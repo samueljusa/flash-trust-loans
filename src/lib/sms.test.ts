@@ -34,7 +34,7 @@ describe("rappels par SMS", () => {
   it("reste en caractères simples et court", () => {
     const e = "2026-12-30T10:00:00Z";
     const textes = [
-      texteVersement({ prenom: "Zoë 😀 Marie", montant: 14000, reference: "MP240611.1234.A12345", reste: 20560, echeance: e }),
+      texteVersement({ prenom: "Zoë 😀 Marie", montant: 14000, reference: "MP240611.1234.A12345", reste: 20560, echeance: e, numero: "243971234567" }),
       ...[-2, -1, 0, 1, 7].map((retard) => texteRappel({ prenom: "Benoît", reste: 1120000, echeance: e, retard })),
     ];
     for (const t of textes) { expect(t).toMatch(SIMPLE); expect(t.length).toBeLessThanOrEqual(160); }

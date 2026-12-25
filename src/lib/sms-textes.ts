@@ -32,10 +32,10 @@ const date = (d: string) => new Date(d).toLocaleDateString("fr-FR", { timeZone: 
 const prenom = (p: string | null | undefined) => (p ?? "").trim().split(/\s+/)[0]?.slice(0, 15) || "cher client";
 const AIDE = `Aide : ${SUPPORT_PHONE.replace(/\s/g, "")}`;
 
-export function texteVersement(x: { prenom?: string | null; montant: number; reference?: string | null; reste: number; echeance: string | null }): string {
+export function texteVersement(x: { prenom?: string | null; montant: number; reference?: string | null; reste: number; echeance: string | null; numero?: string | null }): string {
   const ref = x.reference?.trim() ? ` (réf. ${x.reference.trim().slice(0, 24)})` : "";
   const fin = x.echeance ? ` A rembourser : ${fc(x.reste)} avant le ${date(x.echeance)}.` : ` A rembourser : ${fc(x.reste)}.`;
-  return smsSimple(`Flash Pret : bonjour ${prenom(x.prenom)}, ${fc(x.montant)} envoyés sur ce numéro${ref}.${fin} ${AIDE}`);
+  return smsSimple(`Flash Pret : bonjour ${prenom(x.prenom)}, ${fc(x.montant)} envoyés ${x.numero ? `au 0${x.numero.slice(3)}` : "sur votre Mobile Money"}${ref}.${fin} ${AIDE}`);
 }
 
 export function texteRappel(x: { prenom?: string | null; reste: number; echeance: string; retard: number }): string {

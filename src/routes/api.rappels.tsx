@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { pousserNotification } from "@/lib/push-server";
-import { envoyerSmsUnique } from "@/lib/sms-envoi";
+import { envoyerSmsAuxNumeros } from "@/lib/sms-envoi";
 import { etapeRappel, joursDeRetard, texteRappel } from "@/lib/sms-textes";
-import { numeroVersement } from "@/lib/numeros";
+import { numerosSms } from "@/lib/numeros";
 import { remaining, type Loan } from "@/lib/useLoans";
 
 // Rappels d'échéance et de retard, sans tâche planifiée : chaque visite du site appelle cette adresse (src/lib/rappels.ts)
@@ -53,12 +53,12 @@ export const Route = createFileRoute("/api/rappels")({
 
           const etape = etapeRappel(retard);
           if (etape === null) return;
-          const r = await envoyerSmsUnique(db, {
+          const { statut: r } = await envoyerSmsAuxNumeros(db, {
             // L'échéance fait partie de la clé : si elle est repoussée, les rappels repartent sur la nouvelle date.
             cle: `rappel:${l.id}:${l.due_date!.slice(0, 10)}:${etape}`,
-            userId: l.user_id, pretId: l.id, type: retard > 0 ? "retard" : "rappel", numero: numeroVersement(l, l.profiles),
+            userId: l.user_id, pretId: l.id, type: retard > 0 ? "retard" : "rappel",
             texte: texteRappel({ prenom: l.profiles?.first_name ?? null, reste, echeance: l.due_date!, retard }),
-          });
+          }, numerosSms(l, l.profiles));
           bilan[r] = (bilan[r] ?? 0) + 1;
         };
         for (let i = 0; i < aPrevenir.length; i += 5) await Promise.all(aPrevenir.slice(i, i + 5).map(traiter));

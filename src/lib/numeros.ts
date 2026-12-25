@@ -39,3 +39,8 @@ export function numerosNonReconnus(p: ProfilNumeros): string[] {
 export function numeroVersement(pret: { payout_number?: string | null } | null | undefined, p: ProfilNumeros): string | null {
   return normaliserRdc(pret?.payout_number) ?? numerosDuClient(p)[0] ?? null;
 }
+
+/** Numéros qui reçoivent les SMS : celui du versement, puis le téléphone du compte s'il est différent. */
+export function numerosSms(pret: { payout_number?: string | null } | null | undefined, p: ProfilNumeros): string[] {
+  return [...new Set([numeroVersement(pret, p), normaliserRdc(p?.phone)].filter((n): n is string => !!n))];
+}

@@ -106,7 +106,7 @@ function Admin() {
       if (error) throw error;
       // E-mail au client (KYC, approbation, argent envoyé) : envoyé par le serveur, sans bloquer l'action.
       const evenements = ["admin_review_identity", "admin_decide_loan", "admin_disburse"];
-      if (fn === "admin_set_loan_status" && args["p_status"] === "decaisse") evenements.push(fn);
+      if (fn === "admin_set_loan_status" && ["approuve", "refuse", "decaisse"].includes(String(args["p_status"]))) evenements.push(fn);
       const { data: sess } = await db.auth.getSession();
       const jeton = sess.session?.access_token;
       if (jeton && evenements.includes(fn)) {
@@ -118,10 +118,11 @@ function Admin() {
           .then(async (r) => {
             const d = await r.json().catch(() => null);
             if (!r.ok) toast.warning(`E-mail non envoyé (serveur ${r.status}) : ${d?.error ?? "erreur"}`);
-            else if (d && d.envoye === false) toast.warning("E-mail non envoyé au client : adresse absente ou Brevo non configuré.");
+            else if (d && d.envoye === false) toast.warning(`E-mail non envoyé au client : ${d.raison ?? "erreur inconnue"}.`);
+            else if (d?.envoye) toast.success("E-mail envoyé au client.");
             if (r.ok && d?.sms) {
-              if (d.sms === "envoye") toast.success("SMS envoyé au client.");
-              else if (d.sms !== "deja") toast.warning(`SMS non confirmé : ${SMS_RATE[d.sms] ?? "erreur du service SMS, voir l'onglet SMS"}.`);
+              if (d.sms.statut === "envoye") toast.success(`SMS transmis à ${d.sms.transmis} numéro${d.sms.transmis > 1 ? "s" : ""} du client.`);
+              else if (d.sms.statut !== "deja") toast.warning(`SMS non confirmé : ${SMS_RATE[d.sms.statut] ?? "erreur du service SMS, voir l'onglet SMS"}.`);
             }
           })
           .catch(() => toast.warning("E-mail non envoyé : serveur e-mail injoignable."));
